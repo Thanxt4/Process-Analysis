@@ -625,7 +625,7 @@ table.heat{border-collapse:separate;border-spacing:3px;width:100%;font-size:13px
 .rc-h{flex-wrap:wrap}.rc-h .dseg{margin-left:auto}
 .rc-b{justify-content:space-between}.rc-or{font-size:13px;color:var(--mute)}
 @media(min-width:700px){.nav .in{max-width:1200px}}
-@media(min-width:1000px){#main.vset{display:grid;grid-template-columns:1fr 1fr;column-gap:16px;align-items:start}#main.vset>*{grid-column:auto}#main.vset>.alert,#main.vset>:not(.card){grid-column:1/-1}}
+@media(min-width:1000px){#main.vset{display:grid;grid-template-columns:1fr 1fr;column-gap:16px;align-items:start;grid-auto-rows:2px;row-gap:0}#main.vset>*{grid-column:auto}#main.vset>.alert,#main.vset>:not(.card){grid-column:1/-1}}
 table.heat{table-layout:fixed}.heat th.hn{width:250px}.heat th.hx{width:64px}.heat th.hx:nth-last-child(2){width:120px}.heat th.hx:last-child{width:96px}
 .heat td.hn{min-width:0;max-width:none}.heat td.hn span{overflow:hidden}.heat th.hd,.heat td.hc{min-width:0}
 .dash .dgrid{align-items:stretch}
@@ -2451,6 +2451,7 @@ function render() {
   $("#main").classList.toggle("wide", S.view === "analyze" || S.view === "list" || S.view === "survey" || S.view === "irlist" || S.view === "pd");
   $("#main").classList.toggle("xwide", S.view === "analyze");
   $("#main").classList.toggle("vset", S.view === "settings" || S.view === "ui");
+  vsetWatch();
   S.charts = {}; $("#main").classList.remove("split");
   document.body.classList.remove("svfull");  // ออกจากตาราง Survey แบบเต็มจอ เมื่อไปแท็บอื่น
   ({ log: viewLog, list: viewList, analyze: viewAnalyze, progs: viewProgs, survey: viewSurvey, runs: viewRuns, irlist: viewIRList, pd: viewPD, ai: viewAI, settings: viewSettings, ui: viewUI })[S.view || "log"]();
@@ -5705,6 +5706,22 @@ async function exportCsv(L, from, to) {
 }
 
 /* ---------- settings ---------- */
+/* หน้าตั้งค่า (2 คอลัมน์): จัดการ์ดแบบ masonry ให้แต่ละการ์ดต่อจากใบด้านบนทันที ไม่เว้นช่องว่างตามการ์ดที่สูงกว่าในแถว */
+let VSET_RO = null, VSET_MO = null, VSET_T = 0;
+function vsetLayout() {
+  const m = $("#main"); if (!m) return; const on = m.classList.contains("vset") && innerWidth >= 1000;
+  [...m.children].forEach(c => { if (!on) { c.style.gridRowEnd = ""; return; }
+    const cs = getComputedStyle(c), h = c.getBoundingClientRect().height + parseFloat(cs.marginTop || 0) + parseFloat(cs.marginBottom || 0);
+    c.style.gridRowEnd = "span " + Math.max(1, Math.ceil(h / 2)); });
+}
+const vsetQueue = () => { cancelAnimationFrame(VSET_T); VSET_T = requestAnimationFrame(vsetLayout); };
+function vsetWatch() {
+  const m = $("#main"); if (!m || typeof ResizeObserver === "undefined") return;
+  if (!VSET_RO) { VSET_RO = new ResizeObserver(vsetQueue); addEventListener("resize", vsetQueue);
+    VSET_MO = new MutationObserver(() => { VSET_RO.disconnect(); if (m.classList.contains("vset")) [...m.children].forEach(c => VSET_RO.observe(c)); vsetQueue(); });
+    VSET_MO.observe(m, { childList: true }); }
+  VSET_RO.disconnect(); if (m.classList.contains("vset")) [...m.children].forEach(c => VSET_RO.observe(c)); vsetQueue();
+}
 function viewSettings() {
   const ro = !S.canAdmin;
   let h = ro ? `<div class="alert a-warn">${I("info")}<div style="flex:1">ดูได้อย่างเดียว · ผู้ดูแลกดปลดล็อกเพื่อแก้หัวข้อ/สาเหตุ/รายชื่อ Retort</div><button class="pri sm" id="unlock">ปลดล็อกแก้ไข</button></div>` : "";
