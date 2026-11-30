@@ -771,6 +771,9 @@ details.hmz .hm-wrap{border:0;border-radius:0}
 .pdans{margin-top:8px;background:#f8fafc;border:1px dashed #94a3b8;border-radius:12px;padding:8px 12px}
 .pdans summary{cursor:pointer;font-weight:800;color:#1e3a8a;font-size:14px}.pdans summary small{font-weight:500;color:var(--muted);margin-left:4px}
 .pdans .btn.ghost{margin-top:6px}
+.dpt{display:inline-block;font-size:10.5px;font-weight:800;letter-spacing:.3px;border-radius:5px;padding:0 5px;margin-left:4px;vertical-align:1px;line-height:16px;background:#e2e8f0;color:#334155}
+.dpt:empty{display:none}.dpt.d-QC{background:#dbeafe;color:#1e40af}.dpt.d-PD{background:#fef3c7;color:#92400e}.dpt.d-TP{background:#dcfce7;color:#166534}.dpt.d-QM{background:#ede9fe;color:#5b21b6}.dpt.d-QA{background:#fce7f3;color:#9d174d}
+.norep{margin:4px 0 12px;background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:10px 12px;font-size:14px;color:#78350f;line-height:1.55}
 .pdreply{margin-top:8px;background:#eff6ff;border:1px solid #bfdbfe;border-left:4px solid #1e3a8a;border-radius:10px;padding:8px 12px}
 .pdreply b.t{display:block;color:#1e3a8a;font-size:14px;margin-bottom:2px}.pdreply b.t span{font-weight:500;color:var(--muted);font-size:12.5px}
 .pdreply p{margin:3px 0;font-size:14.5px;white-space:pre-wrap}
@@ -1419,6 +1422,7 @@ body.no-comments .igc,body.no-comments .cmb,body.no-comments #cmOpen,body.no-ret
       <textarea id="remark" rows="2" style="min-height:56px" placeholder="ข้อมูลเพิ่มเติม (ถ้ามี)"></textarea>
       <button class="btn submit" id="submitBtn" type="submit">บันทึกผลการตรวจ</button>
     </form>
+    <div class="norep" id="noRep" hidden><b>บัญชีแผนก <span id="noRepD"></span> ดูผลตรวจได้</b> · การรายงานผลตรวจทำได้เฉพาะ QC<br>ตอบหรือถาม QC ได้ที่ "แสดงความคิดเห็น" ใต้ผลตรวจ และพิมพ์ @ เพื่อแท็กชื่อ</div>
     <div class="prev" id="prevWrap"></div>
     <div class="cmt" id="cmWrap"></div>
   </div>
@@ -1950,7 +1954,8 @@ async function openSheet(areaId, round){
   // วิธีตรวจของหัวข้อนี้ (ตั้งในหน้าแก้ไขหัวข้อ) · เปิดไว้ก่อนให้อ่าน
   { const g = String((CFG.zones.flatMap(z => z.items).find(x => x.id === areaId) || {}).guide || "").trim(); $("#shGuide").hidden = !g; $("#shGuide").open = true; $("#shGuideTx").textContent = g; }
   $("#inspector").value = getMyName();
-  $("#entryForm").style.display = editable ? "" : "none";
+  $("#entryForm").style.display = editable && canReport() ? "" : "none";
+  $("#noRep").hidden = canReport(); $("#noRepD").textContent = (ME && ME.dept) || "";
   resetForm();
   $("#sheetBg").classList.add("on"); document.body.style.overflow="hidden";
   renderCm(areaId);
@@ -1974,7 +1979,7 @@ function respBlock(s, ctx){
   const has = !!(s.pd_cause || s.pd_action), canPD = s.status === "พบปัญหา" && ME && ME.dept === "PD" && sid;
   if(has) h += `<div class="pdreply"><b class="t">ฝ่ายผลิต (PD) ตอบ <span>· ${esc(s.pd_by || "")}${s.pd_at ? " · " + thDate(bizISO(s.pd_at)) + " " + hm(s.pd_at) + " น." : ""}</span></b>
       ${s.pd_cause ? `<p><b>สาเหตุ:</b> ${esc(s.pd_cause)}</p>` : ""}${s.pd_action ? `<p><b>การแก้ไข:</b> ${esc(s.pd_action)}</p>` : ""}</div>`;
-  if(canPD) h += `<details class="pdans" data-pdbox="${sid}"><summary>${has ? "แก้ไขคำตอบของฝ่ายผลิต" : "ตอบปัญหานี้ (ฝ่ายผลิต)"} <small>ไม่บังคับ</small></summary>
+  if(false) h += `<details class="pdans" data-pdbox="${sid}"><summary>${has ? "แก้ไขคำตอบของฝ่ายผลิต" : "ตอบปัญหานี้ (ฝ่ายผลิต)"} <small>ไม่บังคับ</small></summary>
       <textarea data-pdc placeholder="สาเหตุของปัญหา (ถ้าทราบ)">${esc(s.pd_cause || "")}</textarea><textarea data-pda placeholder="การแก้ไข / สิ่งที่ทำไปแล้ว">${esc(s.pd_action || "")}</textarea>
       <button type="button" class="btn" data-pdsend="${sid}">${has ? "บันทึกคำตอบ" : "ส่งคำตอบ"}</button>${has ? `<button type="button" class="btn ghost" data-pdsend="${sid}" data-pdclear>ลบคำตอบของฉัน</button>` : ""}</details>`;
   return h;
@@ -2004,8 +2009,8 @@ async function renderPrev(){
   setTimeout(drawIg, 0);
   const editable = canEdit(sheetItem.round);
   $("#prevWrap").innerHTML = subs.length ? `<h4>ผลการตรวจในรอบ${sheetItem.round===CFG.current_round?"นี้":" "+thDate(sheetItem.round)} (${subs.length})</h4>` + subs.map(s => `
-    <div class="sub ${s.id===editingId?"being-edited":""}"><div class="h"><span class="pill ${s.status==="พบปัญหา"?"ng":s.status===NO_ACT?"na":"ok"}">${esc(s.status)}</span><b>${s.topic?esc(s.topic)+" · ":""}${esc(s.inspector)}</b>${s.status==="พบปัญหา"&&s.resp&&s.resp!=="QC"?`<span class="pdwait ${s.cause?"ok":""}">${s.cause?esc(s.resp)+" ตอบแล้ว":"รอ "+esc(s.resp)+" ตอบ"}</span>`:""}
-      <span class="note">${thDate(bizISO(s.created_at))} ${hm(s.created_at)} น.${s.late?`<span class="tag-late">ส่งย้อนหลัง</span>`:""}${s.edited_at?`<span class="tag-ed" title="แก้ไขล่าสุด ${hm(s.edited_at)} น.">แก้ไขแล้ว</span>`:""}</span><button class="zoom" data-id="${s.id}" title="ขยายเต็มหน้าจอ" aria-label="ขยายเต็มหน้าจอ"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>ขยาย</button>${s.status==="พบปัญหา"?`<button class="fumk" data-id="${s.id}" title="เปิดเรื่องที่ต้องติดตามจากผลตรวจนี้">${FU.items.some(x => (x.src||{}).sid === s.id) ? "✓ ติดตามแล้ว" : "＋ ติดตาม"}</button>`:""}${editable?`<button class="edit" data-id="${s.id}">แก้ไข</button><button class="del" data-id="${s.id}">ลบ</button>`:""}</div>
+    <div class="sub ${s.id===editingId?"being-edited":""}"><div class="h"><span class="pill ${s.status==="พบปัญหา"?"ng":s.status===NO_ACT?"na":"ok"}">${esc(s.status)}</span><b>${s.topic?esc(s.topic)+" · ":""}${nmd(s.inspector)}</b>
+      <span class="note">${thDate(bizISO(s.created_at))} ${hm(s.created_at)} น.${s.late?`<span class="tag-late">ส่งย้อนหลัง</span>`:""}${s.edited_at?`<span class="tag-ed" title="แก้ไขล่าสุด ${hm(s.edited_at)} น.">แก้ไขแล้ว</span>`:""}</span><button class="zoom" data-id="${s.id}" title="ขยายเต็มหน้าจอ" aria-label="ขยายเต็มหน้าจอ"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>ขยาย</button>${s.status==="พบปัญหา"?`<button class="fumk" data-id="${s.id}" title="เปิดเรื่องที่ต้องติดตามจากผลตรวจนี้">${FU.items.some(x => (x.src||{}).sid === s.id) ? "✓ ติดตามแล้ว" : "＋ ติดตาม"}</button>`:""}${editable&&canReport()?`<button class="edit" data-id="${s.id}">แก้ไข</button><button class="del" data-id="${s.id}">ลบ</button>`:""}</div>
       ${s.pages.map((p,i)=>`${s.pages.length>1?`<div class="pl">สไลด์ ${i+1}</div>`:""}
         ${p.note?`<p>${esc(p.note)}</p>`:""}
         ${(p.media||[]).length?`<div class="thumbs">${p.media.map(m=>`<div><img src="${m.thumb||m.poster}" data-full="${m.poster}" loading="lazy" decoding="async" alt="" ${m.kind==="video"?`data-video="${m.url}"`:""}>${m.kind==="video"?`<span class="vbadge"><svg class="ic" width="10" height="10" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4l15 8-15 8z"/></svg> วิดีโอ</span>`:""}</div>`).join("")}</div>`:""}`).join("")}
@@ -3557,7 +3562,7 @@ function renderFollow(){
         const last = [...(x.notes || [])].reverse().find(m => m.kind !== "status" && m.kind !== "chat");
         return `<div class="fu-irow st-${x.status}" data-fuissv="${i.sid}">${i.thumb ? `<img src="${i.thumb.thumb}" loading="lazy" alt="">` : ""}<div class="t">
           <div class="fu-l1"><span class="fu-st st-${x.status}">${FU_ST[x.status]}</span>${x.urgent && x.status !== "done" ? `<span class="fu-urg">ด่วน</span>` : ""}${fuOver(x) ? `<span class="fu-urg">เกินกำหนด</span>` : ""}${wait}</div>
-          <b>${esc(i.no)} ${esc(i.name)}</b><small>${esc(i.zone)} · ${hm(i.at)} น. · ${esc(i.inspector)}${x.owner ? ` · ผู้รับผิดชอบ ${esc(x.owner)}` : ""}${x.due ? ` · กำหนด ${fuDueTxt(x)}` : ""}</small>${i.note ? `<p>${esc(i.note)}</p>` : ""}
+          <b>${esc(i.no)} ${esc(i.name)}</b><small>${esc(i.zone)} · ${hm(i.at)} น. · ${nmd(i.inspector)}${x.owner ? ` · ผู้รับผิดชอบ ${esc(x.owner)}` : ""}${x.due ? ` · กำหนด ${fuDueTxt(x)}` : ""}</small>${i.note ? `<p>${esc(i.note)}</p>` : ""}
           ${last ? `<div class="fu-last">${esc(last.text)} <i>· ${esc(last.by)} ${fuAt(last.at)}</i></div>` : ""}</div></div>`; }).join(""); }).join("")}
     </details>` : `<div class="card fu-empty" style="margin-bottom:12px">ยังไม่มีปัญหาที่ติดตามใน ${FU.days} วันล่าสุด · กด <b>＋ ติดตาม</b> ในผลตรวจที่พบปัญหา (หน้า Checklist) เพื่อเริ่มติดตาม</div>`;
   const box = $("#fuIssBox"); if(box) box.ontoggle = () => store.set("pc_fuiss", box.open ? "1" : "0");
@@ -3592,7 +3597,7 @@ function fuRenderSheet0(){
   const c = FU.cur, old = !!c.id, si = c.src_info;
   const notes = old ? [{at: c.created_at, by: c.created_by, text: "เปิดเรื่อง", kind: "open"}, ...(c.notes || []).filter(m => m.kind !== "chat")] : [];
   $("#fuBody").innerHTML = `
-    ${si ? `<div class="fu-src"><b>มาจากผลตรวจที่พบปัญหา</b> · ${esc(si.no)} ${esc(si.name)}<br><span class="note">${esc(si.zone)} · ${thDate(si.round)} · ตรวจโดย ${esc(si.inspector)}</span>
+    ${si ? `<div class="fu-src"><b>มาจากผลตรวจที่พบปัญหา</b> · ${esc(si.no)} ${esc(si.name)}<br><span class="note">${esc(si.zone)} · ${thDate(si.round)} · ตรวจโดย ${nmd(si.inspector)}</span>
       ${si.note ? `<p>${esc(si.note)}</p>` : ""}<div class="sub" style="border:0;padding:0;margin:0;background:none">${respBlock({...si, status: "พบปัญหา"})}</div>${(si.media || []).length ? `<div class="thumbs">${si.media.map(m => `<div><img src="${m.thumb}" data-full="${m.poster}" loading="lazy" alt="" ${m.kind === "video" ? `data-video="${m.url}"` : ""}></div>`).join("")}</div>` : ""}</div>` : ""}
     ${old ? `<div class="fu-chat"><div class="ch"><b>แชทถามตอบ</b><span id="fuChN"></span></div><div class="fu-msgs" id="fuMsgs"><div class="empty">กำลังโหลด…</div></div>
       <div class="fu-chin"><button type="button" class="igat" data-tagbtn data-for="fuChatIn" title="แท็กชื่อ">@</button><input type="text" id="fuChatIn" maxlength="1000" placeholder="พิมพ์ข้อความ ถาม/ตอบ… (@ เพื่อแท็ก)" autocomplete="off"><button type="button" class="send" id="fuChatSend">ส่ง</button></div></div>` : ""}
@@ -3610,7 +3615,7 @@ function fuRenderSheet0(){
     <div class="fu-pick"><label class="btn ghost sm"><input type="file" accept="image/*" capture="environment" id="fuCam">ถ่ายรูป</label><label class="btn ghost sm"><input type="file" accept="image/*" multiple id="fuGal">เลือกจากคลัง</label></div>
     <button class="btn submit fu-save" id="fuSave" type="button">${old ? "บันทึกการแก้ไข" : "เปิดเรื่องติดตาม"}</button>
     ${old ? `<div class="fu-sec"><h4>ความคืบหน้า</h4>
-      <div class="fu-tl">${notes.map(m => `<div class="fu-n ${m.kind || ""}"><div class="h"><b>${esc(m.by)}</b> · ${fuAt(m.at)}</div><p>${mtext(m.text)}</p></div>`).join("")}</div>
+      <div class="fu-tl">${notes.map(m => `<div class="fu-n ${m.kind || ""}"><div class="h"><b>${nmd(m.by)}</b> · ${fuAt(m.at)}</div><p>${mtext(m.text)}</p></div>`).join("")}</div>
       <div class="fu-addn"><button type="button" class="igat" data-tagbtn data-for="fuNote">@ แท็กชื่อ</button><textarea id="fuNote" maxlength="1000" placeholder="อัปเดตความคืบหน้า เช่น แจ้งช่างแล้ว รออะไหล่"></textarea><button class="btn ghost" id="fuNoteBtn" type="button">บันทึกความคืบหน้า</button></div>
       <button class="fu-del" id="fuDel" type="button">ลบเรื่องนี้ (ต้องใส่รหัส)</button></div>` : ""}`;
 }
@@ -3619,7 +3624,7 @@ FU.chat = {id: "", msgs: [], at: 0};
 function fuChatDraw(){
   const box = $("#fuMsgs"); if(!box || !FU.cur || FU.chat.id !== FU.cur.id) return;
   const me = (getMyName() || "").trim().toLowerCase(), M = FU.chat.msgs, nearEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
-  box.innerHTML = M.length ? M.map(m => `<div class="fcm ${String(m.by).trim().toLowerCase() === me ? "mine" : ""}"><div class="who"><b>${esc(m.by)}</b> · ${fuAt(m.at)}</div><div class="bb">${mtext(m.text)}</div></div>`).join("")
+  box.innerHTML = M.length ? M.map(m => `<div class="fcm ${String(m.by).trim().toLowerCase() === me ? "mine" : ""}"><div class="who"><b>${nmd(m.by)}</b> · ${fuAt(m.at)}</div><div class="bb">${mtext(m.text)}</div></div>`).join("")
     : `<div class="empty">ยังไม่มีข้อความ · เริ่มถาม/ตอบเกี่ยวกับปัญหานี้ได้เลย</div>`;
   $("#fuChN").textContent = M.length ? `${M.length} ข้อความ` : "";
   if(nearEnd || !FU.chat.drawn){ box.scrollTop = box.scrollHeight; FU.chat.drawn = true; }
@@ -3778,7 +3783,7 @@ function drawCm(loading){
   const j = $("#shCm"); j.hidden = true;  // ไม่แสดงปุ่มถาม-ตอบใต้ชื่อหัวข้อ (ดูความคิดเห็นใต้ผลตรวจแต่ละรายการแทน)
   const head = `<h4>${CM_IC.replace("<svg", '<svg width="18" height="18"')}ถาม-ตอบ / ความคิดเห็น${n ? ` (${n})` : ""}</h4>`;
   if(loading){ $("#cmWrap").innerHTML = head + `<p class="note">กำลังโหลด…</p>`; return; }
-  const one = (x, isRep) => `<div class="cmh"><b>${esc(x.by)}</b><span>${cmAt(x.at)}</span>${x.round && x.round !== CFG.current_round ? `<span>· รอบ ${thDate(x.round)}</span>` : ""}</div><p class="cmx">${esc(x.text)}</p>`;
+  const one = (x, isRep) => `<div class="cmh"><b>${nmd(x.by)}</b><span>${cmAt(x.at)}</span>${x.round && x.round !== CFG.current_round ? `<span>· รอบ ${thDate(x.round)}</span>` : ""}</div><p class="cmx">${esc(x.text)}</p>`;
   const L0 = T.filter(t => !t.sid);
   $("#cmWrap").innerHTML = head.replace("ถาม-ตอบ / ความคิดเห็น", "ความคิดเห็นทั่วไปของหัวข้อ (ก่อนอัปเดต)") + (L0.length ? L0.map(t => {
     const st = t.question ? (t.closed ? `<span class="cmk cl">ปิดแล้ว</span>` : t.replies.length ? `<span class="cmk ok">ตอบแล้ว</span>` : `<span class="cmk wait">รอตอบ</span>`) : "";
@@ -3815,7 +3820,7 @@ function drawIg(){
   document.querySelectorAll("#prevWrap .igc[data-igsid]").forEach(box => {
     const sid = box.dataset.igsid, T = CM.threads.filter(t => t.sid === sid), n = T.reduce((a, t) => a + 1 + t.replies.length, 0);
     const wait = T.filter(t => t.open).length, all = IG.open.has(sid), show = all ? T : T.slice(-2), rp = IG.reply[sid];
-    const line = (x, top) => x.deleted ? `<div class="igl del" data-cid="${x.id}"><p><i>ความคิดเห็นนี้ถูกลบโดยผู้เขียน</i></p></div>` : `<div class="igl ${top ? "" : "rep"}" data-cid="${x.id}"><p><b>${esc(x.by)}</b> ${top && x.question ? `<span class="cmk ${x.closed ? "cl" : x.parent || (T.find(t => t.id === x.id) || {}).replies?.length ? "ok" : "wait"}">${x.closed ? "ปิดแล้ว" : (T.find(t => t.id === x.id) || {}).replies?.length ? "ตอบแล้ว" : "คำถาม · รอตอบ"}</span> ` : ""}${mtext(x.text)}</p>
+    const line = (x, top) => x.deleted ? `<div class="igl del" data-cid="${x.id}"><p><i>ความคิดเห็นนี้ถูกลบโดยผู้เขียน</i></p></div>` : `<div class="igl ${top ? "" : "rep"}" data-cid="${x.id}"><p><b>${nmd(x.by)}</b> ${top && x.question ? `<span class="cmk ${x.closed ? "cl" : x.parent || (T.find(t => t.id === x.id) || {}).replies?.length ? "ok" : "wait"}">${x.closed ? "ปิดแล้ว" : (T.find(t => t.id === x.id) || {}).replies?.length ? "ตอบแล้ว" : "คำถาม · รอตอบ"}</span> ` : ""}${mtext(x.text)}</p>
       <div class="igm"><span>${cmAt(x.at)}</span>${top ? `<button type="button" data-igrep="${x.id}" data-n="${esc(x.by)}">ตอบกลับ</button>` : ""}${top && x.question ? `<button type="button" data-cmclose="${x.id}" data-v="${x.closed ? 0 : 1}">${x.closed ? "เปิดคำถาม" : "ปิดคำถาม"}</button>` : ""}${cmMine(x) ? `<button type="button" class="del" data-cmdel="${x.id}">ลบ</button>` : ""}</div></div>`;
     box.innerHTML = `<div class="igbar"><button type="button" class="igbtn ${wait ? "q" : ""}" data-igtog="${sid}">${CM_IC}${n ? `${n} ความคิดเห็น${wait ? ` · รอตอบ ${wait}` : ""}` : "แสดงความคิดเห็น"}</button></div>
       ${!all && T.length > 2 ? `<button type="button" class="igmore" data-igtog="${sid}">ดูความคิดเห็นทั้งหมด ${n} รายการ</button>` : ""}
@@ -3878,7 +3883,7 @@ function ntRender(){
   const L = tab === "mine" ? NT.items.filter(e => e.mine) : NT.items;
   $("#ntList").innerHTML = L.length ? L.slice(0, 80).map(e => `<button type="button" class="nti t-${e.type} ${e.at > NT.lastSeen ? "new" : ""}" data-nti="${esc(e.id)}">
       <span class="ic2">${NT_IC[e.type] || CM_IC}</span><span class="b">${e.reason ? `<span class="r ${e.ng ? "ng" : ""}">${e.ng ? "⚠ " : ""}${esc(e.reason)}</span>` : ""}
-      <span class="tt">${esc(e.title)}</span><span class="x2"><b>${esc(e.by)}</b> ${e.type === "followup" ? "" : ntVerb(e) + ": "}${esc(e.text)}</span>
+      <span class="tt">${esc(e.title)}</span><span class="x2"><b>${nmd(e.by)}</b> ${e.type === "followup" ? "" : ntVerb(e) + ": "}${esc(e.text)}</span>
       <small>${esc(e.zone || "")}${e.zone ? " · " : ""}${ntAgo(e.at)}</small></span></button>`).join("")
     : `<div class="empty" style="padding:28px 16px">${tab === "mine" ? "ยังไม่มีการแจ้งเตือนที่เกี่ยวกับคุณ<br><small>เช่น มีคนคอมเม้นผลตรวจของคุณ หรือตอบคำถามของคุณ</small>" : "ยังไม่มีความเคลื่อนไหว"}</div>`;
   const perm = "Notification" in window ? Notification.permission : "na";
@@ -4084,13 +4089,25 @@ async function refreshAll(pre){
 }
 /* ---------- ใครออนไลน์ + แท็กชื่อ (@ชื่อ) ---------- */
 const PPL = {users: []};
+/* ชื่อ + แผนกต่อท้าย เช่น "Thanat QC" · แผนกมาจากบัญชีผู้ใช้ (จำไว้ในเครื่อง ให้แสดงได้ทันทีตอนเปิดแอป) */
+let NDEPT = (() => { try{ return JSON.parse(localStorage.getItem("pc_ndept") || "{}"); }catch{ return {}; } })();
+const nk = n => String(n || "").trim().replace(/\s+/g, " ").toLowerCase();
+function nmd(n){ const d = NDEPT[nk(n)] || ""; return `${esc(n)}<span class="dpt d-${esc(d)}" data-nm="${esc(nk(n))}">${esc(d)}</span>`; }
+function nmdSync(){
+  const m = {}; PPL.users.forEach(u => { if(u.name && u.dept) m[nk(u.name)] = u.dept; });
+  if(ME && ME.name && ME.dept) m[nk(ME.name)] = ME.dept;
+  if(JSON.stringify(m) === JSON.stringify(NDEPT)) return; NDEPT = m;
+  try{ localStorage.setItem("pc_ndept", JSON.stringify(m)); }catch{}
+  document.querySelectorAll(".dpt[data-nm]").forEach(e => { const d = NDEPT[e.dataset.nm] || ""; e.textContent = d; e.className = "dpt d-" + d; });
+}
+const canReport = () => !ME || ME.dept === "QC";  // ส่ง/แก้ผลตรวจได้เฉพาะ QC
 const PCOL = ["#2563eb", "#7c3aed", "#db2777", "#ea580c", "#16a34a", "#0891b2", "#4f46e5", "#b45309"];
 const pcol = n => PCOL[[...String(n)].reduce((a, c) => a + c.charCodeAt(0), 0) % PCOL.length];
 const pini = n => (String(n).trim().split(/\s+/)[0] || "?").slice(0, 2).toUpperCase();
 const pago = u => u.online ? "ออนไลน์" : !u.seen ? "ยังไม่เคยเข้า" : (m => m < 60 ? `${Math.max(1, m)} นาทีที่แล้ว` : m < 1440 ? `${Math.round(m / 60)} ชม.ที่แล้ว` : `${Math.round(m / 1440)} วันที่แล้ว`)(Math.round((Date.now() - u.seen) / 6e4));
 async function loadPpl(){
   if(!ME || document.hidden) return;
-  try{ PPL.users = (await api("/api/presence")).users; drawOnl(); if($("#pplBg").classList.contains("on")) drawPpl(); }catch{}
+  try{ PPL.users = (await api("/api/presence")).users; nmdSync(); drawOnl(); if($("#pplBg").classList.contains("on")) drawPpl(); }catch{}
 }
 setInterval(loadPpl, 60000);
 document.addEventListener("visibilitychange", () => { if(!document.hidden) loadPpl(); });
@@ -4247,10 +4264,10 @@ function drawProb(){
       ${bad ? `<em>${t.n}<small>ครั้ง</small></em>` : `<em class="g">ปกติ<small>${t.ok} ครั้ง</small></em>`}<b>${esc(t.a.no)}. ${esc(t.a.name)}</b>${custTag(t.a) ? `<i class="pb-cust">${custTag(t.a)}</i>` : ""}
       <span>${bad && t.ok ? `<i class="okn">ปกติ ${t.ok}</i> · ` : ""}${esc(t.a.zone)} · ล่าสุด ${esc(bizDM(t.last))}</span></button>`;
     if(!on) return tile;
-    const okRow = t.okx ? `<div class="pb-o okrow"><div class="pb-oh"><b>ปกติ ${t.ok} ครั้ง</b><span>ล่าสุด ${esc(thDate(t.okx.round))} ${esc(hm(t.okx.last))} น. · ${esc(t.okx.inspector || "")}</span>
+    const okRow = t.okx ? `<div class="pb-o okrow"><div class="pb-oh"><b>ปกติ ${t.ok} ครั้ง</b><span>ล่าสุด ${esc(thDate(t.okx.round))} ${esc(hm(t.okx.last))} น. · ${nmd(t.okx.inspector || "")}</span>
           <button type="button" class="btn sm ghost" data-pbopen="${esc(t.a.area_id)}|${esc(t.okx.round)}|${esc(t.okx.sid)}">เปิดผลตรวจล่าสุด</button></div></div>` : "";
     return tile + `<div class="pb-x"><div class="pb-xh"><div><small>${esc(t.a.zone)}${t.a.proc ? " · " + esc(t.a.proc) : ""}</small><b>${esc(t.a.no)}. ${esc(t.a.name)}</b>${custTag(t.a)}</div><em${bad ? "" : ' class="g"'}>${bad ? `${t.n} ครั้งที่พบปัญหา` : "ปกติทุกครั้ง"}</em><button type="button" class="pb-close" data-pa="${esc(t.a.area_id)}" aria-label="ย่อ">×</button></div>
-      ${okRow}${t.arr.map(x => `<div class="pb-o"><div class="pb-oh"><b>${esc(thDate(x.round))}</b><span>${esc(hm(x.at))} น. · ${esc(x.inspector)}</span>
+      ${okRow}${t.arr.map(x => `<div class="pb-o"><div class="pb-oh"><b>${esc(thDate(x.round))}</b><span>${esc(hm(x.at))} น. · ${nmd(x.inspector)}</span>
           <button type="button" class="btn sm ghost" data-pbopen="${esc(x.area_id)}|${esc(x.round)}|${esc(x.sid)}">เปิดผลตรวจ</button></div>
         ${x.topic ? `<div class="pb-tp">${esc(x.topic)}</div>` : ""}${x.note ? `<div class="pb-nt">${esc(x.note)}</div>` : ""}
         ${x.cause ? `<div class="pb-kv"><b>สาเหตุ:</b> ${esc(x.cause)}</div>` : ""}${x.action ? `<div class="pb-kv"><b>การแก้ไข:</b> ${esc(x.action)}</div>` : ""}${x.remark ? `<div class="pb-kv mut"><b>หมายเหตุ:</b> ${esc(x.remark)}</div>` : ""}

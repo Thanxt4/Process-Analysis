@@ -1698,10 +1698,20 @@ def _remove_media(fn: str):
             pass
 
 
+REPORT_DEPTS = ("QC",)  # แผนกที่ส่ง/แก้ผลตรวจได้ · แผนกอื่น (เช่น PD) ดูผลและคุยในความคิดเห็นได้
+
+
+def _qc_only(request: Request):
+    u = _me(request)
+    if u and u.get("dept") not in REPORT_DEPTS:
+        raise HTTPException(403, "การรายงานผลตรวจทำได้เฉพาะแผนก QC · แผนกอื่นดูผลและตอบในความคิดเห็นได้")
+
+
 @app.post("/api/submissions")
 async def api_create(request: Request):
     """รับข้อมูลแบบหลายสไลด์: page_count, note_i, images_i, videos_i, vposters_i
     + status, topic, remark (หมายเหตุ), action (การแก้ไขเมื่อพบปัญหา)"""
+    _qc_only(request)
     form = await request.form()
     area_id = str(form.get("area_id") or "")
     inspector = _me_name(request, str(form.get("inspector") or "").strip()[:60])
@@ -1773,6 +1783,7 @@ async def api_create(request: Request):
 async def api_update(sid: str, request: Request):
     """แก้ไขรายการที่บันทึกแล้ว (เฉพาะรอบปัจจุบัน): ข้อความ, ผลตรวจ, หัวข้อ, รูป (ลบรูปเดิม/เพิ่มรูปใหม่), จำนวนสไลด์
     ฟิลด์: status, topic, inspector, page_count, note_i, keep_i (JSON รายชื่อรูปเดิมที่เก็บไว้), images_i (รูปใหม่)"""
+    _qc_only(request)
     with db() as con:
         row = con.execute("SELECT * FROM submissions WHERE id=?", (sid,)).fetchone()
         if not row:
