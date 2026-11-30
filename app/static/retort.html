@@ -3779,6 +3779,17 @@ async function viewRuns() {
       catch (err) { b.disabled = false; if (err.status === 401) showLock(true); else toast("บันทึกไม่สำเร็จ: " + err.message); } } };
 }
 /* หน้าวิเคราะห์: รอบที่ใช้ vs รอบที่มีปัญหา แยกกะ DS / NS · % · ปัญหาหลัก */
+/* รอบที่มีปัญหา: 1 รอบหม้อมีได้หลายปัญหา → นับรอบละครั้ง (ใช้คิด % ต่อรอบ)
+   แยกรอบจากเลขรอบใน "Retort no./รอบหม้อ" (เช่น RC01/7 หรือ 7) · ไม่มีเลขรอบ = 1 รายงานนับเป็น 1 รอบ */
+function runKeysOf(x) {
+  const bs = (x.irRows ? irRowsOf(x).map(r => r.b) : [x.batch]).map(b => String(b || "").trim()).filter(Boolean);
+  const ns = [...new Set(bs.map(b => { const m = b.match(/(?:\/|^)\s*(\d{1,3})\s*$/); return m ? +m[1] : null; }).filter(n => n != null))];
+  const base = prodDate(x) + "|" + x.retort + "|";
+  return ns.length ? ns.map(n => base + n) : [base + "g:" + grpKey(x)];
+}
+function probRuns(L) {  // key → กะของรอบนั้น (กะของปัญหาแรกที่พบ)
+  const m = new Map(); [...L].sort((a, b) => (a.time || "").localeCompare(b.time || "")).forEach(x => runKeysOf(x).forEach(k => { if (!m.has(k)) m.set(k, x.shift === "DS" ? "DS" : "NS"); })); return m;
+}
 function runSection(R, plant) {
   const key = R.f1 + R.t1;
   if (RUNS.key !== key) {
@@ -3798,22 +3809,22 @@ function runSection(R, plant) {
   const pct = (p, n) => n ? p / n * 100 : null;
   const pctTxt = v => v == null ? `<span class="rt-na">–</span>` : `<b class="${v >= 20 ? "hi" : v >= 10 ? "md" : v > 0 ? "lo" : "ok"}">${v < 10 && v > 0 ? v.toFixed(1) : Math.round(v)}%</b>`;
   const top = (L, f) => { const e = Object.entries(L.reduce((m, x) => { const k = f(x); if (k) m[k] = (m[k] || 0) + 1; return m; }, {})).sort((a, b) => b[1] - a[1])[0]; return e || null; };
-  const rows = rets.map(r => { const L = P.filter(x => x.retort === r), n = runs[r] || 0;
-    const pd = L.filter(x => x.shift === "DS").length, pn = L.length - pd;
-    return { r, n, pd, pn, pt: L.length, L, tc: top(L, x => x.category), tz: top(L, x => causeText(x)) }; })
+  const rows = rets.map(r => { const L = P.filter(x => x.retort === r), n = runs[r] || 0, PR = [...probRuns(L).values()];
+    const pd = PR.filter(v => v === "DS").length, pn = PR.length - pd;
+    return { r, n, pd, pn, pt: PR.length, np: L.length, L, tc: top(L, x => x.category), tz: top(L, x => causeText(x)) }; })
     .sort((a, b) => (pct(b.pt, b.n) ?? -1) - (pct(a.pt, a.n) ?? -1) || b.pt - a.pt);
-  const T = rows.reduce((a, x) => ({ n: a.n + x.n, pd: a.pd + x.pd, pn: a.pn + x.pn }), { n: 0, pd: 0, pn: 0 });
+  const T = rows.reduce((a, x) => ({ n: a.n + x.n, pd: a.pd + x.pd, pn: a.pn + x.pn, np: a.np + x.np }), { n: 0, pd: 0, pn: 0, np: 0 });
   const noRuns = skipped;
   return `<div class="card dcard" id="runSec">${head}
-    <div class="rt-sum"><div class="all"><small>% ปัญหาต่อรอบ</small><b>${pctTxt(pct(T.pd + T.pn, T.n))}</b><span>${T.pd + T.pn} ปัญหา / ${T.n} รอบ</span></div>
-      <div class="ds"><small>ปัญหากะ DS</small><b>${T.pd}</b><span>ครั้ง</span></div>
-      <div class="ns"><small>ปัญหากะ NS</small><b>${T.pn}</b><span>ครั้ง</span></div></div>
+    <div class="rt-sum"><div class="all"><small>% รอบที่มีปัญหา</small><b>${pctTxt(pct(T.pd + T.pn, T.n))}</b><span>${T.pd + T.pn} รอบที่มีปัญหา / ${T.n} รอบ · รวม ${T.np} ปัญหา</span></div>
+      <div class="ds"><small>รอบที่มีปัญหา กะ DS</small><b>${T.pd}</b><span>รอบ</span></div>
+      <div class="ns"><small>รอบที่มีปัญหา กะ NS</small><b>${T.pn}</b><span>รอบ</span></div></div>
     <div class="tscroll"><table class="rt-t"><thead>
-      <tr><th class="l">หม้อ</th><th class="all">รอบ</th><th class="ds">ปัญหา DS</th><th class="ns">ปัญหา NS</th><th class="all">ปัญหารวม</th><th class="all">%</th><th class="l">ปัญหาหลัก / สาเหตุหลัก</th></tr></thead><tbody>
-      ${rows.map(x => `<tr data-trend="${esc(x.r)}" data-tby="retort"><td class="l"><b>${esc(x.r)}</b></td><td class="n">${x.n || "–"}</td><td class="n">${x.pd || "–"}</td><td class="n">${x.pn || "–"}</td><td class="n p">${x.pt || "–"}</td><td class="n">${pctTxt(pct(x.pt, x.n))}</td>
+      <tr><th class="l">หม้อ</th><th class="all">รอบ</th><th class="ds">รอบมีปัญหา DS</th><th class="ns">รอบมีปัญหา NS</th><th class="all">รอบมีปัญหารวม</th><th class="all">%</th><th class="all">จำนวนปัญหา</th><th class="l">ปัญหาหลัก / สาเหตุหลัก</th></tr></thead><tbody>
+      ${rows.map(x => `<tr data-trend="${esc(x.r)}" data-tby="retort"><td class="l"><b>${esc(x.r)}</b></td><td class="n">${x.n || "–"}</td><td class="n">${x.pd || "–"}</td><td class="n">${x.pn || "–"}</td><td class="n p">${x.pt || "–"}</td><td class="n">${pctTxt(pct(x.pt, x.n))}</td><td class="n">${x.np || "–"}</td>
         <td class="l mc">${x.tc ? `<b>${esc(catById(x.tc[0])?.name || "-")}</b> <em>${x.tc[1]} ครั้ง</em>${x.tz ? `<small>สาเหตุ: ${esc(x.tz[0])} (${x.tz[1]})</small>` : ""}` : `<span class="rt-na">ไม่พบปัญหา</span>`}</td></tr>`).join("")}
-      </tbody><tfoot><tr><td class="l">รวม ${rows.length} หม้อ</td><td class="n">${T.n || "–"}</td><td class="n">${T.pd || "–"}</td><td class="n">${T.pn || "–"}</td><td class="n p">${T.pd + T.pn || "–"}</td><td class="n">${pctTxt(pct(T.pd + T.pn, T.n))}</td><td></td></tr></tfoot></table></div>
-    <p class="sub" style="margin:8px 2px 0">% = จำนวนปัญหา ÷ จำนวนรอบ × 100 · นับเฉพาะวันที่ใส่จำนวนรอบแล้ว · ถ้ารอบเดียวมีหลายปัญหาจะนับทุกปัญหา · เรียงจาก % มากไปน้อย</p></div>`;
+      </tbody><tfoot><tr><td class="l">รวม ${rows.length} หม้อ</td><td class="n">${T.n || "–"}</td><td class="n">${T.pd || "–"}</td><td class="n">${T.pn || "–"}</td><td class="n p">${T.pd + T.pn || "–"}</td><td class="n">${pctTxt(pct(T.pd + T.pn, T.n))}</td><td class="n">${T.np || "–"}</td><td></td></tr></tfoot></table></div>
+    <p class="sub" style="margin:8px 2px 0">% = รอบที่มีปัญหา ÷ จำนวนรอบ × 100 · รอบเดียวมีหลายปัญหานับเป็น 1 รอบ (แยกรอบจากเลขใน Retort no./รอบหม้อ เช่น RC01/7 · รายงานที่ไม่ใส่เลขรอบนับรายงานละ 1 รอบ) · นับเฉพาะวันที่ใส่จำนวนรอบแล้ว · เรียงจาก % มากไปน้อย</p></div>`;
 }
 /* ---------- IR (Incident Report) · ช่องตามแบบฟอร์ม Excel "IR Retort" คอลัมน์ D–AM · คัดลอกไปวางใน Excel / LINE ได้ ---------- */
 const IR_COLS = [  // [key, ชื่อในแบบฟอร์ม, คอลัมน์ Excel]
@@ -5280,8 +5291,8 @@ function viewAnalyze() {
   if (RR) Object.entries(RR).forEach(([k, n]) => { const r = k.split("|")[1]; runN[r] = (runN[r] || 0) + n; });
   const retRun = k => { const L = L1.filter(x => x.retort === k), n = runN[k] || 0;
     if (!RR) return `<span class="rk-run">${L.length} ปัญหา · กำลังโหลดจำนวนรอบ…</span>`;
-    const p = L.filter(x => RR[prodDate(x) + "|" + k] != null).length, pc = n ? p / n * 100 : null;
-    return `<span class="rk-run"><b>${n ? n.toLocaleString() : "–"}</b> รอบ · พบปัญหา <b>${L.length}</b> ครั้ง${pc != null ? ` · <b class="${pc >= 20 ? "hi" : pc >= 10 ? "md" : "lo"}">${pc < 10 && pc > 0 ? pc.toFixed(1) : Math.round(pc)}%</b>${p < L.length ? ` <span class="na">(% คิดจาก ${p} ครั้งในวันที่ใส่รอบ)</span>` : ""}` : n ? "" : ` <span class="na">(ยังไม่ใส่รอบ)</span>`}</span>`; };
+    const pa = probRuns(L).size, p = probRuns(L.filter(x => RR[prodDate(x) + "|" + k] != null)).size, pc = n ? p / n * 100 : null;
+    return `<span class="rk-run"><b>${n ? n.toLocaleString() : "–"}</b> รอบ · มีปัญหา <b>${pa}</b> รอบ (${L.length} ปัญหา)${pc != null ? ` · <b class="${pc >= 20 ? "hi" : pc >= 10 ? "md" : "lo"}">${pc < 10 && pc > 0 ? pc.toFixed(1) : Math.round(pc)}%</b>${p < pa ? ` <span class="na">(% คิดจาก ${p} รอบในวันที่ใส่รอบ)</span>` : ""}` : n ? "" : ` <span class="na">(ยังไม่ใส่รอบ)</span>`}</span>`; };
   const rank = (rows, kind) => { if (!rows.length) return `<p class="sub" style="margin:6px 2px">ไม่พบปัญหาในช่วงนี้</p>`;
     const mx = rows[0][1], tot = rows.reduce((a, r) => a + r[1], 0);
     return `<div class="rk-l">${rows.slice(0, 10).map(([k, v], i) => { const c = kind === "cat" ? catById(k) : null, G = c ? grpOf(c) : null;
@@ -5570,7 +5581,7 @@ function trendModal(k, span) {
     api(`/api/retort/runs?from=${from}&to=${to}`).then(r => { TRN.items = r.items || []; }).catch(() => { TRN.items = []; })
       .finally(() => { TRN.key = rkey; TRN.busy = ""; const m = document.querySelector("#modalRoot [data-trk]"); if (m && m.dataset.trk === k + "|" + span) trendModal(k, span); }); }
   const RD = isRet && TRN.key === rkey ? runsDaily(TRN.items) : null, runOf = d => RD ? (RD[d + "|" + k] ?? null) : null;
-  const runTot = RD ? days.reduce((a, d) => a + (runOf(d) || 0), 0) : 0, pOnRun = RD ? L.filter(x => runOf(prodDate(x)) != null).length : 0;
+  const runTot = RD ? days.reduce((a, d) => a + (runOf(d) || 0), 0) : 0, pOnRun = RD ? probRuns(L.filter(x => runOf(prodDate(x)) != null)).size : 0;
   const pctR = runTot ? pOnRun / runTot * 100 : null, pctTxt = v => v == null ? "–" : (v < 10 && v > 0 ? v.toFixed(1) : Math.round(v)) + "%";
   const buckets = weekly ? (() => { const out = []; for (let i = 0; i < days.length; i += 7) { const ds = days.slice(i, i + 7); out.push({ from: ds[0], to: ds[ds.length - 1] }); } return out; })() : days.map(d => ({ from: d, to: d }));
   buckets.forEach(b => { const xs = L.filter(x => x.date >= b.from && x.date <= b.to); b.v = xs.reduce((a, x) => a + dmv(x), 0); b.n = xs.length;
@@ -5602,7 +5613,7 @@ function trendModal(k, span) {
       <div><small>วันที่พบปัญหา</small><b>${pdays.length}/${days.length}</b><span>${pdays[0] ? "ล่าสุด " + thLong(pdays[0]) : "ไม่พบในช่วงนี้"}</span></div>
     </div>${isRet ? `<div class="tm-run">${RD ? `<div><small>รอบหม้อ</small><b>${runTot ? runTot.toLocaleString() : "–"}</b><span>รอบ · ${thShort(from)} – ${thShort(to)}</span></div>
       <div><small>พบปัญหา</small><b class="bad">${L.length}</b><span>ครั้ง</span></div>
-      <div><small>% ปัญหาต่อรอบ</small><b class="${pctR == null ? "" : pctR >= 20 ? "bad" : pctR >= 10 ? "md" : "lo"}">${pctTxt(pctR)}</b><span>${!runTot ? "ยังไม่ใส่จำนวนรอบในช่วงนี้" : pOnRun < L.length ? `คิดจาก ${pOnRun} ครั้งในวันที่ใส่รอบ` : "ปัญหา ÷ รอบ × 100"}</span></div>`
+      <div><small>% รอบที่มีปัญหา</small><b class="${pctR == null ? "" : pctR >= 20 ? "bad" : pctR >= 10 ? "md" : "lo"}">${pctTxt(pctR)}</b><span>${!runTot ? "ยังไม่ใส่จำนวนรอบในช่วงนี้" : `${pOnRun} รอบที่มีปัญหา ÷ ${runTot} รอบ`}</span></div>`
       : `<div class="ld"><small>รอบหม้อ</small><span>กำลังโหลดจำนวนรอบ…</span></div>`}</div>` : ""}
     <div class="tm-c"><div class="cb-leg" style="margin:0 0 6px"><span><i style="background:#f87171"></i>พบปัญหา (${dunit()})</span><span><i style="background:#bbf7d0"></i>ไม่พบ</span>${RD ? `<span><b style="color:var(--navy)">n รอบ</b> = จำนวนรอบหม้อ (ใต้วันที่)</span>` : ""}${weekly ? "<em>ช่วงยาว แสดงเป็นรายสัปดาห์</em>" : ""}</div>
       <div class="tscroll"><svg viewBox="0 0 ${W} ${H}" style="width:100%;min-width:${Math.min(W, 900)}px;height:${H}px" preserveAspectRatio="none">${svg}</svg></div></div>
