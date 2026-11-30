@@ -1195,7 +1195,7 @@ body.svfull #main,body.svfull #main *{animation:none!important;transform:none!im
 /* ---------- Dashboard ใหม่: ตัวเลขสรุป · อันดับ ---------- */
 .kps{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:12px;margin-bottom:14px}
 .kps .kp{padding:18px 18px 16px;min-height:150px}
-@media(max-width:1200px){.kps{grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:900px){.kps{grid-auto-flow:row;grid-template-columns:1fr 1fr}}
 @media(max-width:700px){.kps{grid-template-columns:1fr 1fr}.kps .kp.k1{grid-column:1/-1}}
 .kp{position:relative;overflow:hidden;background:#fff;border:1px solid var(--line);border-radius:18px;padding:14px 16px 14px;box-shadow:0 1px 2px rgba(15,23,42,.05);display:flex;flex-direction:column;gap:4px;min-width:0}
 .kp-h{display:flex;align-items:center;gap:8px}
@@ -5333,11 +5333,8 @@ function viewAnalyze() {
       <div class="ks"><button data-dkind="gen"><b>${nGen}</b><span>ปัญหาทั่วไป</span></button><button data-dkind="ir" class="ir"><b>${nIR}</b><span>IR</span></button></div>
       <span class="kp-s">ทั่วไป ${n1 ? Math.round(nGen / n1 * 100) : 0}% · IR ${n1 ? Math.round(nIR / n1 * 100) : 0}%</span></div>` : ""}
     ${kpi("k2", "clock", "เวลาที่เสียไป", mins.toLocaleString(), "นาที", withDur.length ? `≈ ${(mins / 60).toFixed(1)} ชม. · เฉลี่ย ${Math.round(mins / withDur.length)} นาที/ครั้ง` : "ยังไม่มีการกรอกระยะเวลา")}
-    ${kpi("k3", "grid", "หม้อที่มีปัญหา", byRet.length, "หม้อ", byRet[0] ? `มากสุด <b>${esc(byRet[0][0])}</b> ${dfmt(dv(byRet[0][1]))}` : "ไม่มี")}
-    ${kpi("k4", "tag", "ปัญหาที่พบบ่อยสุด", topCat ? esc(topCat.name) : "–", "", byCat[0] ? `${dfmt(dv(byCat[0][1]))} · ${tot1 ? Math.round(byCat[0][1] / tot1 * 100) : 0}% ของทั้งหมด` : "")}
     ${kpi(hold ? "k5 bad" : "k5", "alert", "Hold สินค้า", hold, "ครั้ง", (() => { const q = L1.filter(x => x.impact === "hold").reduce((a, x) => a + (+x.holdQty || 0), 0);
       return (q ? `จำนวนรวม <b>${q.toLocaleString()}</b>` : "") + (dk !== "gen" ? `${q ? " · " : ""}IR รออนุมัติ ${wait} รายการ` : ""); })())}
-    ${kpi(PDG.length ? "k6 on" : "k6", "alert", "Process Deviation", PDG.length, "ฉบับ", PDG.length ? `${PDG.reduce((a, g) => a + g.length, 0)} ปัญหา · ${new Set(PDG.map(g => g[0].retort).filter(Boolean)).size} หม้อ${PDG.length ? ` · ล่าสุด <b>${esc((PDG[0][0].values || {}).ir_pdno || PDG[0][0].retort || "-")}</b>` : ""}` : "ไม่มีการออก PD ในช่วงนี้", S.role === "sup" && PDG.length ? `<button class="kp-go" data-pdgo="1">ดูทั้งหมด ›</button>` : "")}
   </div>
   ${PDG.length ? pdDashSection(PDG) : ""}
   ${UD.trend ? `<div class="card dcard">${sec("trend", "แนวโน้มปัญหา", `${pr} · ชี้/แตะกราฟเพื่อดูตัวเลข`)}<div class="chart"><div class="svgc" id="cDash"></div></div><div class="legend" id="lDash"></div></div>` : ""}
