@@ -1211,6 +1211,12 @@ body.svfull #main,body.svfull #main *{animation:none!important;transform:none!im
 .kp.k1 .kp-s{position:relative;z-index:1}
 .kp.k2 .kp-ic{background:#fef3c7;color:#b45309}.kp.k3 .kp-ic{background:#e0f2fe;color:#0369a1}.kp.k4 .kp-ic{background:#ede9fe;color:#6d28d9}
 .kp.k4>b{font-size:19px;line-height:1.35;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.kp.k6 .kp-ic{background:#e0e7ff;color:#1e3a8a}.kp.k6.on{border-color:#c7d2fe;background:linear-gradient(180deg,#eef2ff,#fff 60%)}.kp.k6.on>b{color:#1e3a8a}
+.kp .kp-go{margin-top:auto;align-self:flex-start;border:0;background:#1e3a8a;color:#fff;border-radius:99px;padding:4px 12px;font:inherit;font-size:12.5px;font-weight:700;min-height:0;box-shadow:none;cursor:pointer}
+.pdd-t{width:100%;border-collapse:collapse;font-size:14px}.pdd-t th{background:#1e3a8a;color:#fff;font-weight:700;padding:8px 10px;text-align:center;white-space:nowrap}.pdd-t th.l,.pdd-t td.l{text-align:left}
+.pdd-t td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:center;vertical-align:top}.pdd-t td small{display:block;color:var(--mute);font-size:12.5px;margin-top:2px}
+.pdd-t tbody tr:nth-child(even){background:#f8fafc}
+.pdd-st{display:inline-block;font-size:12px;font-weight:800;border-radius:99px;padding:2px 9px;background:#fef3c7;color:#92400e;white-space:nowrap}.pdd-st.ok{background:#dcfce7;color:#166534}
 .kp.k5 .kp-ic{background:#dcfce7;color:var(--ok)}.kp.k5.bad .kp-ic{background:var(--badbg);color:var(--bad)}.kp.k5.bad>b{color:var(--bad)}
 .dgrid2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}.dgrid2>.card{margin:0}
 @media(max-width:900px){.dgrid2{grid-template-columns:1fr}}
@@ -5285,6 +5291,9 @@ function viewAnalyze() {
     if (k < 2) return ""; const pts = daily.map((v, i) => `${(i / (k - 1) * w).toFixed(1)},${(h - 2 - v / mx * (h - 6)).toFixed(1)}`);
     return `<svg class="kp-sp" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><path d="M0,${h} L${pts.join(" L")} L${w},${h} Z" fill="rgba(245,158,11,.18)"/><path d="M${pts.join(" L")}" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>`; })();
   const topCat = byCat[0] ? catById(byCat[0][0]) : null;
+  // ปัญหาที่ออก Process Deviation ในช่วงนี้ (นับเป็นฉบับ = 1 รายงาน) · ใหม่ → เก่า
+  const pdDayOf = x => (x.values || {}).ir_pddate || x.date || "";
+  const PDG = reportGroups(L1.filter(isPD)).sort((a, b) => (pdDayOf(b[0]) + (b[0].time || "")).localeCompare(pdDayOf(a[0]) + (a[0].time || "")));
   const kpi = (cls, ic, lab, val, unit, sub, extra = "") => `<div class="kp ${cls}"><div class="kp-h"><span class="kp-ic">${I(ic)}</span><small>${lab}</small></div><b>${val}<i>${unit}</i></b><span class="kp-s">${sub}</span>${extra}</div>`;
   // อันดับ (แถบเดียว ไม่มีการเทียบ)
   // จำนวนรอบหม้อในช่วงที่เลือก (จากหน้า รอบหม้อ) · ใช้ในอันดับหม้อ
@@ -5328,7 +5337,9 @@ function viewAnalyze() {
     ${kpi("k4", "tag", "ปัญหาที่พบบ่อยสุด", topCat ? esc(topCat.name) : "–", "", byCat[0] ? `${dfmt(dv(byCat[0][1]))} · ${tot1 ? Math.round(byCat[0][1] / tot1 * 100) : 0}% ของทั้งหมด` : "")}
     ${kpi(hold ? "k5 bad" : "k5", "alert", "Hold สินค้า", hold, "ครั้ง", (() => { const q = L1.filter(x => x.impact === "hold").reduce((a, x) => a + (+x.holdQty || 0), 0);
       return (q ? `จำนวนรวม <b>${q.toLocaleString()}</b>` : "") + (dk !== "gen" ? `${q ? " · " : ""}IR รออนุมัติ ${wait} รายการ` : ""); })())}
+    ${kpi(PDG.length ? "k6 on" : "k6", "alert", "Process Deviation", PDG.length, "ฉบับ", PDG.length ? `${PDG.reduce((a, g) => a + g.length, 0)} ปัญหา · ${new Set(PDG.map(g => g[0].retort).filter(Boolean)).size} หม้อ${PDG.length ? ` · ล่าสุด <b>${esc((PDG[0][0].values || {}).ir_pdno || PDG[0][0].retort || "-")}</b>` : ""}` : "ไม่มีการออก PD ในช่วงนี้", S.role === "sup" && PDG.length ? `<button class="kp-go" data-pdgo="1">ดูทั้งหมด ›</button>` : "")}
   </div>
+  ${PDG.length ? pdDashSection(PDG) : ""}
   ${UD.trend ? `<div class="card dcard">${sec("trend", "แนวโน้มปัญหา", `${pr} · ชี้/แตะกราฟเพื่อดูตัวเลข`)}<div class="chart"><div class="svgc" id="cDash"></div></div><div class="legend" id="lDash"></div></div>` : ""}
   ${UD.trend && byRet.length ? `<div class="card dcard">${sec("trend", "แนวโน้มหม้อที่พบปัญหามากสุด", `Top ${Math.min(5, byRet.length)} หม้อ · แตะชื่อหม้อเพื่อดูแนวโน้มของแต่ละปัญหา`)}
     <div class="rtt" id="rtTabs"></div><div class="chart" style="height:290px"><div class="svgc" id="cRet"></div></div><div class="legend" id="lRet"></div></div>` : ""}
@@ -5551,12 +5562,23 @@ function moreSection(L, total) {
         return (P.length ? hb(P.slice(0, 8)) : `<p class="sub" style="margin:4px 2px">ยังไม่มีรายการที่ระบุโปรแกรม</p>`) + (none && P.length ? `<div class="sub" style="margin-top:6px">ไม่ระบุโปรแกรม ${none} รายการ</div>` : ""); })()}</div>
   </div>`;
 }
+function pdDashSection(PDG) {
+  const pdDayOf = x => (x.values || {}).ir_pddate || x.date || "";
+  const rows = PDG.slice(0, 12).map(g => { const x = g[0], v = x.values || {}, tags = (typeof pdTagsOf === "function" ? pdTagsOf(irRowsOf(x)) : []).join(", ");
+    return `<tr><td class="l"><b>${esc(v.ir_pdno || "—")}</b></td><td>${esc(dmy(pdDayOf(x)))}</td><td class="l">${esc([x.plant, x.retort].filter(Boolean).join(" · "))}${tags || x.batch ? `<small>${esc(tags || x.batch)}</small>` : ""}</td>
+      <td class="l">${esc(g.map(y => catById(y.category)?.name || "หัวข้อที่ถูกลบ").join(" · "))}${causeText(x) ? `<small>สาเหตุ: ${esc(causeText(x))}</small>` : ""}</td>
+      <td>${g.every(y => y.approvedBy) ? `<span class="pdd-st ok">อนุมัติแล้ว</span>` : `<span class="pdd-st">รออนุมัติ</span>`}</td></tr>`; }).join("");
+  return `<div class="card dcard pdd">${sec("alert", "ปัญหาที่ออก Process Deviation", `${PDG.length} ฉบับในช่วงนี้ · เรียงจากวันที่ออก PD ล่าสุด`, S.role === "sup" ? `<button class="ghost sm" data-pdgo="1">ดูในหน้า Process Deviation ›</button>` : "")}
+    <div class="tscroll"><table class="pdd-t"><thead><tr><th class="l">เลขที่ PD</th><th>วันที่ออก</th><th class="l">พื้นที่ · หม้อ / รอบ</th><th class="l">ปัญหา</th><th>สถานะ</th></tr></thead><tbody>${rows}</tbody></table></div>
+    ${PDG.length > 12 ? `<p class="sub" style="margin:8px 2px 0">แสดง 12 ฉบับล่าสุด จากทั้งหมด ${PDG.length} ฉบับ</p>` : ""}</div>`;
+}
 function wireDash() {
   const D = S.d; const m = $("#main"); const re = () => { saveDash(); viewAnalyze(); };
   m.onclick = e => {
     const b = e.target.closest("button,[data-trend]"); if (!b) return; const ds = b.dataset;
     if (b.id === "dPrint") { window.print(); return; }
     if (ds.viewGo2) { S.view = ds.viewGo2; render(); window.scrollTo(0, 0); return; }
+    if (ds.pdgo) { const R = dashRanges(); Object.assign(PDV, { range: "custom", from: R.f1, to: R.t1, q: "" }); S.view = "pd"; render(); window.scrollTo(0, 0); return; }
     if (ds.dn) { D.n = +ds.dn; D.f1 = D.t1 = ""; DX.c1 = false; re(); }
     else if (ds.dby) { D.by = ds.dby; re(); }
     else if (ds.dpl) { D.plant = ds.dpl; re(); }
