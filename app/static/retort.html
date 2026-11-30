@@ -5336,7 +5336,6 @@ function viewAnalyze() {
     ${kpi(hold ? "k5 bad" : "k5", "alert", "Hold สินค้า", hold, "ครั้ง", (() => { const q = L1.filter(x => x.impact === "hold").reduce((a, x) => a + (+x.holdQty || 0), 0);
       return (q ? `จำนวนรวม <b>${q.toLocaleString()}</b>` : "") + (dk !== "gen" ? `${q ? " · " : ""}IR รออนุมัติ ${wait} รายการ` : ""); })())}
   </div>
-  ${PDG.length ? pdDashSection(PDG) : ""}
   ${UD.trend ? `<div class="card dcard">${sec("trend", "แนวโน้มปัญหา", `${pr} · ชี้/แตะกราฟเพื่อดูตัวเลข`)}<div class="chart"><div class="svgc" id="cDash"></div></div><div class="legend" id="lDash"></div></div>` : ""}
   ${UD.trend && byRet.length ? `<div class="card dcard">${sec("trend", "แนวโน้มหม้อที่พบปัญหามากสุด", `Top ${Math.min(5, byRet.length)} หม้อ · แตะชื่อหม้อเพื่อดูแนวโน้มของแต่ละปัญหา`)}
     <div class="rtt" id="rtTabs"></div><div class="chart" style="height:290px"><div class="svgc" id="cRet"></div></div><div class="legend" id="lRet"></div></div>` : ""}
