@@ -125,6 +125,13 @@ button.dash{border-style:dashed;border-color:#b6c3d6;color:var(--acc2);backgroun
 @media(max-width:560px){.kpis{grid-template-columns:1fr 1fr}}
 .dgrid .card{margin-bottom:0}
 .chart{position:relative;height:260px}
+.smc .sm-l{stroke-dasharray:1;stroke-dashoffset:1;animation:smDraw .9s ease-out forwards}
+@keyframes smDraw{to{stroke-dashoffset:0}}
+.smc .sm-a{opacity:0;animation:smFade .6s .35s ease-out forwards}@keyframes smFade{to{opacity:1}}
+.smc .sm-s{transition:opacity .2s}.smc .sm-s.dim{opacity:.12}
+.lg-b{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:#fff;border-radius:99px;padding:4px 11px;font:inherit;font-size:13px;color:var(--ink2);cursor:pointer;min-height:0;box-shadow:none;transition:opacity .15s}
+.lg-b i{width:10px;height:10px;border-radius:50%;display:inline-block;margin:0}.lg-b b{font-weight:800;color:var(--navy);font-size:12.5px}.lg-b.off{opacity:.4}
+@media print{.smc .sm-l{animation:none;stroke-dashoffset:0}.smc .sm-a{animation:none;opacity:1}}
 .rtt{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px}
 .rtt button{border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:8px 14px;font:inherit;font-size:14px;font-weight:700;color:var(--ink2);cursor:pointer;min-height:0;box-shadow:none}
 .rtt button.on{background:var(--navy);border-color:var(--navy);color:#fff}
@@ -5312,7 +5319,7 @@ function viewAnalyze() {
   </div>
   ${UD.trend ? `<div class="card dcard">${sec("trend", "แนวโน้มปัญหา", `${pr} · ชี้/แตะกราฟเพื่อดูตัวเลข`)}<div class="chart"><div class="svgc" id="cDash"></div></div><div class="legend" id="lDash"></div></div>` : ""}
   ${UD.trend && byRet.length ? `<div class="card dcard">${sec("trend", "แนวโน้มหม้อที่พบปัญหามากสุด", `Top ${Math.min(5, byRet.length)} หม้อ · แตะชื่อหม้อเพื่อดูแนวโน้มของแต่ละปัญหา`)}
-    <div class="rtt" id="rtTabs"></div><div class="chart"><div class="svgc" id="cRet"></div></div><div class="legend" id="lRet"></div></div>` : ""}
+    <div class="rtt" id="rtTabs"></div><div class="chart" style="height:290px"><div class="svgc" id="cRet"></div></div><div class="legend" id="lRet"></div></div>` : ""}
   <div class="dgrid2">
     <div class="card dcard">${sec("tag", "ปัญหาที่พบบ่อย", `Top 10 · แตะเพื่อดูแนวโน้ม`)}${rank(byCat, "cat")}</div>
     <div class="card dcard">${sec("grid", "หม้อที่พบปัญหาบ่อย", `Top 10 · แตะเพื่อดูแนวโน้ม`)}${rank(byRet, "retort")}</div>
@@ -5327,7 +5334,7 @@ function viewAnalyze() {
   drawDashTrend(R, L1);
   drawRetTrend(R, L1, byRet);
 }
-/* แนวโน้มหม้อที่พบปัญหามากสุด (กราฟแท่ง) · ภาพรวม = แท่งเรียงกันต่อวันของ Top 5 หม้อ · เลือกหม้อ = แท่งซ้อนแยกตามปัญหา */
+/* แนวโน้มหม้อที่พบปัญหามากสุด (กราฟเส้นโค้ง) · ภาพรวม = เส้นของ Top 5 หม้อ · เลือกหม้อ = เส้นแยกตามปัญหาของหม้อนั้น */
 const RT_COL = ["#2563eb", "#ea580c", "#16a34a", "#f59e0b", "#db2777", "#7c3aed", "#94a3b8"];
 function drawRetTrend(R, L1, byRet) {
   const el = $("#cRet"); if (!el) return;
@@ -5346,43 +5353,62 @@ function drawRetTrend(R, L1, byRet) {
     series = main.map((c, i) => ({ name: catById(c)?.name || "หัวข้อที่ถูกลบ", color: RT_COL[i], data: B.list.map(b => L.filter(x => x.category === c && inB(x, b)).reduce((a, x) => a + dmv(x), 0)) }));
     if (rest.length) series.push({ name: "อื่น ๆ", color: RT_COL[6], data: B.list.map(b => L.filter(x => rest.includes(x.category) && inB(x, b)).reduce((a, x) => a + dmv(x), 0)) });
   }
-  $("#lRet").innerHTML = series.map(s => `<span><i style="background:${s.color}"></i>${esc(s.name)}</span>`).join("") + (DX.rt ? `<span class="sub" style="font-size:12px">· แท่งซ้อน = รวมทุกปัญหาของ ${esc(DX.rt)} ต่อ${B.unit}</span>` : "");
-  svgBars(el, B, series, v => S.d.metric === "minutes" ? `${Math.round(v)} นาที` : `${Math.round(v * 10) / 10} ครั้ง`, !!DX.rt);
+  $("#lRet").innerHTML = series.map((s, k) => `<button type="button" class="lg-b" data-sk="${k}"><i style="background:${s.color}"></i>${esc(s.name)}<b>${dv(s.data.reduce((a, v) => a + v, 0))}</b></button>`).join("") + `<span class="sub" style="font-size:12px">· แตะชื่อเพื่อเน้นเส้น</span>`;
+  svgSmooth(el, B, series, v => S.d.metric === "minutes" ? `${Math.round(v)} นาที` : `${Math.round(v * 10) / 10} ครั้ง`, $("#lRet"));
 }
-// กราฟแท่ง: stacked = ซ้อนกัน (รวมต่อช่วง) · ไม่ซ้อน = เรียงข้างกันในแต่ละช่วง
-function svgBars(el, B, series, fmt, stacked) {
+// กราฟเส้นโค้งนุ่ม (monotone · ไม่พุ่งเกินจริง/ไม่ติดลบ) + พื้นไล่สี · ชี้ดูตัวเลข · แตะชื่อในคำอธิบายเพื่อเน้นเส้นนั้น
+function smoothPath(P) {
+  if (P.length < 2) return P.length ? `M${P[0][0]},${P[0][1]}` : "";
+  const n = P.length, dx = [], m = [], t = [];
+  for (let i = 0; i < n - 1; i++) { dx[i] = P[i + 1][0] - P[i][0]; m[i] = (P[i + 1][1] - P[i][1]) / (dx[i] || 1); }
+  t[0] = m[0]; t[n - 1] = m[n - 2];
+  for (let i = 1; i < n - 1; i++) t[i] = m[i - 1] * m[i] <= 0 ? 0 : 3 * (dx[i - 1] + dx[i]) / ((2 * dx[i] + dx[i - 1]) / m[i - 1] + (dx[i] + 2 * dx[i - 1]) / m[i]);
+  let d = `M${P[0][0].toFixed(1)},${P[0][1].toFixed(1)}`;
+  for (let i = 0; i < n - 1; i++) { const h = dx[i] / 3;
+    d += ` C${(P[i][0] + h).toFixed(1)},${(P[i][1] + t[i] * h).toFixed(1)} ${(P[i + 1][0] - h).toFixed(1)},${(P[i + 1][1] - t[i + 1] * h).toFixed(1)} ${P[i + 1][0].toFixed(1)},${P[i + 1][1].toFixed(1)}`; }
+  return d;
+}
+function svgSmooth(el, B, series, fmt, legend) {
   if (!el) return;
-  const W = Math.max(280, el.clientWidth || 600), H = Math.max(160, el.clientHeight || 240), L = 34, R = 10, T = 10, Bt = 26;
-  const n = B.list.length, sums = B.list.map((_, i) => series.reduce((a, s) => a + s.data[i], 0));
-  const max = Math.max(1, ...(stacked ? sums : series.flatMap(s => s.data)));
-  const step = max <= 5 ? 1 : Math.ceil(max / 5 / (max > 50 ? 10 : max > 20 ? 5 : 1)) * (max > 50 ? 10 : max > 20 ? 5 : 1), top = Math.ceil(max / step) * step;
-  const bw = (W - L - R) / Math.max(1, n), y = v => T + (H - T - Bt) * (1 - v / top), cx = i => L + (i + .5) * bw;
-  let g = "";
-  for (let v = 0; v <= top; v += step) g += `<line class="gl" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text class="ax" x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${Math.round(v)}</text>`;
-  const every = Math.ceil(n / Math.max(1, Math.floor((W - L - R) / 52)));
-  B.list.forEach((b, i) => { if (!((n - 1 - i) % every)) g += `<text class="ax" x="${cx(i)}" y="${H - 8}" text-anchor="middle">${esc(b.label)}</text>`; });
-  g += `<rect class="xb" x="0" y="${T}" width="${bw}" height="${H - T - Bt}" fill="#94a3b8" opacity=".12" visibility="hidden"/>`;
-  const inner = bw * .78, k = Math.max(1, series.length);
-  B.list.forEach((_, i) => {
-    if (stacked) { let acc = 0; const w = Math.min(inner, 44), x0 = cx(i) - w / 2;
-      series.forEach(s => { const v = s.data[i]; if (!v) return; const y1 = y(acc + v), y0 = y(acc); acc += v;
-        g += `<rect x="${x0.toFixed(1)}" y="${y1.toFixed(1)}" width="${w.toFixed(1)}" height="${Math.max(.5, y0 - y1).toFixed(1)}" fill="${s.color}" rx="2"/>`; });
-      if (acc && n <= 31) g += `<text class="ax" x="${cx(i)}" y="${y(acc) - 4}" text-anchor="middle" style="font-weight:700;fill:#334155">${Math.round(acc * 10) / 10}</text>`;
-    } else { const w = Math.min(inner / k, 22), x0 = cx(i) - w * k / 2;
-      series.forEach((s, j) => { const v = s.data[i]; if (!v) return;
-        g += `<rect x="${(x0 + j * w + .5).toFixed(1)}" y="${y(v).toFixed(1)}" width="${Math.max(1, w - 1).toFixed(1)}" height="${(y(0) - y(v)).toFixed(1)}" fill="${s.color}" rx="2"/>` + (n * k <= 50 && w >= 12 ? `<text class="ax" x="${(x0 + j * w + w / 2).toFixed(1)}" y="${y(v) - 4}" text-anchor="middle" style="font-size:10.5px;font-weight:700;fill:#334155">${Math.round(v * 10) / 10}</text>` : ""); }); }
+  const W = Math.max(280, el.clientWidth || 600), H = Math.max(160, el.clientHeight || 240), L = 34, R = 18, T = 14, Bt = 26;
+  const n = B.list.length, max = Math.max(1, ...series.flatMap(s => s.data));
+  const step = max <= 5 ? 1 : Math.ceil(max / 5 / (max > 50 ? 10 : max > 20 ? 5 : 1)) * (max > 50 ? 10 : max > 20 ? 5 : 1), top = Math.ceil(max * 1.08 / step) * step;
+  const x = i => L + (n <= 1 ? (W - L - R) / 2 : i * (W - L - R) / (n - 1)), y = v => T + (H - T - Bt) * (1 - v / top);
+  const uid = "sm" + Math.random().toString(36).slice(2, 8);
+  let defs = "", g = "";
+  for (let v = 0; v <= top; v += step) g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#e2e8f0" stroke-width="1" ${v ? 'stroke-dasharray="3 5"' : ""}/><text class="ax" x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${Math.round(v)}</text>`;
+  const every = Math.ceil(n / Math.max(1, Math.floor((W - L - R) / 56)));
+  B.list.forEach((b, i) => { if (!((n - 1 - i) % every)) g += `<text class="ax" x="${x(i)}" y="${H - 8}" text-anchor="middle">${esc(b.label)}</text>`; });
+  series.forEach((s, k) => {
+    const P = s.data.map((v, i) => [x(i), y(v)]), d = smoothPath(P);
+    defs += `<linearGradient id="${uid}g${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${s.color}" stop-opacity="${series.length > 3 ? .14 : .22}"/><stop offset="1" stop-color="${s.color}" stop-opacity="0"/></linearGradient>`;
+    const last = s.data.length - 1, lv = s.data[last];
+    g += `<g class="sm-s" data-k="${k}"><path class="sm-a" d="${d} L${x(last)},${y(0)} L${x(0)},${y(0)} Z" fill="url(#${uid}g${k})"/>
+      <path class="sm-l" d="${d}" fill="none" stroke="${s.color}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" pathLength="1" filter="url(#${uid}sh)"/>
+      ${n <= 16 ? s.data.map((v, i) => `<circle class="sm-p" cx="${x(i)}" cy="${y(v)}" r="2.6" fill="#fff" stroke="${s.color}" stroke-width="1.8"/>`).join("") : ""}
+      <circle cx="${x(last)}" cy="${y(lv)}" r="4.2" fill="${s.color}" stroke="#fff" stroke-width="2"/></g>`;
   });
-  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${g}<rect x="${L}" y="0" width="${W - L - R}" height="${H - Bt}" fill="transparent"/></svg><div class="tip"></div>`;
-  const svg = el.querySelector("svg"), tip = el.querySelector(".tip"), xb = el.querySelector(".xb");
+  defs += `<filter id="${uid}sh" x="-5%" y="-20%" width="110%" height="140%"><feDropShadow dx="0" dy="2" stdDeviation="2" flood-opacity=".18"/></filter>`;
+  g += `<line class="xh" y1="${T}" y2="${H - Bt}" stroke="#64748b" stroke-width="1" stroke-dasharray="3 3" visibility="hidden"/><g class="hv"></g>`;
+  el.innerHTML = `<svg class="smc" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><defs>${defs}</defs>${g}<rect x="${L - 10}" y="0" width="${W - L - R + 20}" height="${H - Bt}" fill="transparent"/></svg><div class="tip"></div>`;
+  const svg = el.querySelector("svg"), tip = el.querySelector(".tip"), xh = el.querySelector(".xh"), hv = el.querySelector(".hv");
+  let focus = -1;
+  const setFocus = k => { focus = focus === k ? -1 : k; el.querySelectorAll(".sm-s").forEach(e => e.classList.toggle("dim", focus >= 0 && +e.dataset.k !== focus));
+    if (legend) legend.querySelectorAll("[data-sk]").forEach(e => e.classList.toggle("off", focus >= 0 && +e.dataset.sk !== focus)); };
+  if (legend) legend.onclick = e => { const b = e.target.closest("[data-sk]"); if (b) setFocus(+b.dataset.sk); };
   const move = e => {
-    const r = svg.getBoundingClientRect(), sx = (e.clientX - r.left) * W / r.width, i = Math.max(0, Math.min(n - 1, Math.floor((sx - L) / bw))), b = B.list[i];
-    xb.setAttribute("x", L + i * bw); xb.setAttribute("visibility", "visible");
-    tip.innerHTML = `<b>${b.from === b.to ? dmy(b.from) : `${dmy(b.from)} – ${dmy(b.to)}`}</b>` + series.filter(s => s.data[i] > 0).map(s => `<div><i style="background:${s.color}"></i>${esc(s.name)}: ${fmt(s.data[i])}</div>`).join("") +
-      `<div style="opacity:.8">รวม ${fmt(sums[i])}</div>`;
-    tip.style.display = "block"; const left = cx(i) * r.width / W; tip.style.left = Math.min(Math.max(0, left + 12), el.clientWidth - tip.offsetWidth) + "px"; tip.style.top = "4px";
+    const r = svg.getBoundingClientRect(), sx = (e.clientX - r.left) * W / r.width;
+    const i = n <= 1 ? 0 : Math.max(0, Math.min(n - 1, Math.round((sx - L) / ((W - L - R) / (n - 1))))), b = B.list[i], px = x(i);
+    xh.setAttribute("x1", px); xh.setAttribute("x2", px); xh.setAttribute("visibility", "visible");
+    hv.innerHTML = series.map((s, k) => focus >= 0 && k !== focus ? "" : `<circle cx="${px}" cy="${y(s.data[i])}" r="5.5" fill="${s.color}" stroke="#fff" stroke-width="2.5"/>`).join("");
+    const rows = series.map((s, k) => ({ s, k, v: s.data[i] })).filter(o => focus < 0 || o.k === focus).sort((a, b) => b.v - a.v);
+    tip.innerHTML = `<b>${b.from === b.to ? dmy(b.from) : `${dmy(b.from)} – ${dmy(b.to)}`}</b>` + rows.map(o => `<div style="opacity:${o.v ? 1 : .55}"><i style="background:${o.s.color}"></i>${esc(o.s.name)}: ${fmt(o.v)}</div>`).join("") +
+      (series.length > 1 && focus < 0 ? `<div style="opacity:.8;border-top:1px solid rgba(255,255,255,.2);margin-top:4px;padding-top:4px">รวม ${fmt(series.reduce((a, s) => a + s.data[i], 0))}</div>` : "");
+    tip.style.display = "block"; const left = px * r.width / W;
+    tip.style.left = (left + 14 + tip.offsetWidth > el.clientWidth ? Math.max(0, left - 14 - tip.offsetWidth) : left + 14) + "px"; tip.style.top = "4px";
   };
   svg.addEventListener("pointermove", move); svg.addEventListener("pointerdown", move);
-  svg.addEventListener("pointerleave", () => { tip.style.display = "none"; xb.setAttribute("visibility", "hidden"); });
+  svg.addEventListener("pointerleave", () => { tip.style.display = "none"; xh.setAttribute("visibility", "hidden"); hv.innerHTML = ""; });
 }
 /* ---------- วิเคราะห์เชิงลึก: ข้อสังเกตอัตโนมัติ · แนวโน้ม · สัดส่วนกลุ่ม · ช่วงเวลา ---------- */
 const dv = v => S.d.metric === "minutes" ? Math.round(v) : v;
