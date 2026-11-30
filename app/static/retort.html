@@ -1513,7 +1513,7 @@ details.irc>summary{list-style:none;cursor:pointer;margin:0}details.irc>summary:
 .lkind button.k-gen.on{background:#0369a1;border-color:#0369a1}.lkind button.k-ir.on{background:#b91c1c;border-color:#b91c1c}
 .kb{display:inline-block;font-size:11.5px;font-weight:800;border-radius:6px;padding:1px 7px;margin-right:7px;vertical-align:2px}.kb.ir{background:#fee2e2;color:#b91c1c}.kb.gen{background:#e0f2fe;color:#0369a1}
 @media(max-width:700px){.kpick{grid-template-columns:1fr}.kp{min-height:0;padding:16px}.lkind button{min-height:44px;font-size:13.5px;gap:5px}.lkind button svg.i{display:none}}
-.dkind button.k-gen.on{background:#0369a1;color:#fff}.dkind button.k-ir.on{background:#b91c1c;color:#fff}
+.dkind button.k-gen.on{background:#0369a1;color:#fff}.dkind button.k-ir.on{background:#b91c1c;color:#fff}.dkind button.k-pd.on{background:#1e3a8a;color:#fff}
 .ksplit .ks{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 4px}
 .ksplit .ks button{display:flex;flex-direction:column;align-items:flex-start;gap:0;padding:8px 12px;border-radius:12px;background:#e0f2fe;border:0;color:#0369a1;min-height:0;box-shadow:none}
 .ksplit .ks button.ir{background:#fee2e2;color:#b91c1c}.ksplit .ks b{font-size:26px;line-height:1.1}.ksplit .ks span{font-size:12.5px;font-weight:700}
@@ -5255,7 +5255,7 @@ function dashRanges() {
 const dmv = x => S.d.metric === "minutes" ? (num(x.duration) || 0) : 1;
 const dfmt = v => S.d.metric === "minutes" ? `${Math.round(v)} นาที` : `${v} ครั้ง`;
 const dunit = () => S.d.metric === "minutes" ? "นาที" : "ครั้ง";
-function dItems(from, to, plant) { const k = (S.d || {}).kind || "all"; return Object.values(S.items).filter(x => x.date >= from && x.date <= to && (plant === "all" || x.plant === plant) && (k === "all" || kindOf(x) === k)); }
+function dItems(from, to, plant) { const k = (S.d || {}).kind || "all"; return Object.values(S.items).filter(x => x.date >= from && x.date <= to && (plant === "all" || x.plant === plant) && (k === "all" || (k === "pd" ? isPD(x) : kindOf(x) === k))); }
 function dKey(x) { return S.d.by === "retort" ? (x.retort || "-") : x.category; }
 function dName(k) { return S.d.by === "retort" ? k : (catById(k)?.name || "หัวข้อที่ถูกลบ"); }
 function dSub(k, L) {
@@ -5322,13 +5322,13 @@ function viewAnalyze() {
     </div>
     ${DX.c1 ? `<div class="dx-cust"><span class="dx-lab">ตั้งแต่</span><input type="date" id="dF1" value="${R.f1}"><span>–</span><input type="date" id="dT1" value="${R.t1}"><button class="pri sm" id="dGo1">แสดง</button></div>` : ""}
     <div class="dx-row"><div class="dx-grp"><span class="dx-lab">${I("list")}ประเภท</span>
-      <div class="seg dseg dkind">${[["all", "ทั้งหมด"], ["gen", "ปัญหาทั่วไป"], ["ir", "IR"]].map(([v, l]) => `<button data-dkind="${v}" class="${dk === v ? "on" : ""} k-${v}">${l}</button>`).join("")}</div></div></div>
+      <div class="seg dseg dkind">${[["all", "ทั้งหมด"], ["gen", "ปัญหาทั่วไป"], ["ir", "IR"], ["pd", "Process Deviation"]].map(([v, l]) => `<button data-dkind="${v}" class="${dk === v ? "on" : ""} k-${v}">${l}</button>`).join("")}</div></div></div>
     <div class="dx-row"><div class="dx-grp dx-pl"><span class="dx-lab">${I("factory")}พื้นที่</span>
       ${[...plants, "all"].map(p => { const n = A1.filter(x => p === "all" || x.plant === p).reduce((a, x) => a + dmv(x), 0);
         return `<button class="pchip ${D.plant === p ? "on" : ""}" data-dpl="${esc(p)}">${p === "all" ? "ทุกพื้นที่" : esc(p)}<span>${dv(n)}</span></button>`; }).join("")}</div></div>
   </div>
   <div class="kps">
-    ${kpi("k1", "alert", dk === "ir" ? "ปัญหา IR" : dk === "gen" ? "ปัญหาทั่วไป" : "ปัญหาทั้งหมด", n1, "ครั้ง", `เฉลี่ย ${(n1 / days1).toFixed(1)} ครั้ง/วัน · พบ ${daysWith}/${days1} วัน`, spark)}
+    ${kpi("k1", "alert", dk === "pd" ? "ปัญหาที่ออก PD" : dk === "ir" ? "ปัญหา IR" : dk === "gen" ? "ปัญหาทั่วไป" : "ปัญหาทั้งหมด", n1, "ครั้ง", `เฉลี่ย ${(n1 / days1).toFixed(1)} ครั้ง/วัน · พบ ${daysWith}/${days1} วัน`, spark)}
     ${dk === "all" ? `<div class="kp ksplit"><div class="kp-h"><span class="kp-ic">${I("list")}</span><small>แยกประเภท</small></div>
       <div class="ks"><button data-dkind="gen"><b>${nGen}</b><span>ปัญหาทั่วไป</span></button><button data-dkind="ir" class="ir"><b>${nIR}</b><span>IR</span></button></div>
       <span class="kp-s">ทั่วไป ${n1 ? Math.round(nGen / n1 * 100) : 0}% · IR ${n1 ? Math.round(nIR / n1 * 100) : 0}%</span></div>` : ""}
