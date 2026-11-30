@@ -2920,7 +2920,7 @@ function renderHot(){
   const chart = hotBars(all_rows);
   // ปัญหาเพิ่มเติม (หัวข้อที่หน้างานแจ้งเอง) ในช่วงที่เลือก · แสดงเป็นรายการ ไม่มีช่องสีรายวัน
   const inR = new Set(R7), zById = Object.fromEntries(HM.zones.map(z => [z.id, z]));
-  const X = (HM.extras || []).filter(x => inR.has(x.round) && zById[x.zone_id] && deckOf(zById[x.zone_id]) === hotDeck && (!dashQ || norm(`${x.topic} ${x.note} ${x.inspector}`).includes(norm(dashQ))))
+  const X = (HM.extras || []).filter(x => x.status === "พบปัญหา" && inR.has(x.round) && zById[x.zone_id] && deckOf(zById[x.zone_id]) === hotDeck && (!dashQ || norm(`${x.topic} ${x.note} ${x.inspector}`).includes(norm(dashQ))))
     .map(x => ({...x, z: zById[x.zone_id]}));
   const blocks = groups.map((g, gi) => {
     const z = {id: g.id, name: g.name}, rows = g.rows;
@@ -2960,9 +2960,9 @@ function renderHot(){
 }
 function hotExtras(gid, L, noHead){
   if(!L.length) return "";
-  const key = "x:" + gid, all = hotAll.has(key), shown = all ? L : L.slice(0, 8), ng = L.filter(x => x.status === "พบปัญหา").length;
+  const key = "x:" + gid, all = hotAll.has(key), shown = all ? L : L.slice(0, 8);
   const d = r => { const t = new Date(r + "T00:00:00"); return `${t.getDate()}/${t.getMonth() + 1}`; };
-  return `<div class="hot-ex">${`<div class="hx-h"><b>${noHead ? "" : "＋ ปัญหาเพิ่มเติม"}</b><span>${L.length} เรื่อง${ng ? ` · <em>พบปัญหา ${ng}</em>` : ""}</span></div>`}
+  return `<div class="hot-ex">${`<div class="hx-h"><b>${noHead ? "" : "＋ ปัญหาเพิ่มเติม"}</b><span><em>พบปัญหา ${L.length} เรื่อง</em></span></div>`}
     ${shown.map(x => `<button type="button" class="hx-r" data-hxa="${esc(x.area_id)}" data-hxr="${esc(x.round)}"><span class="d">${d(x.round)}</span>
       <span class="t"><b>${esc(x.topic || "(ไม่ระบุหัวข้อ)")}</b><small>${esc([x.z.name, x.inspector].filter(Boolean).join(" · "))}${x.note ? ` · ${esc(x.note.replace(/\s+/g, " ").slice(0, 90))}` : ""}</small></span>
       <span class="pill ${x.status === "พบปัญหา" ? "ng" : "ok"}">${esc(x.status)}</span></button>`).join("")}
