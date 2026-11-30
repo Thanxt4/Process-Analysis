@@ -2861,7 +2861,92 @@ async def api_retort_photo_rotate(fn: str, request: Request):
             im = im.rotate(-deg, expand=True)  # deg บวก = หมุนตามเข็มนาฬิกา
             im.save(RT_PHOTO_DIR / new, "JPEG", quality=90, optimize=True)
     await run_in_threadpool(work)
+    with db() as con:
+        con.execute("INSERT OR IGNORE INTO photo_orient(fn, deg, out, at) VALUES(?,?,?,?)", (new, 0, new, _fu_ms()))
     return {"ok": True, "file": new}
+
+
+# ---- จัดแนวรูปอัตโนมัติ (รูปใน Process Deviation ที่ถ่ายมาตะแคง/กลับหัว) ----
+# ให้ AI ดูว่าต้องหมุนกี่องศาให้ตัวหนังสือในเอกสาร/จอ/กราฟตั้งตรง → สร้างไฟล์ใหม่ที่ตั้งตรงแล้ว (ไฟล์เดิมไม่แตะ)
+# หน้าเว็บใช้ตาราง fn → ไฟล์ที่ตั้งตรง แสดงแทนทุกที่ (ข้อมูลที่บันทึกไว้ไม่ต้องแก้)
+with db() as _con:
+    _con.execute("CREATE TABLE IF NOT EXISTS photo_orient (fn TEXT PRIMARY KEY, deg INTEGER NOT NULL, out TEXT NOT NULL, at INTEGER NOT NULL)")
+ORIENT_Q: "list[str]" = []
+ORIENT_LOCK = threading.Lock()
+ORIENT_FAIL: dict = {}  # fn → เวลาที่ลองแล้วไม่สำเร็จ (ไม่ลองซ้ำถี่ ๆ)
+ORIENT_RUN = {"on": False}
+ORIENT_PROMPT = ("This photo was taken in a food factory. It usually shows a paper form/report, a printed chart/graph, or a machine screen. "
+                 "Ignore any small timestamp label overlaid in a corner (e.g. 'Timemark' with date/time) because it is always drawn upright. "
+                 "Look at the printed/handwritten text of the main document or screen. How many degrees must the whole photo be rotated CLOCKWISE "
+                 "so that this main text reads normally (upright, left-to-right)? Reply ONLY JSON: {\"rotate\": 0|90|180|270, \"sure\": true|false}")
+
+
+def _orient_one(fn: str):
+    key = gemini_key()
+    if not key:
+        return
+    src = RT_PHOTO_DIR / fn
+    with Image.open(src) as im:
+        im = ImageOps.exif_transpose(im).convert("RGB")
+        im.thumbnail((1024, 1024))
+        buf = io.BytesIO()
+        im.save(buf, "JPEG", quality=80)
+    body = {"contents": [{"role": "user", "parts": [{"inline_data": {"mime_type": "image/jpeg", "data": base64.b64encode(buf.getvalue()).decode()}},
+                                                    {"text": ORIENT_PROMPT}]}],
+            "generationConfig": {"temperature": 0, "responseMimeType": "application/json"}}
+    data = _gemini_call(key, body)["data"]
+    txt = "".join(p.get("text", "") for c in data.get("candidates", [])[:1] for p in (c.get("content") or {}).get("parts", []) if not p.get("thought"))
+    m = re.search(r'"rotate"\s*:\s*(\d+)', txt)
+    deg = int(m.group(1)) if m else 0
+    sure = not re.search(r'"sure"\s*:\s*false', txt)
+    if deg not in (90, 180, 270) or not sure:
+        deg = 0
+    out = fn
+    if deg:
+        out = f"{now().strftime('%Y%m%d')}_{secrets.token_hex(8)}.jpg"
+        with Image.open(src) as im:
+            im = ImageOps.exif_transpose(im).convert("RGB").rotate(-deg, expand=True)
+            im.save(RT_PHOTO_DIR / out, "JPEG", quality=90, optimize=True)
+    with db() as con:
+        con.execute("INSERT OR REPLACE INTO photo_orient(fn, deg, out, at) VALUES(?,?,?,?)", (fn, deg, out, _fu_ms()))
+        if deg:
+            con.execute("INSERT OR IGNORE INTO photo_orient(fn, deg, out, at) VALUES(?,?,?,?)", (out, 0, out, _fu_ms()))
+    print(f"[จัดแนวรูป] {fn} → หมุน {deg}°", flush=True)
+
+
+def _orient_worker():
+    while True:
+        with ORIENT_LOCK:
+            if not ORIENT_Q:
+                ORIENT_RUN["on"] = False
+                return
+            fn = ORIENT_Q.pop(0)
+        try:
+            _orient_one(fn)
+        except Exception as e:  # noqa · AI ไม่ว่าง/ไม่มี key → ข้ามไป ลองใหม่ภายหลัง
+            ORIENT_FAIL[fn] = _time.time()
+            print(f"[จัดแนวรูป] {fn} ไม่สำเร็จ: {getattr(e, 'detail', e)}", flush=True)
+
+
+@app.post("/api/retort/photo/orient")
+async def api_retort_photo_orient(request: Request):
+    """รับรายชื่อรูป → คืนไฟล์ที่ตั้งตรงแล้ว (ที่ตรวจเสร็จ) · รูปที่ยังไม่ตรวจ → ส่งให้ AI ตรวจเบื้องหลัง (pending)"""
+    _rt_auth(request)
+    d = await request.json()
+    fns = [f for f in dict.fromkeys(str(x) for x in (d.get("fns") or [])[:200]) if _RT_PHOTO_RE.match(f)]
+    if not fns:
+        return {"map": {}, "pending": 0, "ai": bool(gemini_key())}
+    with db() as con:
+        q = ",".join("?" * len(fns))
+        known = {r["fn"]: r["out"] for r in con.execute(f"SELECT fn, out FROM photo_orient WHERE fn IN ({q})", fns)}
+    todo = [f for f in fns if f not in known and (RT_PHOTO_DIR / f).exists() and _time.time() - ORIENT_FAIL.get(f, 0) > 600]
+    if todo and gemini_key():
+        with ORIENT_LOCK:
+            ORIENT_Q.extend(f for f in todo if f not in ORIENT_Q)
+            if not ORIENT_RUN["on"]:
+                ORIENT_RUN["on"] = True
+                threading.Thread(target=_orient_worker, daemon=True).start()
+    return {"map": {k: v for k, v in known.items() if v != k}, "pending": len(todo) if gemini_key() else 0, "ai": bool(gemini_key())}
 
 
 @app.get("/api/retort/photo/{fn}")

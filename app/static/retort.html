@@ -2492,7 +2492,22 @@ function stepHead(d) {
     return `<button class="st ${cls}" ${k < st ? `data-step="${k}"` : "disabled"}><span class="no">${k < st ? I("check") : k}</span><span class="tx"><small>${l}</small>${k < st && v ? `<b>${esc(v)}</b>` : ""}</span></button>`; }).join("")}</div>
     <div class="stepbar" aria-hidden="true"><i style="width:${Math.round(st / U.steps.length * 100)}%"></i></div>`;
 }
-const photoUrl = f => "/api/retort/photo/" + encodeURIComponent(f);
+/* รูปที่ตะแคง/กลับหัวใน Process Deviation: เซิร์ฟเวอร์ให้ AI ตรวจแล้วสร้างไฟล์ที่ตั้งตรง → ORIENT[เดิม] = ไฟล์ตั้งตรง ใช้แสดงแทนทุกที่ */
+const ORIENT = {}, ORQ = { t: 0, n: 0 };
+const photoUrl = f => "/api/retort/photo/" + encodeURIComponent(ORIENT[f] || f);
+const pdPhotoFns = x => { const v = x.values || {}, sh = x.pdSheet || {};
+  return [...(x.photos || []), ...[v.ir_pdrep, v.ir_pdgraph, sh.photo_rep, sh.photo_graph].flatMap(s => typeof phList === "function" ? phList(s).map(e => phParse(e).fn) : []), ...String(sh.photos || "").split(",")].filter(Boolean); };
+async function orientSync(fns, again) {
+  fns = [...new Set(fns.filter(Boolean))]; if (!fns.length) return;
+  let r; try { r = await jpost("/api/retort/photo/orient", { fns }); } catch { return; }
+  const ch = Object.entries(r.map || {}).filter(([a, b]) => ORIENT[a] !== b);
+  ch.forEach(([a, b]) => { ORIENT[a] = b; const ea = encodeURIComponent(a), eb = encodeURIComponent(b);
+    document.querySelectorAll(`img[src*="${ea}"]`).forEach(im => { im.src = im.getAttribute("src").split(ea).join(eb); }); });
+  clearTimeout(ORQ.t);
+  if (r.pending) { ORQ.n = again ? ORQ.n + 1 : 0; if (ORQ.n < 15) ORQ.t = setTimeout(() => orientSync(fns, true), 6000); }
+}
+const orientSoon = fns => { clearTimeout(ORQ.s); ORQ.s = setTimeout(() => orientSync(fns), 500); };
+const orientPD = items => orientSync(items.filter(x => isPD(x) || x.pdSheet).flatMap(pdPhotoFns));
 const thumbUrl = f => photoUrl(f) + "?w=1";  // รูปย่อ (เร็วกว่ารูปเต็มหลายเท่า) · กดดูรูปใหญ่ยังเป็นรูปเต็ม
 function catHead(d, changeStep) {
   const cs = (d.cats || []).map(catById).filter(Boolean); if (!cs.length) return ""; const G = grpOf(cs[0]);
@@ -3204,7 +3219,7 @@ function pdDefaults(g) {
 const PD_SIGS = [["ddm", "QC DDM/DM"], ["pa", "Process authority"], ["coo", "COO./Sr. QA Department Manager"]];
 const pdSigned = sh => PD_SIGS.filter(([k]) => (sh[k + "_sig"] || "").trim()).length;
 function openPDSheet(g) {
-  const x = g[0], sh = pdSheetOf(g);
+  const x = g[0], sh = pdSheetOf(g); setTimeout(() => orientSync(g.flatMap(pdPhotoFns)), 300);
   const f = (k, type, ph) => type === "ta" ? `<textarea data-ps="${k}" rows="5" placeholder="${esc(ph || "")}">${esc(sh[k] || "")}</textarea>`
     : `<input data-ps="${k}" type="${type || "text"}" value="${esc(sh[k] || "")}" placeholder="${esc(ph || "")}" ${k === "rtype" ? 'list="pdRtypes"' : ""} autocomplete="off">`;
   const row = (l, k, type, ph) => `<label class="ps-f"><span>${l}</span>${f(k, type, ph)}</label>`;
@@ -3253,7 +3268,8 @@ function openPDSheet(g) {
     const irPh = [...new Set(g.flatMap(y => y.photos || []))];
     const tags = pdTagsOf(g.flatMap(y => irRowsOf(y)));
     const drawSlots = () => { box.querySelector("#psSlots").innerHTML = `<div class="ps-slh">${I("image")}รูปที่ต้องแนบเมื่อออก Process Deviation <small>เรียงตามลำดับ · แยกตามหม้อ · พิมพ์ออกมาตามลำดับนี้</small></div><div class="ps-slg">` +
-      SLOTS.map(([k, l], i) => slotBoxHtml("sl", k, l, i, slot[k], irPh, busy[k] || {}, pick[k], tags)).join("") + `</div>`; };
+      SLOTS.map(([k, l], i) => slotBoxHtml("sl", k, l, i, slot[k], irPh, busy[k] || {}, pick[k], tags)).join("") + `</div>`;
+      orientSoon([...slot.photo_rep, ...slot.photo_graph].map(e => phParse(e).fn).concat(ph || [])); };
     drawSlots();
     box.querySelector("#psSlots").addEventListener("click", e => {
       const im = e.target.closest("img[data-slview]"); if (im) { window.open(photoUrl(im.dataset.slview), "_blank"); return; }
@@ -3424,7 +3440,7 @@ function viewPD() {
     else if (ds.pdprint) { const x = S.items[ds.pdprint]; if (x) printPDSheet(pdSheetOf(groupOf(x))); }
     else if (ds.pdview) showItem(ds.pdview);
     else if (ds.pdedit) openEdit(ds.pdedit); };
-  m.onchange = null;
+  m.onchange = null; orientPD(all);
   $("#pdQ").oninput = e => { PDV.q = e.target.value; clearTimeout(PDV.t); PDV.t = setTimeout(() => { const y = scrollY; viewPD(); scrollTo(0, y); const i = $("#pdQ"); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }, 200); };
 }
 // ตัวกรองแบบปุ่มดรอปดาวน์ (แถวเดียว) · ปุ่มที่ไม่ใช่ค่าเริ่มต้นเป็นสีเน้น
@@ -4219,7 +4235,7 @@ document.addEventListener("input", e => {
 /* แนบรูปตอนออก Process Deviation (ตามลำดับ): 1 รูปรายงาน · 2 รูปกราฟ · เก็บใน values (ir_pdrep / ir_pdgraph) แล้วไปขึ้นใน Data Sheet ให้เอง */
 const PD_SLOTS = [["ir_pdrep", "รูปรายงาน"], ["ir_pdgraph", "รูปกราฟ"]];
 // หมุนรูป 90° ตามเข็มนาฬิกา → ได้ไฟล์ใหม่ (รูปเดิมยังอยู่)
-const rtRotate = async fn => (await jpost(`/api/retort/photo/${encodeURIComponent(fn)}/rotate`, { deg: 90 })).file;
+const rtRotate = async fn => (await jpost(`/api/retort/photo/${encodeURIComponent(ORIENT[fn] || fn)}/rotate`, { deg: 90 })).file;
 const phList = v => String(v || "").split(",").map(x => x.trim()).filter(Boolean);
 // รูปแต่ละรูปผูกกับหม้อ/รอบได้: เก็บเป็น "ชื่อไฟล์~RC13/2" คั่นด้วย , (ไม่ผูก = ชื่อไฟล์อย่างเดียว)
 const phParse = e => { const i = String(e).indexOf("~"); return i < 0 ? { fn: String(e), tag: "" } : { fn: e.slice(0, i), tag: e.slice(i + 1) }; };
@@ -4255,6 +4271,7 @@ async function rtUploadPhoto(fl) {
 }
 function pdSlotsHtml(d) {
   const v = d.values || {}, irPh = d.photos || [], busy = d._pdbusy || {}, pick = d._pdpick || {}, tags = pdTagsOf(d._rows || irRowsOf(d));
+  orientSoon([...phList(v.ir_pdrep), ...phList(v.ir_pdgraph)].map(e => phParse(e).fn));
   return `<div class="pd-slots"><span class="lab">แนบรูป (ตามลำดับ · แยกตามหม้อ · ใส่ได้หลายรูป)</span><div class="ps-slg">` + PD_SLOTS.map(([k, l], i) => slotBoxHtml("pdslot", k, l, i, phList(v[k]), irPh, busy[k] || {}, pick[k], tags)).join("") + `</div></div>`;
 }
 // แก้ชื่อหม้อ/รอบในฟอร์ม → กลุ่มรูปตามหม้ออัปเดตตาม
