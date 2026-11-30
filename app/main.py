@@ -4009,8 +4009,9 @@ async def api_comment_add(request: Request):
     by = _me_name(request, _fu_txt(data.get("by"), 60))
     if not by:
         raise HTTPException(400, "ตั้งชื่อผู้ใช้ก่อน")
-    if not text:
-        raise HTTPException(400, "พิมพ์ข้อความก่อน")
+    photos = [f for f in (str(x) for x in (data.get("photos") or [])[:6]) if _CM_PH_RE.match(f) and (UPLOAD_DIR / f).is_file()]
+    if not text and not photos:
+        raise HTTPException(400, "พิมพ์ข้อความหรือแนบรูปก่อน")
     parent = str(data.get("parent") or "")
     sid = str(data.get("sid") or "")
     ts = _fu_ms()
@@ -4025,10 +4026,29 @@ async def api_comment_add(request: Request):
             sid = json.loads(pr["data"]).get("sid") or ""
         x = {"id": "c" + uuid.uuid4().hex[:10], "area_id": aid, "sid": sid or None, "parent": parent or None, "text": text, "by": by, "at": ts,
              "question": bool(data.get("question")) and not parent, "round": str(data.get("round") or "")[:10]}
+        if photos:
+            x["photos"] = photos
         con.execute("INSERT INTO item_comments(id, area_id, parent, data, created_at) VALUES(?,?,?,?,?)",
                     (x["id"], aid, parent or None, json.dumps(x, ensure_ascii=False), ts))
         items = _cm_rows(con, "WHERE area_id=?", (aid,))
     return {"ok": True, "threads": _cm_threads(items)}
+
+
+_CM_PH_RE = re.compile(r"^comments/\d{4}-\d{2}/[0-9a-f]{12}\.jpg$")
+
+
+@app.post("/api/comments/photo")
+async def api_comment_photo(file: UploadFile = File(...)):
+    """แนบรูปในความคิดเห็น (อัปโหลดก่อน แล้วส่งชื่อไฟล์ไปพร้อมข้อความ)"""
+    raw = await file.read()
+    if len(raw) > 25 * 1024 * 1024:
+        raise HTTPException(400, "ไฟล์รูปใหญ่เกินไป")
+    month = now().strftime("%Y-%m")
+    (UPLOAD_DIR / "comments" / month).mkdir(parents=True, exist_ok=True)
+    rel = f"comments/{month}/{uuid.uuid4().hex[:12]}.jpg"
+    if not await run_in_threadpool(_store_image, raw, rel):
+        raise HTTPException(400, "ไฟล์นี้ไม่ใช่รูปภาพที่รองรับ")
+    return {"ok": True, "file": rel, **media_info(rel)}
 
 
 @app.post("/api/comments/{cid}/close")
@@ -4059,8 +4079,10 @@ def api_comment_delete(cid: str, request: Request, by: str = ""):
         if not me or " ".join(str(x.get("by") or "").split()).lower() != me:
             raise HTTPException(403, "ลบได้เฉพาะความคิดเห็นของตัวเอง")
         has_rep = con.execute("SELECT 1 FROM item_comments WHERE parent=?", (cid,)).fetchone()
+        for f in x.get("photos") or []:
+            _remove_media(f)
         if has_rep:
-            x.update({"text": "", "deleted": True, "deleted_at": _fu_ms(), "question": False})
+            x.update({"text": "", "photos": [], "deleted": True, "deleted_at": _fu_ms(), "question": False})
             con.execute("UPDATE item_comments SET data=? WHERE id=?", (json.dumps(x, ensure_ascii=False), cid))
         else:
             con.execute("DELETE FROM item_comments WHERE id=?", (cid,))
@@ -4169,7 +4191,7 @@ def api_notifications(request: Request, name: str = "", days: int = Query(14, ge
             elif sst == "พบปัญหา":  # ความคิดเห็นในผลตรวจที่พบปัญหา → แจ้งทุกคน
                 reason = "ตอบกลับในผลตรวจที่พบปัญหา" if x.get("parent") else "ความคิดเห็นในผลตรวจที่พบปัญหา"
         ev.append({"id": x["id"], "type": "reply" if x.get("parent") else ("question" if x.get("question") else "comment"),
-                   "at": x["at"], "by": x["by"], "text": x["text"][:160], "area_id": x["area_id"], "sid": sid, "round": rd,
+                   "at": x["at"], "by": x["by"], "text": (x["text"] or ("📷 แนบรูป " + str(len(x.get("photos") or [])) + " รูป"))[:160], "area_id": x["area_id"], "sid": sid, "round": rd,
                    "title": f'{it.get("no", "")} {it.get("name", x["area_id"])}'.strip(), "zone": it.get("zone", ""),
                    "mine": bool(reason), "reason": reason, "ng": sst == "พบปัญหา"})
     for f in fus:
