@@ -768,8 +768,12 @@ details.hmz .hm-wrap{border:0;border-radius:0}
 .resphint{margin:10px 0 0;font-size:13.5px;color:#7f1d1d;background:#fff;border-radius:10px;padding:9px 11px;border:1px dashed #fca5a5}
 .pdwait{display:inline-block;font-size:12px;font-weight:800;border-radius:99px;padding:2px 9px;background:#fef3c7;color:#92400e;margin-left:6px;vertical-align:1px}
 .pdwait.ok{background:#dcfce7;color:#166534}
-.pdans{margin-top:8px;background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:10px 12px}
-.pdans b.t{display:block;color:#92400e;font-size:14px;margin-bottom:4px}
+.pdans{margin-top:8px;background:#f8fafc;border:1px dashed #94a3b8;border-radius:12px;padding:8px 12px}
+.pdans summary{cursor:pointer;font-weight:800;color:#1e3a8a;font-size:14px}.pdans summary small{font-weight:500;color:var(--muted);margin-left:4px}
+.pdans .btn.ghost{margin-top:6px}
+.pdreply{margin-top:8px;background:#eff6ff;border:1px solid #bfdbfe;border-left:4px solid #1e3a8a;border-radius:10px;padding:8px 12px}
+.pdreply b.t{display:block;color:#1e3a8a;font-size:14px;margin-bottom:2px}.pdreply b.t span{font-weight:500;color:var(--muted);font-size:12.5px}
+.pdreply p{margin:3px 0;font-size:14.5px;white-space:pre-wrap}
 .pdans textarea{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit;font-size:15px;min-height:52px;margin-top:6px;background:#fff}
 .pdans .btn{margin-top:8px;width:100%}
 .pick3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
@@ -1958,35 +1962,40 @@ function closeSheet(){ $("#sheetBg").classList.remove("on"); document.body.style
 $("#shClose").onclick = closeSheet;
 $("#sheetBg").addEventListener("click", e => { if(e.target.id==="sheetBg") closeSheet(); });
 
-/* ผลตรวจที่พบปัญหา: สาเหตุ/การแก้ไข · ถ้าให้ PD ตอบ = แสดงสถานะรอตอบ + ช่องตอบสำหรับคนแผนก PD */
+/* ผลตรวจที่พบปัญหา: สาเหตุ/การแก้ไขของผู้ตรวจ + คำตอบจากฝ่ายผลิต (PD) ถ้ามี
+   PD ตอบได้ทุกเรื่องตามสมัครใจ · ไม่มีสถานะ "รอตอบ" และไม่บล็อกงาน */
+const PDANS = {};  // sid → ข้อมูลล่าสุดหลังตอบ (ให้ทุกจุดที่แสดงผลตรวจนี้เห็นทันที)
 function respBlock(s, ctx){
   if(s.status !== "พบปัญหา" && !s.cause && !s.action) return "";
+  const sid = s.id || s.sid; if(PDANS[sid]) s = {...s, ...PDANS[sid]};
   const r = s.resp || "QC", ext = r !== "QC";
   const by = ext && s.resp_by ? ` <span class="note" style="font-weight:400">(${esc(r)} · ${esc(s.resp_by)}${s.resp_at ? " " + thDate(bizISO(s.resp_at)) + " " + hm(s.resp_at) + " น." : ""})</span>` : "";
-  let h = (s.cause ? `<p class="extra-l act"><b>สาเหตุ${by}:</b> ${esc(s.cause)}</p>` : "") + (s.action ? `<p class="extra-l act"><b>การแก้ไข:</b> ${esc(s.action)}</p>` : "");
-  if(ext && !s.cause && !s.action){
-    const sid = s.id || s.sid;
-    h += ME && ME.dept === r
-      ? `<div class="pdans" data-pdbox="${sid}"><b class="t">รอ ${esc(r)} ตอบ · กรอกสาเหตุและการแก้ไข</b>
-          <textarea data-pdc placeholder="สาเหตุของปัญหา"></textarea><textarea data-pda placeholder="การแก้ไข / ผลหลังแก้ไข"></textarea>
-          <button type="button" class="btn" data-pdsend="${sid}">ส่งคำตอบ (${esc(r)})</button></div>`
-      : `<p class="extra-l"><span class="pdwait" style="margin:0">รอ ${esc(r)} ตอบสาเหตุและการแก้ไข</span></p>`;
-  }
+  let h = ctx === "pdonly" ? "" : (s.cause ? `<p class="extra-l act"><b>สาเหตุ${by}:</b> ${esc(s.cause)}</p>` : "") + (s.action ? `<p class="extra-l act"><b>การแก้ไข:</b> ${esc(s.action)}</p>` : "");
+  const has = !!(s.pd_cause || s.pd_action), canPD = s.status === "พบปัญหา" && ME && ME.dept === "PD" && sid;
+  if(has) h += `<div class="pdreply"><b class="t">ฝ่ายผลิต (PD) ตอบ <span>· ${esc(s.pd_by || "")}${s.pd_at ? " · " + thDate(bizISO(s.pd_at)) + " " + hm(s.pd_at) + " น." : ""}</span></b>
+      ${s.pd_cause ? `<p><b>สาเหตุ:</b> ${esc(s.pd_cause)}</p>` : ""}${s.pd_action ? `<p><b>การแก้ไข:</b> ${esc(s.pd_action)}</p>` : ""}</div>`;
+  if(canPD) h += `<details class="pdans" data-pdbox="${sid}"><summary>${has ? "แก้ไขคำตอบของฝ่ายผลิต" : "ตอบปัญหานี้ (ฝ่ายผลิต)"} <small>ไม่บังคับ</small></summary>
+      <textarea data-pdc placeholder="สาเหตุของปัญหา (ถ้าทราบ)">${esc(s.pd_cause || "")}</textarea><textarea data-pda placeholder="การแก้ไข / สิ่งที่ทำไปแล้ว">${esc(s.pd_action || "")}</textarea>
+      <button type="button" class="btn" data-pdsend="${sid}">${has ? "บันทึกคำตอบ" : "ส่งคำตอบ"}</button>${has ? `<button type="button" class="btn ghost" data-pdsend="${sid}" data-pdclear>ลบคำตอบของฉัน</button>` : ""}</details>`;
   return h;
 }
 document.addEventListener("click", async e => {
   const b = e.target.closest("[data-pdsend]"); if(!b) return;
-  const box = b.closest("[data-pdbox]"), cause = box.querySelector("[data-pdc]").value.trim(), action = box.querySelector("[data-pda]").value.trim();
-  if(!cause || !action){ toast("กรอกทั้งสาเหตุและการแก้ไข", true); (cause ? box.querySelector("[data-pda]") : box.querySelector("[data-pdc]")).focus(); return; }
-  b.disabled = true; b.textContent = "กำลังส่ง…";
+  const box = b.closest("[data-pdbox]"), clear = b.hasAttribute("data-pdclear");
+  const cause = clear ? "" : box.querySelector("[data-pdc]").value.trim(), action = clear ? "" : box.querySelector("[data-pda]").value.trim();
+  if(!clear && !cause && !action){ toast("พิมพ์สาเหตุหรือการแก้ไขอย่างน้อย 1 ช่อง", true); box.querySelector("[data-pdc]").focus(); return; }
+  if(clear && !confirm("ลบคำตอบของฝ่ายผลิตในผลตรวจนี้?")) return;
+  const t0 = b.textContent; b.disabled = true; b.textContent = "กำลังส่ง…";
   try{
     const r = await api(`/api/submissions/${b.dataset.pdsend}/answer`, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({cause, action})});
-    toast("ส่งคำตอบแล้ว ✓");
-    if(FU.cur && FU.cur.src_info && FU.cur.src_info.sid === b.dataset.pdsend){ Object.assign(FU.cur.src_info, r); }
-    await loadFollowups();
-    if(FU.cur && FU.cur.id){ const x = FU.items.find(y => y.id === FU.cur.id); if(x){ FU.cur = JSON.parse(JSON.stringify(x)); fuRenderSheet(); } }
-    if(sheetItem && $("#sheetBg").classList.contains("on")) renderPrev();
-  }catch(err){ toast(err.message, true); b.disabled = false; b.textContent = "ส่งคำตอบ"; }
+    PDANS[b.dataset.pdsend] = {pd_cause: r.pd_cause, pd_action: r.pd_action, pd_by: r.pd_by, pd_at: r.pd_at};
+    toast(clear ? "ลบคำตอบแล้ว" : "ส่งคำตอบแล้ว ✓ · แจ้งผู้ตรวจแล้ว");
+    if(FU.cur && FU.cur.src_info && FU.cur.src_info.sid === b.dataset.pdsend) Object.assign(FU.cur.src_info, PDANS[b.dataset.pdsend]);
+    const wrap = box.parentElement; if(wrap && wrap.dataset.rb){ const o = JSON.parse(decodeURIComponent(wrap.dataset.rb)); wrap.innerHTML = respBlock(o, o._ctx); }
+    else if(FU.cur && $("#fuBg").classList.contains("on")){ fuGrab(); fuRenderSheet(); }
+    else if(sheetItem && $("#sheetBg").classList.contains("on")) renderPrev();
+    if(FU.loaded) loadFollowups();
+  }catch(err){ toast(err.message, true); b.disabled = false; b.textContent = t0; }
 });
 let editingId = null, prevSubs = {};
 async function renderPrev(){
@@ -3544,7 +3553,7 @@ function renderFollow(){
     <div class="fu-isort"><span>เรียงวันที่</span><div class="fu-seg"><button type="button" data-issort="desc" class="${asc ? "" : "on"}">ใหม่ → เก่า</button><button type="button" data-issort="asc" class="${asc ? "on" : ""}">เก่า → ใหม่</button></div></div>
     ${days.map(d => { const rs = fl.filter(r => r.i.round === d);
       return `<div class="fu-iday"><b>${thDate(d)}</b><span>${rs.length} เรื่อง${rs.some(r => r.x.status !== "done") ? ` · ค้าง ${rs.filter(r => r.x.status !== "done").length}` : " · เสร็จหมดแล้ว"}</span></div>` + rs.map(({i, x}) => {
-        const wait = x.dept && x.status !== "done" ? `<span class="pdwait ${x.src_info && x.src_info.cause ? "ok" : ""}" style="margin:0">${x.src_info && x.src_info.cause ? esc(x.dept) + " ตอบแล้ว" : "รอ " + esc(x.dept) + " ตอบ"}</span>` : "";
+        const wait = x.src_info && (x.src_info.pd_cause || x.src_info.pd_action) ? `<span class="pdwait ok" style="margin:0">PD ตอบแล้ว</span>` : "";
         const last = [...(x.notes || [])].reverse().find(m => m.kind !== "status" && m.kind !== "chat");
         return `<div class="fu-irow st-${x.status}" data-fuissv="${i.sid}">${i.thumb ? `<img src="${i.thumb.thumb}" loading="lazy" alt="">` : ""}<div class="t">
           <div class="fu-l1"><span class="fu-st st-${x.status}">${FU_ST[x.status]}</span>${x.urgent && x.status !== "done" ? `<span class="fu-urg">ด่วน</span>` : ""}${fuOver(x) ? `<span class="fu-urg">เกินกำหนด</span>` : ""}${wait}</div>
@@ -3581,20 +3590,14 @@ function fuPhotosHTML(){
 function fuRenderSheet(){ fuRenderSheet0(); if(FU.cur && FU.cur.id){ if(FU.chat.id === FU.cur.id){ FU.chat.drawn = false; fuChatDraw(); } fuChatLoad(); } }
 function fuRenderSheet0(){
   const c = FU.cur, old = !!c.id, si = c.src_info;
-  const pdx = !!(old && c.dept && si), canAns = pdx && ME && ME.dept === c.dept;
-  if(pdx && c._cause == null){ c._cause = si.cause || ""; c._act = si.action || ""; }
   const notes = old ? [{at: c.created_at, by: c.created_by, text: "เปิดเรื่อง", kind: "open"}, ...(c.notes || []).filter(m => m.kind !== "chat")] : [];
   $("#fuBody").innerHTML = `
     ${si ? `<div class="fu-src"><b>มาจากผลตรวจที่พบปัญหา</b> · ${esc(si.no)} ${esc(si.name)}<br><span class="note">${esc(si.zone)} · ${thDate(si.round)} · ตรวจโดย ${esc(si.inspector)}</span>
-      ${si.note ? `<p>${esc(si.note)}</p>` : ""}${si.resp && si.resp !== "QC" && !pdx ? `<div class="sub" style="border:0;padding:0;margin:0;background:none">${respBlock({...si, status: "พบปัญหา"})}</div>` : ""}${(si.media || []).length ? `<div class="thumbs">${si.media.map(m => `<div><img src="${m.thumb}" data-full="${m.poster}" loading="lazy" alt="" ${m.kind === "video" ? `data-video="${m.url}"` : ""}></div>`).join("")}</div>` : ""}</div>` : ""}
+      ${si.note ? `<p>${esc(si.note)}</p>` : ""}<div class="sub" style="border:0;padding:0;margin:0;background:none">${respBlock({...si, status: "พบปัญหา"})}</div>${(si.media || []).length ? `<div class="thumbs">${si.media.map(m => `<div><img src="${m.thumb}" data-full="${m.poster}" loading="lazy" alt="" ${m.kind === "video" ? `data-video="${m.url}"` : ""}></div>`).join("")}</div>` : ""}</div>` : ""}
     ${old ? `<div class="fu-chat"><div class="ch"><b>แชทถามตอบ</b><span id="fuChN"></span></div><div class="fu-msgs" id="fuMsgs"><div class="empty">กำลังโหลด…</div></div>
       <div class="fu-chin"><button type="button" class="igat" data-tagbtn data-for="fuChatIn" title="แท็กชื่อ">@</button><input type="text" id="fuChatIn" maxlength="1000" placeholder="พิมพ์ข้อความ ถาม/ตอบ… (@ เพื่อแท็ก)" autocomplete="off"><button type="button" class="send" id="fuChatSend">ส่ง</button></div></div>` : ""}
     <label class="fu-lab" for="fuT">เรื่องที่ต้องติดตาม <i>*</i></label><input type="text" id="fuT" maxlength="200" value="${esc(c.title)}" placeholder="เช่น ฝ้าเหนือไลน์บรรจุมีคราบรา ต้องทำความสะอาด">
-    ${pdx ? `<label class="fu-lab" for="fuCause">สาเหตุ <span class="pdwait ${si.cause ? "ok" : ""}" style="margin:0 0 0 4px">${si.cause ? `${esc(c.dept)} ตอบแล้ว${si.resp_by ? " · " + esc(si.resp_by) : ""}` : `รอ ${esc(c.dept)} ตอบ`}</span></label>
-      <textarea id="fuCause" maxlength="2000" ${canAns ? "" : "readonly"} placeholder="${canAns ? "ปัญหานี้เกิดจากอะไร" : `รอ ${esc(c.dept)} กรอก (เฉพาะแผนก ${esc(c.dept)})`}">${esc(c._cause)}</textarea>
-      <label class="fu-lab" for="fuAct">การแก้ไข</label>
-      <textarea id="fuAct" maxlength="2000" ${canAns ? "" : "readonly"} placeholder="${canAns ? "แก้ไขอย่างไร / ผลหลังแก้ไข" : `รอ ${esc(c.dept)} กรอก`}">${esc(c._act)}</textarea>`
-    : `<label class="fu-lab" for="fuD">รายละเอียด</label><textarea id="fuD" maxlength="3000" placeholder="สิ่งที่พบ / สิ่งที่ต้องทำ">${esc(c.detail)}</textarea>`}
+    <label class="fu-lab" for="fuD">รายละเอียด</label><textarea id="fuD" maxlength="3000" placeholder="สิ่งที่พบ / สิ่งที่ต้องทำ">${esc(c.detail)}</textarea>
     <div class="fu-2">
       <div><label class="fu-lab" for="fuZ">พื้นที่</label><select id="fuZ">${fuZoneOpts(c.zone_id)}</select></div>
       <div><label class="fu-lab" for="fuO">ผู้รับผิดชอบ</label><input type="text" id="fuO" maxlength="80" list="inspList" value="${esc(c.owner)}" placeholder="ชื่อ / แผนก"></div>
@@ -4251,8 +4254,12 @@ function drawProb(){
           <button type="button" class="btn sm ghost" data-pbopen="${esc(x.area_id)}|${esc(x.round)}|${esc(x.sid)}">เปิดผลตรวจ</button></div>
         ${x.topic ? `<div class="pb-tp">${esc(x.topic)}</div>` : ""}${x.note ? `<div class="pb-nt">${esc(x.note)}</div>` : ""}
         ${x.cause ? `<div class="pb-kv"><b>สาเหตุ:</b> ${esc(x.cause)}</div>` : ""}${x.action ? `<div class="pb-kv"><b>การแก้ไข:</b> ${esc(x.action)}</div>` : ""}${x.remark ? `<div class="pb-kv mut"><b>หมายเหตุ:</b> ${esc(x.remark)}</div>` : ""}
+        ${pbPD(x)}
         ${(x.media || []).length ? `<div class="thumbs">${x.media.map(m => `<div><img src="${m.thumb || m.poster}" data-full="${m.poster}" loading="lazy" decoding="async" alt="" ${m.kind === "video" ? `data-video="${m.url}"` : ""}></div>`).join("")}</div>` : ""}</div>`).join("")}</div>`; }).join("");
 }
+// คำตอบฝ่ายผลิต (PD) ในหน้ารวมปัญหา + ช่องตอบสำหรับคนแผนก PD (ตอบหรือไม่ก็ได้)
+function pbPD(x){ const o = {id: x.sid, status: "พบปัญหา", pd_cause: x.pd_cause, pd_action: x.pd_action, pd_by: x.pd_by, pd_at: x.pd_at, _ctx: "pdonly"}, h = respBlock(o, "pdonly");
+  return h ? `<div data-rb="${encodeURIComponent(JSON.stringify(o))}">${h}</div>` : ""; }
 // เปิดผลตรวจแบบขยายเต็มจอ (หน้าต่างเดียวกับปุ่ม ขยาย ในฟอร์ม) · ปิดแล้วกลับมาหน้ารวมปัญหา
 var pbFull = false;
 async function pbOpenFull(area, round, sid){

@@ -746,7 +746,7 @@ with db() as con:
         con.execute("ALTER TABLE submissions ADD COLUMN late INTEGER NOT NULL DEFAULT 0")
     if "qty" not in cols:  # จำนวนที่นับ เช่น วัตถุดิบ Delay แยกห้อง (JSON)
         con.execute("ALTER TABLE submissions ADD COLUMN qty TEXT")
-    for c in ("remark", "action", "cause", "resp", "resp_by", "resp_at"):  # หมายเหตุ / การแก้ไข / สาเหตุ / ฝ่ายที่ตอบ (QC/PD) และผู้ตอบ
+    for c in ("remark", "action", "cause", "resp", "resp_by", "resp_at", "pd_cause", "pd_action", "pd_by", "pd_at"):  # หมายเหตุ / การแก้ไข / สาเหตุ / ฝ่ายที่ตอบ (QC/PD) และผู้ตอบ
         if c not in cols:
             con.execute(f"ALTER TABLE submissions ADD COLUMN {c} TEXT")
     ucols = {r[1] for r in con.execute("PRAGMA table_info(users)")}
@@ -1720,11 +1720,9 @@ async def api_create(request: Request):
         raise HTTPException(400, f"กรุณากรอกจำนวน{qcfg.get('label', '')}")
     if not inspector:
         raise HTTPException(400, "กรุณาใส่ชื่อผู้ตรวจ")
-    resp = str(form.get("resp") or "QC").upper() if status == "พบปัญหา" else ""
-    if resp not in RESP_DEPTS:
-        resp = "QC" if status == "พบปัญหา" else ""
-    if status != "พบปัญหา" or resp != "QC":
-        action = cause = ""  # ให้ฝ่ายอื่นตอบ: สาเหตุ/การแก้ไขรอฝ่ายนั้นมากรอก
+    resp = "QC" if status == "พบปัญหา" else ""  # ผู้ตรวจตอบเอง · ฝ่ายผลิต (PD) ตอบเพิ่มได้ตามสมัครใจ (ไม่มีสถานะรอ)
+    if status != "พบปัญหา":
+        action = cause = ""
 
     try:
         page_count = int(form.get("page_count") or 0)
@@ -1799,11 +1797,7 @@ async def api_update(sid: str, request: Request):
     remark = _clean(str(form.get("remark") if form.get("remark") is not None else (row["remark"] or "")))[:1000]
     action = _clean(str(form.get("action") if form.get("action") is not None else (row["action"] or "")))[:2000]
     cause = _clean(str(form.get("cause") if form.get("cause") is not None else (row["cause"] or "")))[:2000]
-    resp = str(form.get("resp") or row["resp"] or "QC").upper() if status == "พบปัญหา" else ""
-    if resp and resp not in RESP_DEPTS:
-        resp = "QC"
-    if resp and resp != "QC" and resp != (row["resp"] or "QC"):
-        action = cause = ""  # เพิ่งเปลี่ยนเป็นให้ฝ่ายอื่นตอบ
+    resp = "QC" if status == "พบปัญหา" else ""
     if status != "พบปัญหา":
         action = cause = ""
     qcfg = ITEM_MAP.get(row["area_id"], {}).get("qty")
@@ -1839,8 +1833,6 @@ async def api_update(sid: str, request: Request):
         con.execute("UPDATE submissions SET status=?, topic=?, inspector=?, note=?, pages=?, edited_at=?, remark=?, action=?, cause=?, qty=?, resp=? WHERE id=?",
                     (status, topic, inspector, "\n\n".join(x for x in pages if x),
                      json.dumps(pages, ensure_ascii=False), now().isoformat(timespec="seconds"), remark, action, cause, qty_s, resp, sid))
-        if resp and resp != "QC":
-            _fu_for_resp(con, sid)
         con.execute("DELETE FROM images WHERE submission_id=?", (sid,))
         con.executemany("INSERT INTO images(submission_id, filename, seq, page) VALUES(?,?,?,?)",
                         [(sid, fn, seq, pg) for pg, seq, fn in saved])
@@ -1856,37 +1848,38 @@ RESP_DEPTS = ("QC", "PD")  # ฝ่ายที่ตอบสาเหตุ/�
 
 @app.post("/api/submissions/{sid}/answer")
 async def api_answer(sid: str, request: Request):
-    """ฝ่ายที่ถูกขอให้ตอบ (เช่น PD) กรอกสาเหตุและการแก้ไข → บันทึกลงผลตรวจ + ความคืบหน้าในเรื่องที่ต้องติดตาม"""
+    """ฝ่ายผลิต (PD) ตอบสาเหตุ/การแก้ไขในผลตรวจที่พบปัญหา · ตอบตามสมัครใจ (ไม่บังคับ ไม่มีสถานะรอ)
+    เก็บแยกจากคำตอบของผู้ตรวจ (pd_*) · ส่งข้อความว่าง 2 ช่อง = ลบคำตอบของ PD"""
     u = _me(request)
     if not u:
         raise HTTPException(401, "LOGIN_REQUIRED")
+    if u.get("dept") != "PD":
+        raise HTTPException(403, "เฉพาะแผนกผลิต (PD) ตอบได้")
     d = await request.json()
     cause, action = _clean(str(d.get("cause") or ""))[:2000], _clean(str(d.get("action") or ""))[:2000]
-    if not cause or not action:
-        raise HTTPException(400, "กรอกทั้งสาเหตุและการแก้ไข")
     with db() as con:
         row = con.execute("SELECT * FROM submissions WHERE id=?", (sid,)).fetchone()
         if not row:
             raise HTTPException(404, "ไม่พบผลตรวจนี้")
-        resp = row["resp"] or "QC"
-        if row["status"] != "พบปัญหา" or resp == "QC":
-            raise HTTPException(400, "ผลตรวจนี้ไม่ได้ขอให้ฝ่ายอื่นตอบ")
-        if u["dept"] != resp:
-            raise HTTPException(403, f"เฉพาะแผนก {resp} ตอบได้")
-        ts = now().isoformat(timespec="seconds")
-        con.execute("UPDATE submissions SET cause=?, action=?, resp_by=?, resp_at=? WHERE id=?", (cause, action, u["name"], ts, sid))
-        fid = _fu_for_resp(con, sid)
-        r = con.execute("SELECT data FROM followups WHERE id=?", (fid,)).fetchone()
-        x = json.loads(r["data"])
-        ms = _fu_ms()
-        x.setdefault("notes", []).append({"at": ms, "by": u["name"], "kind": "answer",
-                                          "text": f"{resp} ตอบ · สาเหตุ: {cause} · การแก้ไข: {action}"[:1000]})
-        if x.get("status") == "open":
-            x["status"] = "doing"
-        x["updated_at"], x["updated_by"] = ms, u["name"]
-        con.execute("UPDATE followups SET data=?, status=?, updated_at=? WHERE id=?", (json.dumps(x, ensure_ascii=False), x["status"], ms, fid))
+        if row["status"] != "พบปัญหา":
+            raise HTTPException(400, "ตอบได้เฉพาะผลตรวจที่พบปัญหา")
+        if not item_in_fac(row["area_id"]):
+            raise HTTPException(403, "ผลตรวจนี้อยู่คนละโรงงาน")
+        ts = now().isoformat(timespec="seconds") if (cause or action) else ""
+        by = u["name"] if (cause or action) else ""
+        con.execute("UPDATE submissions SET pd_cause=?, pd_action=?, pd_by=?, pd_at=? WHERE id=?", (cause, action, by, ts, sid))
+        if cause or action:  # มีเรื่องติดตามของผลตรวจนี้อยู่แล้ว → บันทึกความคืบหน้าด้วย (ไม่เปิดเรื่องใหม่)
+            for r in con.execute("SELECT id, data FROM followups").fetchall():
+                x = json.loads(r["data"])
+                if (x.get("src") or {}).get("sid") != sid:
+                    continue
+                ms = _fu_ms()
+                x.setdefault("notes", []).append({"at": ms, "by": u["name"], "kind": "pdnote",
+                                                  "text": f"PD ตอบ · สาเหตุ: {cause or '-'} · การแก้ไข: {action or '-'}"[:1000]})
+                x["updated_at"], x["updated_by"] = ms, u["name"]
+                con.execute("UPDATE followups SET data=?, updated_at=? WHERE id=?", (json.dumps(x, ensure_ascii=False), ms, r["id"]))
     regen_if_closed(date.fromisoformat(row["round_date"]))
-    return {"ok": True, "cause": cause, "action": action, "resp_by": u["name"], "resp_at": ts, "fu": fid}
+    return {"ok": True, "pd_cause": cause, "pd_action": action, "pd_by": by, "pd_at": ts}
 
 
 @app.delete("/api/submissions/{sid}")
@@ -2012,7 +2005,7 @@ def api_problems(start: Optional[str] = None, end: Optional[str] = None):
                         "deck": zdeck.get(it.get("zone_id"), "pc"), "proc": it.get("proc", ""), "cust": _cust_norm(it.get("cust")), "inspector": r["inspector"],
                         "topic": r.get("topic") or "", "note": "\n".join(n for n in notes if n.strip()) or (r.get("note") or ""),
                         "cause": r.get("cause") or "", "action": r.get("action") or "", "remark": r.get("remark") or "",
-                        "resp": r.get("resp") or "", "media": [media_info(f) for f in imgs]})
+                        "resp": r.get("resp") or "", "pd_cause": r.get("pd_cause") or "", "pd_action": r.get("pd_action") or "", "pd_by": r.get("pd_by") or "", "pd_at": r.get("pd_at") or "", "media": [media_info(f) for f in imgs]})
         # ผลตรวจ "ปกติ" ในช่วงเดียวกัน: รวมเป็นจำนวนครั้งต่อหัวข้อ (+ ครั้งล่าสุด ไว้เปิดดูผลตรวจ)
         oks = {}
         for r in con.execute(
@@ -4170,7 +4163,7 @@ def api_notifications(request: Request, name: str = "", days: int = Query(14, ge
                    "mine": bool(reason), "reason": reason, "ng": sst == "พบปัญหา"})
     for f in fus:
         for n in (f.get("notes") or []) + [{"at": f.get("created_at"), "by": f.get("created_by"), "text": "เปิดเรื่องติดตาม", "kind": "open"}]:
-            if not n.get("at") or n["at"] < since:
+            if not n.get("at") or n["at"] < since or n.get("kind") == "pdnote":
                 continue
             reason = ""
             if not same(n.get("by")) and tagged(n.get("text")):
@@ -4187,6 +4180,24 @@ def api_notifications(request: Request, name: str = "", days: int = Query(14, ge
             ev.append({"id": f'{f["id"]}:{n["at"]}', "type": "followup", "fid": f["id"], "at": n["at"], "by": n.get("by") or "",
                        "text": ("พบปัญหา · ขอให้ " + f["dept"] + " ตอบสาเหตุและการแก้ไข" if n.get("kind") == "open" and f.get("dept") else n.get("text", ""))[:160],
                        "title": f.get("title", ""), "zone": f.get("zone", ""), "mine": bool(reason), "reason": reason})
+    since_iso = datetime.fromtimestamp(since / 1000, tz=now().tzinfo).isoformat(timespec="seconds")
+    with db() as con:
+        pdr = [dict(r) for r in con.execute(
+            "SELECT id, area_id, round_date, inspector, pd_cause, pd_action, pd_by, pd_at FROM submissions WHERE pd_at IS NOT NULL AND pd_at<>'' AND pd_at>=?", (since_iso,))]
+    for r in pdr:  # ฝ่ายผลิตตอบในผลตรวจที่พบปัญหา → แจ้งผู้ตรวจ (และทุกคนเห็นในรายการ)
+        if not item_in_fac(r["area_id"]):
+            continue
+        it = ITEM_MAP.get(r["area_id"], {})
+        try:
+            at = int(datetime.fromisoformat(r["pd_at"]).timestamp() * 1000)
+        except ValueError:
+            continue
+        mine = not same(r["pd_by"]) and same(r["inspector"])
+        ev.append({"id": f'pd:{r["id"]}:{at}', "type": "pdans", "at": at, "by": r["pd_by"] or "",
+                   "text": f'สาเหตุ: {r["pd_cause"] or "-"} · การแก้ไข: {r["pd_action"] or "-"}'[:160],
+                   "area_id": r["area_id"], "sid": r["id"], "round": r["round_date"],
+                   "title": f'{it.get("no", "")} {it.get("name", r["area_id"])}'.strip(), "zone": it.get("zone", ""),
+                   "mine": mine, "reason": "ฝ่ายผลิต (PD) ตอบในผลตรวจของคุณ" if mine else "ฝ่ายผลิต (PD) ตอบปัญหา", "ng": True})
     ev += _remind_events(_me(request))
     ev.sort(key=lambda e: -e["at"])
     return {"items": ev[:150], "now": _fu_ms()}
@@ -4253,6 +4264,7 @@ def _fu_sub_info(con, sid: str):
             "inspector": r["inspector"], "at": r["created_at"], "note": r.get("note") or "",
             "cause": r.get("cause") or "", "action": r.get("action") or "",
             "resp": r.get("resp") or "", "resp_by": r.get("resp_by") or "", "resp_at": r.get("resp_at") or "",
+            "pd_cause": r.get("pd_cause") or "", "pd_action": r.get("pd_action") or "", "pd_by": r.get("pd_by") or "", "pd_at": r.get("pd_at") or "",
             "media": [media_info(f) for f in imgs]}
 
 
@@ -4305,7 +4317,7 @@ def api_followups():
                        "name": it.get("name", r["area_id"]), "zone": it.get("zone", ""), "zone_id": it.get("zone_id", ""),
                        "deck": zdeck.get(it.get("zone_id"), "pc"), "inspector": r["inspector"], "at": r["created_at"],
                        "note": r.get("note") or "", "cause": r.get("cause") or "", "action": r.get("action") or "",
-                       "resp": r.get("resp") or "", "thumb": thumbs.get(r["id"]), "linked": r["id"] in linked})
+                       "resp": r.get("resp") or "", "pd_cause": r.get("pd_cause") or "", "pd_action": r.get("pd_action") or "", "pd_by": r.get("pd_by") or "", "pd_at": r.get("pd_at") or "", "thumb": thumbs.get(r["id"]), "linked": r["id"] in linked})
     return {"items": items, "issues": issues[:120], "issue_days": FU_ISSUE_DAYS, "status": FU_STATUS}
 
 
