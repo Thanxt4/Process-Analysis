@@ -1979,7 +1979,20 @@ def api_heatmap(days: int = Query(14, ge=3, le=62), start: Optional[str] = None,
         zones.append({"id": z["id"], "name": z["name"], "owner": z["owner"], "deck": zone_deck(z),
                       "total": total, "totals": totals,
                       "done": done, "items": items})
-    return {"rounds": rounds, "current": cur.isoformat(), "zones": zones, "cust": cust if cust in CUST_FILTERS else ""}
+    # หัวข้อเพิ่มเติม (ปัญหาที่หน้างานแจ้งเอง): รายการที่ส่งในช่วงนี้ · หน้า Dashboard แสดงเป็นรายการ (ไม่มีช่องสีรายวัน)
+    zids = {z["id"] for z in zones}
+    xids = {it["id"]: z["id"] for z in fac_zones() if z["id"] in zids for it in z["items"] if it.get("extra")}
+    extras = []
+    if xids:
+        with db() as con:
+            q = ",".join("?" * len(xids))
+            for r in con.execute(f"SELECT id, round_date, area_id, topic, status, inspector, created_at, note, cause, action FROM submissions "
+                                 f"WHERE area_id IN ({q}) AND status<>? AND round_date BETWEEN ? AND ? ORDER BY created_at DESC LIMIT 500",
+                                 (*xids, NO_ACT, rounds[0], rounds[-1])):
+                extras.append({"sid": r["id"], "round": r["round_date"], "area_id": r["area_id"], "zone_id": xids[r["area_id"]],
+                               "topic": r["topic"] or "", "status": r["status"], "inspector": r["inspector"], "at": r["created_at"],
+                               "note": (r["note"] or "")[:200], "cause": (r["cause"] or "")[:200], "action": (r["action"] or "")[:200]})
+    return {"rounds": rounds, "current": cur.isoformat(), "zones": zones, "extras": extras, "cust": cust if cust in CUST_FILTERS else ""}
 
 
 @app.get("/api/problems")

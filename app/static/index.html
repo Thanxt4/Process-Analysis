@@ -733,6 +733,12 @@ table.hm.hm3 .rh{max-width:none;width:100%}
 @media(max-width:699px){table.hm.hm3 .rn{max-width:230px;white-space:normal;line-height:1.3}table.hm.hm3 td.cell,table.hm.hm3 thead th{min-width:60px}}
 .hm .cur.c0{background:#fff;border:1.5px dashed #cbd5e1}
 .hm .rh.extra{color:#b45309}
+.hot-ex{margin:10px 0 2px;border:1.5px dashed #f59e0b;background:#fffbeb;border-radius:14px;padding:8px 10px}
+.hot-ex .hx-h{display:flex;align-items:center;gap:10px;padding:2px 4px 6px}.hot-ex .hx-h b{color:#b45309;font-size:15px}.hot-ex .hx-h span{font-size:13px;color:var(--muted)}.hot-ex .hx-h em{font-style:normal;color:#b91c1c;font-weight:700}
+.hx-r{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;border-top:1px solid #fde68a;background:none;padding:8px 4px;font:inherit;cursor:pointer;border-radius:8px}
+.hx-r:hover{background:#fef3c7}.hx-r .d{flex:none;width:44px;font-size:13px;font-weight:700;color:var(--muted)}
+.hx-r .t{flex:1;min-width:0}.hx-r .t b{display:block;font-size:14.5px;color:var(--text)}.hx-r .t small{display:block;font-size:12.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hx-r .pill{flex:none}
 .hm .rn{max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(max-width:699px){.hm .rn{max-width:112px}}
 details.hmz{border:1px solid var(--line);border-radius:10px;margin-bottom:8px;overflow:hidden}
@@ -2912,6 +2918,10 @@ function renderHot(){
   const cands = hotAllRows.concat(all_rows.filter(r => !r.ng && r.cnt));
   const sel = new Map();
   const chart = hotBars(all_rows);
+  // ปัญหาเพิ่มเติม (หัวข้อที่หน้างานแจ้งเอง) ในช่วงที่เลือก · แสดงเป็นรายการ ไม่มีช่องสีรายวัน
+  const inR = new Set(R7), zById = Object.fromEntries(HM.zones.map(z => [z.id, z]));
+  const X = (HM.extras || []).filter(x => inR.has(x.round) && zById[x.zone_id] && deckOf(zById[x.zone_id]) === hotDeck && (!dashQ || norm(`${x.topic} ${x.note} ${x.inspector}`).includes(norm(dashQ))))
+    .map(x => ({...x, z: zById[x.zone_id]}));
   const blocks = groups.map((g, gi) => {
     const z = {id: g.id, name: g.name}, rows = g.rows;
     const zc = sum(rows.filter(r => !r.it.pilot).map(r => r.cnt)), zn = sum(rows.filter(r => !r.it.pilot).map(r => r.ng));
@@ -2942,11 +2952,23 @@ function renderHot(){
     }).join("");
     return sh + okNote + `<div class="hm-wrap"><table class="hm hot">${head}<tbody>${body}</tbody></table></div>` +
       (lst.length > 10 ? `<button type="button" class="hot-more" data-z="${sb.id}">${all ? "แสดงเฉพาะ Top 10" : `ดูทั้งหมด (${lst.length} รายการ)`}</button>` : "");
-    }).join("") + `</div>`;
+    }).join("") + (byProc ? "" : hotExtras(g.id, X.filter(x => plantOf(x.z).p === g.name))) + `</div>`;
   });
+  if(byProc && X.length) blocks.push(`<div class="hot-grp" style="--ac:#b45309"><div class="hot-zh"><span class="zi">＋</span><b>ปัญหาเพิ่มเติม</b></div>${hotExtras("x:all", X, true)}</div>`);
   $("#hmHot").innerHTML = chart + (blocks.join("") || `<div class="hot-none">ไม่มีข้อมูล</div>`);
   $("#hmHot").querySelectorAll(".hm-wrap").forEach(w => w.scrollLeft = w.scrollWidth);  // เห็นวันล่าสุดก่อน
 }
+function hotExtras(gid, L, noHead){
+  if(!L.length) return "";
+  const key = "x:" + gid, all = hotAll.has(key), shown = all ? L : L.slice(0, 8), ng = L.filter(x => x.status === "พบปัญหา").length;
+  const d = r => { const t = new Date(r + "T00:00:00"); return `${t.getDate()}/${t.getMonth() + 1}`; };
+  return `<div class="hot-ex">${`<div class="hx-h"><b>${noHead ? "" : "＋ ปัญหาเพิ่มเติม"}</b><span>${L.length} เรื่อง${ng ? ` · <em>พบปัญหา ${ng}</em>` : ""}</span></div>`}
+    ${shown.map(x => `<button type="button" class="hx-r" data-hxa="${esc(x.area_id)}" data-hxr="${esc(x.round)}"><span class="d">${d(x.round)}</span>
+      <span class="t"><b>${esc(x.topic || "(ไม่ระบุหัวข้อ)")}</b><small>${esc([x.z.name, x.inspector].filter(Boolean).join(" · "))}${x.note ? ` · ${esc(x.note.replace(/\s+/g, " ").slice(0, 90))}` : ""}</small></span>
+      <span class="pill ${x.status === "พบปัญหา" ? "ng" : "ok"}">${esc(x.status)}</span></button>`).join("")}
+    ${L.length > 8 ? `<button type="button" class="hot-more" data-z="${esc(key)}">${all ? "แสดงน้อยลง" : `ดูทั้งหมด (${L.length} เรื่อง)`}</button>` : ""}</div>`;
+}
+$("#hmHot").addEventListener("click", e => { const b = e.target.closest("[data-hxa]"); if(b){ e.stopPropagation(); openSheet(b.dataset.hxa, b.dataset.hxr); } }, true);
 $("#hmHot").addEventListener("toggle", e => {
   const d = e.target; if(!d.classList || !d.classList.contains("hot-pick")) return;
   if(d.open) hotPickOpen = d.dataset.g; else if(hotPickOpen === d.dataset.g) hotPickOpen = "";
