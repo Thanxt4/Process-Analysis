@@ -903,6 +903,8 @@ mark{background:#fde68a;color:inherit;border-radius:3px;padding:0 1px}
 .fu-irow .btn.fu-done{background:#dbeafe;border-color:#93c5fd;color:#1e40af}
 .fu-isort{display:flex;align-items:center;gap:10px;padding:8px 16px 10px;border-top:1px solid var(--line);font-size:13.5px;color:var(--muted);font-weight:700}
 .fu-isort .fu-seg{flex:0 1 260px}.fu-isort .fu-seg button{min-height:36px;padding:6px}.fu-isort .fu-seg button.on{background:var(--navy);border-color:var(--navy);color:#fff}
+/* เลิกใช้หน้า "เรื่องที่ต้องติดตาม" แล้ว: ซ่อนแท็บและปุ่ม + ติดตาม ทุกจุด (ข้อมูลเดิมยังเก็บไว้ในเซิร์ฟเวอร์) */
+#tab-follow,.fubtn,.sub .h .fumk{display:none!important}
 /* ตั้งค่าจากหน้า Admin: ซ่อนฟีเจอร์ + ประกาศ */
 body.no-bell #bellBtn,body.no-online #onBtn,body.no-search #srchBtn,body.no-install #installBtn,body.no-followbtn .fubtn,
 body.no-comments .igc,body.no-comments .cmb,body.no-comments #cmOpen,body.no-retort .zbtn.rt{display:none!important}
@@ -1197,7 +1199,6 @@ body.no-comments .igc,body.no-comments .cmb,body.no-comments #cmOpen,body.no-ret
   <nav class="tabs">
     <button data-tab="form" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>กรอกฟอร์ม</button>
     <button data-tab="check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>Checklist</button>
-    <button data-tab="follow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/></svg><span class="tl">เรื่องที่ต้องติดตาม</span><span class="ts">ติดตาม</span><em class="tcount" id="fuCount" hidden></em></button>
     <button data-tab="slides"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>สไลด์</button>
   </nav>
 
@@ -3511,7 +3512,7 @@ async function fuAddSub(pre){
 }
 async function fuQuick(b){
   const sid = b.dataset.fusid, had = fuOf(sid);
-  if(had){ document.querySelector('nav.tabs [data-tab="follow"]').click(); fuOpen(had); return; }
+  if(had){ document.querySelector('nav.tabs [data-tab="follow"]')?.click(); fuOpen(had); return; }
   const by = getMyName(); if(!by){ toast("ตั้งชื่อผู้ใช้ก่อน", true); openNameBox(); return; }
   const row = b.closest("[data-a]"), area = row ? row.dataset.a : "", it = findItem(area) || {};
   b.disabled = true; b.textContent = "กำลังเพิ่ม…";
@@ -3525,7 +3526,7 @@ async function fuQuick(b){
 }
 function fuBadge(){
   fuMarkBtns();
-  const act = FU.items.filter(x => x.status !== "done"), ov = act.filter(fuOver).length, b = $("#fuCount");
+  const act = FU.items.filter(x => x.status !== "done"), ov = act.filter(fuOver).length, b = $("#fuCount"); if(!b) return;
   b.hidden = !act.length; b.textContent = act.length; b.classList.toggle("ov", ov > 0);
   b.title = `ยังไม่เสร็จ ${act.length} เรื่อง${ov ? ` · เกินกำหนด ${ov} เรื่อง` : ""}`;
 }
@@ -3875,7 +3876,7 @@ const ntVerb = e => e.type === "remind" ? "แจ้งเตือน" : e.type
 const ntAgo = ms => { const m = Math.round((Date.now() - ms) / 6e4); return m < 1 ? "เมื่อสักครู่" : m < 60 ? `${m} นาทีที่แล้ว` : m < 1440 ? `${Math.round(m / 60)} ชม.ที่แล้ว` : cmAt(ms); };
 const ntMineMode = () => !!getMyName();
 async function loadNotif(){
-  try{ const r = await api(`/api/notifications?name=${encodeURIComponent(getMyName())}`); NT.items = r.items || []; }catch{ return; }
+  try{ const r = await api(`/api/notifications?name=${encodeURIComponent(getMyName())}`); NT.items = (r.items || []).filter(e => e.type !== "followup"); }catch{ return; }
   ntBadge(); if($("#ntBg").classList.contains("on")) ntRender(); ntPop(); ntDeepLink();
 }
 // มาจากกระดิ่งในหน้าอื่น (เช่น หน้า Retort): /#nt=<id> → เปิดเรื่องนั้นให้เลย
@@ -3925,7 +3926,7 @@ async function ntGo(e){
     document.querySelector('nav.tabs [data-tab="form"]').click(); formRound = CFG.current_round;
     const z = CFG.zones.find(x => x.id === e.zid); if(!z){ toast("ไม่พบพื้นที่นี้", true); return; }
     curGroup = deckOf(z); curSub = z.sub || null; curZone = z.id; store.set("pc_zone", z.id); renderForm(); scrollTo({top: 0}); return; }
-  if(e.type === "followup"){ document.querySelector('nav.tabs [data-tab="follow"]').click(); if(!FU.loaded) await loadFollowups(); const x = FU.items.find(y => y.id === e.fid); if(x) fuOpen(x); else toast("ไม่พบเรื่องนี้ (อาจถูกลบไปแล้ว)", true); return; }
+  if(e.type === "followup"){ document.querySelector('nav.tabs [data-tab="follow"]')?.click(); if(!FU.loaded) await loadFollowups(); const x = FU.items.find(y => y.id === e.fid); if(x) fuOpen(x); else toast("ไม่พบเรื่องนี้ (อาจถูกลบไปแล้ว)", true); return; }
   if(!findItem(e.area_id)){ toast("ไม่พบหัวข้อนี้ (อาจถูกลบไปแล้ว)", true); return; }
   await openSheet(e.area_id, e.round || CFG.current_round);
   if(e.sid) IG.open.add(e.sid);
@@ -3963,7 +3964,7 @@ function srRender(){
   const d = SR.data, q = SR.q;
   if(!d){ const rec = srRecent(); $("#srF").innerHTML = "";
     $("#srOut").innerHTML = `<div class="srhint">พิมพ์คำที่ต้องการค้นหา เช่น ชื่อหัวข้อ, ถังแดง, ชื่อผู้ตรวจ, PF2${rec.length ? `<div class="srrec">${rec.map(r => `<button type="button" data-srq="${esc(r)}">${esc(r)}</button>`).join("")}</div>` : ""}</div>`; return; }
-  const G = [["items", "หัวข้อ Checklist"], ["subs", `ผลตรวจ (${d.days} วันล่าสุด)`], ["followups", "เรื่องที่ต้องติดตาม"], ["comments", "ความคิดเห็น"]];
+  const G = [["items", "หัวข้อ Checklist"], ["subs", `ผลตรวจ (${d.days} วันล่าสุด)`], ["comments", "ความคิดเห็น"]];
   const n = Object.fromEntries(G.map(([k]) => [k, (d[k] || []).length])), tot = G.reduce((a, [k]) => a + n[k], 0);
   $("#srF").innerHTML = `<button type="button" data-srf="all" class="${SR.f === "all" ? "on" : ""}">ทั้งหมด<b>${tot}</b></button>` + G.filter(([k]) => n[k]).map(([k, l]) => `<button type="button" data-srf="${k}" class="${SR.f === k ? "on" : ""}">${l.replace(/ \(.*/, "")}<b>${n[k]}</b></button>`).join("");
   const row = {
@@ -3978,7 +3979,7 @@ function srRender(){
 function srSave(){ const q = SR.q; if(!q) return; const L = [q, ...srRecent().filter(x => x !== q)].slice(0, 8); store.set("pc_srrec", JSON.stringify(L)); }
 async function srGo(b){
   srSave(); const t = b.dataset.sr; srClose();
-  if(t === "fu"){ document.querySelector('nav.tabs [data-tab="follow"]').click(); let x = FU.items.find(y => y.id === b.dataset.id);
+  if(t === "fu"){ document.querySelector('nav.tabs [data-tab="follow"]')?.click(); let x = FU.items.find(y => y.id === b.dataset.id);
     if(!x){ await loadFollowups(); x = FU.items.find(y => y.id === b.dataset.id); } if(x) fuOpen(x); else toast("ไม่พบเรื่องนี้ (อาจถูกลบไปแล้ว)", true); return; }
   const area = b.dataset.a; if(!findItem(area)){ toast("ไม่พบหัวข้อนี้ (อาจถูกลบไปแล้ว)", true); return; }
   await openSheet(area, b.dataset.r || CFG.current_round);
