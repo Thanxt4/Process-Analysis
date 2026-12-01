@@ -2375,7 +2375,7 @@ def api_problems(start: Optional[str] = None, end: Optional[str] = None, all: in
             oks[aid] = {"area_id": aid, "no": it.get("no", ""), "name": it.get("name", aid), "zone": it.get("zone", ""),
                         "deck": zdeck.get(it.get("zone_id"), "pc"), "proc": it.get("proc", ""), "cust": _cust_norm(it.get("cust")), "n": 1,
                         "last": r["created_at"], "round": r["round_date"], "sid": r["id"], "inspector": r["inspector"]}
-    return {"start": a.isoformat(), "end": b.isoformat(), "items": out, "ok": list(oks.values())}
+    return {"start": a.isoformat(), "end": b.isoformat(), "items": out, "ok": list(oks.values()), "rt_procs": RT_PC_PROC}
 
 
 # ---- ตกแต่งหน้าจอของฉัน: แยกตามบัญชี (รหัสพนักงาน) · app = retort / main
