@@ -41,6 +41,7 @@ function prCols(){
     {k: "inspector", l: "ผู้ตรวจ", v: x => x.inspector || "", show: x => who(x.inspector)},
     {k: "notify_to", l: "ผู้รับแจ้ง", v: x => x.notify_to || "", show: x => who(x.notify_to)},
     {k: "supervisor", l: "Supervisor", v: x => x.supervisor || "", show: x => who(x.supervisor)},
+    {k: "photos", l: "รูป", v: x => String(prImgs(x).length), photo: 1},  // รูปที่ QC แนบ → อยู่ต่อจากส่วนของ QC (ก่อนส่วนของ PD)
     {k: "pdst", l: "สถานะตอบกลับ PD", v: x => ({wait: "ยังไม่ตอบกลับ", done: "ตอบแล้ว", over: "เกินกำหนด", na: "-"})[prState(x)], pd: 1,
       show: (x, i) => prStateTag(x) + (ME && ME.dept === "PD" && isNG(x) ? `<button type="button" class="pr-rep" data-prrep="${i}">✎ ${pdrEmpty(P(x)) ? "ตอบกลับ" : "แก้ไข"}</button>` : "")},
     ...PDR_F.map(([k, l]) => ({k: "p_" + k, l, v: x => P(x)[k] || "", long: 1, pd: 1})),
@@ -49,7 +50,6 @@ function prCols(){
     ...xl.map(l => ({k: "x_" + l, l, v: x => ex(x, l), long: 1, pd: 1, show: x => dt(ex(x, l))})),
     {k: "pd_by", l: "PD ผู้ตอบ", v: x => P(x).by || "", pd: 1, show: x => who(P(x).by)},
     {k: "pd_at", l: "ตอบเมื่อ", v: x => (P(x).at || "").slice(0, 16).replace("T", " "), pd: 1},
-    {k: "photos", l: "รูป", v: x => String(prImgs(x).length), photo: 1},
   ];
 }
 const PRV = (c, x) => String(c.v(x) ?? "");
@@ -100,6 +100,9 @@ function prDraw(){
 }
 /* ----- ตั้งค่าคอลัมน์: ซ่อน / ตรึง (freeze) / ลำดับ · จำไว้ในเครื่อง ----- */
 const PRCC = (() => { try{ return JSON.parse(localStorage.getItem("pc_prcols") || "null") || {}; }catch{ return {}; } })();
+// ลำดับคอลัมน์ที่เคยจัดเก็บไว้: ย้ายคอลัมน์ "รูป" มาอยู่ต่อจาก Supervisor (ส่วนของ QC) ครั้งเดียว
+if(Array.isArray(PRCC.order) && !PRCC.ph2){ const o = PRCC.order.filter(k => k !== "photos"), i = o.indexOf("supervisor");
+  if(i >= 0){ o.splice(i + 1, 0, "photos"); PRCC.order = o; } PRCC.ph2 = 1; try{ localStorage.setItem("pc_prcols", JSON.stringify(PRCC)); }catch(e){} }
 const prCcSave = () => { try{ localStorage.setItem("pc_prcols", JSON.stringify(PRCC)); }catch{} };
 function prColsView(){
   const C = prCols(), ord = PRCC.order || [], hide = new Set(PRCC.hide || []), fz = new Set(PRCC.freeze || []);

@@ -197,33 +197,34 @@ def api_present_xlsx(request: Request, start: Optional[str] = None, end: Optiona
                 xlabs.append(e["k"])
     cols = [("วันที่", 11), ("เวลา", 7), ("กะ", 5), ("Plant", 8), ("พื้นที่", 16), ("ประเภท", 10), ("กระบวนการ", 12), ("เลขที่", 6), ("หัวข้อ Checklist", 30),
             ("เรื่อง (หัวข้อเพิ่มเติม)", 22), ("ลูกค้า", 12), ("ผลการตรวจ", 10), ("รายละเอียดที่พบ", 40), ("สาเหตุ (QC)", 26), ("การแก้ไข (QC)", 26), ("หมายเหตุ", 20),
-            ("จำนวน", 8), ("ผู้ตรวจ", 14), ("ผู้รับแจ้ง", 14), ("Supervisor", 14), ("สถานะตอบกลับ PD", 14),
+            ("จำนวน", 8), ("ผู้ตรวจ", 14), ("ผู้รับแจ้ง", 14), ("Supervisor", 14), ("จำนวนรูป", 8), ("รูป", 22), ("สถานะตอบกลับ PD", 14),
             ("Containment Action", 30), ("Root Cause Analysis", 30), ("Corrective Action", 30), ("Preventive Action", 30), ("Noti No", 12), ("Due date", 11)] \
-        + [(l, 22) for l in xlabs] + [("PD ผู้ตอบ", 14), ("ตอบเมื่อ", 16), ("จำนวนรูป", 8), ("รูป", 22)]
+        + [(l, 22) for l in xlabs] + [("PD ผู้ตอบ", 14), ("ตอบเมื่อ", 16)]
+    PC, PI = 20, 21  # คอลัมน์ จำนวนรูป / รูป: ต่อจากส่วนของ QC (ก่อนส่วนของ PD)
     for i, (t, w) in enumerate(cols):
         ws.write(0, i, t, H)
         ws.set_column(i, i, w)
     ws.set_row(0, 30)
     ws.freeze_panes(1, 0)
     ws.autofilter(0, 0, max(1, len(L)), len(cols) - 1)
-    pd0, pd1 = 21, 26 + len(xlabs) + 2
+    pd0, pd1 = 23, 28 + len(xlabs) + 2
     links = []  # (แถว, คอลัมน์จำนวนรูป, case) → ลิงก์ไปชีตรูปภาพ
     for r, x in enumerate(L, start=1):
         d = x.get("pdr") or {}
         exd = {e.get("k"): e.get("v", "") for e in d.get("extra") or []}
         st = "-" if x.get("status") != "พบปัญหา" else "ยังไม่ตอบกลับ" if not d else ("เกินกำหนด" if d.get("due") and d["due"] < round_of(now()).isoformat() else "ตอบแล้ว")
+        nimg = len([m for m in x["media"] if m["kind"] == "image"])
         vals = [x["round"], (x["at"] or "")[11:16], x.get("shift", ""), x.get("plant", ""), x["zone"], "GMP" if x["deck"] == "gmp" else "Process Control", x.get("proc", ""),
                 x["no"], x["name"], x["topic"], x.get("cust", ""), x.get("status", ""), x["note"], x["cause"], x["action"], x.get("remark", ""),
-                "" if x.get("qty") is None else f'{x["qty"]} {x.get("qty_unit", "")}'.strip(), x["inspector"], x.get("notify_to", ""), x.get("supervisor", ""), st,
+                "" if x.get("qty") is None else f'{x["qty"]} {x.get("qty_unit", "")}'.strip(), x["inspector"], x.get("notify_to", ""), x.get("supervisor", ""),
+                nimg, "", st,
                 d.get("containment", ""), d.get("rca", ""), d.get("corrective", ""), d.get("preventive", ""), d.get("noti_no", ""), d.get("due", "")] \
-            + [exd.get(l, "") for l in xlabs] + [d.get("by", ""), (d.get("at") or "").replace("T", " ")[:16], len([m for m in x["media"] if m["kind"] == "image"])]
+            + [exd.get(l, "") for l in xlabs] + [d.get("by", ""), (d.get("at") or "").replace("T", " ")[:16]]
         for c, v in enumerate(vals):
             ws.write(r, c, v, O if pd0 <= c < pd1 else C)
-        ws.write(r, len(vals), "", C)
         ws.set_row(r, 95)
-        nimg = len([m for m in x["media"] if m["kind"] == "image"])
         if nimg:
-            links.append((r, len(vals) - 1, x))
+            links.append((r, PC, x))
         img = next((m for m in x["media"] if m["kind"] == "image"), None)
         if img:
             tp = thumb_path(img["file"])
@@ -231,7 +232,7 @@ def api_present_xlsx(request: Request, start: Optional[str] = None, end: Optiona
                 tp = None
             if tp and tp.exists():
                 try:
-                    ws.insert_image(r, len(vals), str(tp), {"x_scale": 0.62, "y_scale": 0.62, "object_position": 1, "x_offset": 3, "y_offset": 3})
+                    ws.insert_image(r, PI, str(tp), {"x_scale": 0.62, "y_scale": 0.62, "object_position": 1, "x_offset": 3, "y_offset": 3})
                 except Exception:  # noqa
                     pass
     # ---- ชีต "รูปภาพ": ทุกรูปของแต่ละ case ขนาดใหญ่ 3 รูปต่อแถว · กดรูป = เปิดรูปเต็มในเบราว์เซอร์ · ตารางหลักมีลิงก์ "ดูรูป ›" มาที่นี่
