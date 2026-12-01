@@ -1412,6 +1412,54 @@ label.f{color:#1e293b;font-weight:600;font-size:14px}
 html.prlock,html.prlock body{overflow:hidden;overscroll-behavior:none}
 html.prlock .pr-tw{max-height:none!important;overscroll-behavior:contain}
 html.prlock #tab-check{padding-bottom:0}
+
+/* ===== ตาราง Present: เส้นคอลัมน์ · ข้อความเต็ม · ตัวหนา · QC ชมพู / PD ฟ้า · ตรึงคอลัมน์ ===== */
+.pr-t.xl{border-collapse:separate;border-spacing:0}
+.pr-t.xl th,.pr-t.xl td{border-right:1px solid #cbd5e1;border-bottom:1px solid #cbd5e1}
+.pr-t.xl th:first-child,.pr-t.xl td:first-child{border-left:1px solid #cbd5e1}
+.pr-t.xl td{font-weight:600;color:#0f172a;max-width:none;min-width:70px}
+.pr-t.xl td.lg1{min-width:220px;max-width:340px}.pr-t.xl td.lg2{min-width:300px;max-width:420px}
+.pr-t.xl td .cv{display:block;-webkit-line-clamp:unset;overflow:visible;white-space:pre-wrap;word-break:break-word}
+.pr-t.xl th.qch{background:#be185d}.pr-t.xl th.pdh{background:#1d4ed8}
+.pr-t.xl th.flt,.pr-t.xl th.srt{background:#f97316}
+.pr-t.xl tbody td.qcc{background:#fdf2f8}.pr-t.xl tbody tr:nth-child(even) td.qcc{background:#fce7f3}
+.pr-t.xl tbody td.pdc{background:#eff6ff}.pr-t.xl tbody tr:nth-child(even) td.pdc{background:#dbeafe}
+.pr-t.xl tbody tr:hover td.qcc,.pr-t.xl tbody tr:hover td.pdc{filter:brightness(.97)}
+.pr-t.xl tbody tr.okr td.qcc{background:#fff5fa}
+.pr-t.xl td.eye{background:#fff!important}
+.pr-t.xl .fz{position:sticky;z-index:2}.pr-t.xl thead .fz{z-index:4}
+.pr-t.xl td.fzl,.pr-t.xl th.fzl{box-shadow:3px 0 6px -2px rgba(15,23,42,.25)}
+.pr-t.xl td.eye.fz,.pr-t.xl th.eye.fz{left:0}
+.prst.na{background:#f1f5f9;color:#94a3b8}
+.pr-more{padding:10px;text-align:center}
+.pcc-l{margin:10px 18px 0;max-height:56vh;overflow:auto;border:1px solid var(--line);border-radius:12px}
+.pcc-r{display:flex;align-items:center;gap:6px;padding:6px 10px;border-bottom:1px solid #eef2f8}.pcc-r:last-child{border-bottom:0}
+.pcc-r.qc{border-left:4px solid #f9a8d4}.pcc-r.pd{border-left:4px solid #93c5fd}
+.pcc-r label{flex:1;display:flex;align-items:center;gap:8px;font-weight:600;cursor:pointer}.pcc-r label small{color:var(--muted);font-weight:500;font-size:11px}
+.pcc-r button{width:30px;height:30px;border:1px solid var(--line);background:#fff;border-radius:8px;cursor:pointer;padding:0}.pcc-r button:disabled{opacity:.3}
+.pcc-r .pin{filter:grayscale(1);opacity:.5}.pcc-r .pin.on{filter:none;opacity:1;background:#fff7ed;border-color:#fdba74}
+.pr-colbtn{border-color:#bfdbfe!important}
+
+/* ===== รายการตรวจ: เลือกหมวด/พื้นที่จากการ์ดก่อน · เต็มจอ ===== */
+@media(min-width:1000px){body:has(#tab-check.on[data-pg="list"]) main.wrap{max-width:none;padding:0 28px}}
+#tab-check:not([data-pg="list"]) #ckPick{display:none}
+.ckp-decks{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin-bottom:12px}
+.ckp-deck{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;border:2px solid var(--line);background:#fff;border-radius:16px;padding:14px 16px;cursor:pointer;box-shadow:var(--sh1);transition:all .15s}
+.ckp-deck b{font-size:19px;color:#1e293b}.ckp-deck span{font-size:13.5px;color:var(--muted)}.ckp-deck em{font-style:normal;color:#b91c1c;font-weight:700}
+.ckp-deck.on{border-color:#1d4ed8;background:linear-gradient(135deg,#1d4ed8,#2563eb);box-shadow:0 10px 24px -12px rgba(29,78,216,.7)}.ckp-deck.on b,.ckp-deck.on span{color:#fff}.ckp-deck.on em{color:#fed7aa}
+.ckp-bar{display:block;width:100%;height:6px;border-radius:99px;background:#e2e8f0;overflow:hidden;margin-top:4px}.ckp-bar i{display:block;height:100%;background:linear-gradient(90deg,#22c55e,#16a34a);border-radius:99px}
+.ckp-deck.on .ckp-bar{background:rgba(255,255,255,.25)}.ckp-deck.on .ckp-bar i{background:#fb923c}
+.ckp-h{font-weight:800;color:#1e40af;margin:4px 2px 8px}.ckp-h small{font-weight:500;color:var(--muted);margin-left:6px}
+.ckp-zones{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;margin-bottom:14px}
+.ckp-z{display:flex;flex-direction:column;align-items:stretch;gap:3px;text-align:left;border:2px solid var(--line);background:#fff;border-radius:14px;padding:12px 13px;cursor:pointer;box-shadow:var(--sh1);transition:all .15s}
+.ckp-z:hover{transform:translateY(-1px);box-shadow:var(--sh2)}
+.ckp-z b{font-size:15.5px;color:#0f172a}.ckp-z small{font-size:12px;color:var(--muted);min-height:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ckp-n{display:flex;align-items:baseline;justify-content:space-between;margin-top:4px}.ckp-n .pc{font-size:22px;font-weight:800;color:#1d4ed8}.ckp-n span:last-child{font-size:13px;color:var(--muted);font-weight:600}
+.ckp-t{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.ckp-t em{font-style:normal;font-size:11.5px;font-weight:700;border-radius:99px;padding:1px 8px}
+.ckp-t .ng{background:#fee2e2;color:#b91c1c}.ckp-t .w{background:#fff7ed;color:#c2410c}.ckp-t .ok{background:#dcfce7;color:#166534}
+.ckp-z.on{border-color:#f97316;background:#fff7ed;box-shadow:0 8px 20px -12px rgba(249,115,22,.8)}
+.ckp-z.all{background:#f8fbff;border-style:dashed}.ckp-z.all.on{border-style:solid}
+@media(max-width:600px){.ckp-zones{grid-template-columns:repeat(2,1fr)}.ckp-deck b{font-size:17px}}
 </style>
 </head>
 <body>
@@ -1557,11 +1605,12 @@ html.prlock #tab-check{padding-bottom:0}
         <div class="seg sm" id="prDeck"><button data-k="all" class="on">ทั้งหมด</button><button data-k="pc">Process Control</button><button data-k="gmp">GMP</button></div>
         <div class="seg sm" id="prReply"><button data-k="all" class="on">ทุกสถานะ</button><button data-k="wait">ยังไม่ตอบกลับ</button><button data-k="done">PD ตอบแล้ว</button><button data-k="over">เกินกำหนด</button></div>
         <div class="search pr-q"><input type="search" id="prQ" placeholder="ค้นหา หัวข้อ / พื้นที่ / ชื่อ / Noti No" autocomplete="off"></div>
-        <div class="pr-exp"><button type="button" class="btn sm" id="prXlsx">⬇ Excel</button><button type="button" class="btn sm ghost" id="prPdf">⬇ PDF</button></div>
+        <div class="pr-exp"><button type="button" class="btn ghost sm pr-colbtn" id="prColBtn">☰ คอลัมน์</button><button type="button" class="btn sm" id="prXlsx">⬇ Excel</button><button type="button" class="btn sm ghost" id="prPdf">⬇ PDF</button></div>
       </div>
       <div class="pb-sum" id="prSum"></div>
       <div id="prBody"><p class="muted-s">กำลังโหลด…</p></div>
     </div>
+    <div class="ckpick" id="ckPick"></div>
     <div id="todaySum"></div>
     <div id="cmOpen"></div>
     <div class="toolbar">
@@ -1825,6 +1874,7 @@ html.prlock #tab-check{padding-bottom:0}
 
 <div class="prfull" id="prFull" hidden></div>
 <div class="prpop" id="prPop" hidden></div>
+<div class="guide" id="prCols" hidden></div>
 <div class="guide" id="guide" hidden></div>
 <div class="guide" id="pdrCfg" hidden></div>
 <script>
@@ -2187,6 +2237,26 @@ function rank(it){ // ใช้เรียงลำดับ
   if(sortMode === "pending") return it.checked ? (it.issue ? 1 : 2) : 0;
   return 0;
 }
+const CKV = { deck: store.get("pc_ckdeck", "pc"), zone: store.get("pc_ckzone", "") };
+function ckPickDraw(data){
+  const decks = DECK_LIST.filter(g => g.key !== "retort").map(g => ({...g, zones: data.zones.filter(z => deckOf(z) === g.key)})).filter(g => g.zones.length);
+  if(!decks.some(g => g.key === CKV.deck)) CKV.deck = (decks[0] || {}).key || "pc";
+  const Z = (decks.find(g => g.key === CKV.deck) || {zones: []}).zones.slice().sort((a, b) => plantRank(a) - plantRank(b));
+  if(CKV.zone && !Z.some(z => z.id === CKV.zone)) CKV.zone = "";
+  const st = zs => { const d = zs.reduce((a, z) => a + z.done, 0), t = zs.reduce((a, z) => a + z.total, 0), ng = zs.reduce((a, z) => a + z.items.filter(it => it.issue).length, 0); return {d, t, ng, p: t ? Math.round(d / t * 100) : 0}; };
+  const bar = p => `<span class="ckp-bar"><i style="width:${p}%"></i></span>`;
+  $("#ckPick").innerHTML = `<div class="ckp-decks">${decks.map(g => { const k = st(g.zones);
+      return `<button type="button" class="ckp-deck ${g.key === CKV.deck ? "on" : ""}" data-ckdeck="${g.key}"><b>${esc(g.name)}</b><span>${g.zones.length} พื้นที่ · ตรวจแล้ว ${k.d}/${k.t}${k.ng ? ` · <em>พบปัญหา ${k.ng}</em>` : ""}</span>${bar(k.p)}</button>`; }).join("")}</div>
+    <div class="ckp-h">เลือกพื้นที่ที่จะดู <small>แตะการ์ดเพื่อดูรายการของพื้นที่นั้น</small></div>
+    <div class="ckp-zones">${[{id: "", name: "ทั้งหมด", owner: "ทุกพื้นที่ใน" + ((decks.find(g => g.key === CKV.deck) || {}).name || ""), _all: Z}, ...Z].map(z => { const k = st(z._all || [z]), left = k.t - k.d;
+      return `<button type="button" class="ckp-z ${CKV.zone === z.id ? "on" : ""} ${z._all ? "all" : ""}" data-ckzone="${esc(z.id)}"><b>${esc(z.name)}</b><small>${esc(z.owner || "")}</small>
+        <div class="ckp-n"><span class="pc">${k.p}%</span><span>${k.d}/${k.t}</span></div>${bar(k.p)}
+        <div class="ckp-t">${k.ng ? `<em class="ng">พบปัญหา ${k.ng}</em>` : ""}${left ? `<em class="w">ยังไม่ตรวจ ${left}</em>` : `<em class="ok">ครบ ✓</em>`}</div></button>`; }).join("")}</div>`;
+}
+$("#ckPick").addEventListener("click", e => {
+  const d = e.target.closest("[data-ckdeck]"); if(d){ CKV.deck = d.dataset.ckdeck; CKV.zone = ""; store.set("pc_ckdeck", CKV.deck); store.set("pc_ckzone", ""); renderChecklist(); return; }
+  const z = e.target.closest("[data-ckzone]"); if(z){ CKV.zone = z.dataset.ckzone; store.set("pc_ckzone", CKV.zone); renderChecklist().then(() => { const t = $("#tab-check .toolbar"); if(t && CKV.zone) t.scrollIntoView({behavior: "smooth", block: "start"}); }); }
+});
 async function renderChecklist(){
   if($("#tab-check").classList.contains("on")) loadHeatmap();
   syncDatePick();
@@ -2208,6 +2278,9 @@ async function renderChecklist(){
   if(sortMode !== "issue") zones.sort((a, b) => plantRank(a.z) - plantRank(b.z));  // PF1 ก่อน PF2
   zones.sort((a, b) => deckIdx(a.z) - deckIdx(b.z));  // Process Control → GMP → Retort Analysis
   lastCk = data;
+  // เลือกดูทีละหมวด (Process Control / GMP) และทีละพื้นที่จากการ์ดด้านบน · ค้นหา = ค้นทั้งหมวด
+  ckPickDraw(data);
+  zones = zones.filter(x => deckOf(x.z) === CKV.deck && (ckQuery || !CKV.zone || x.z.id === CKV.zone));
   const multiDeck = new Set(zones.map(x => deckOf(x.z))).size > 1;
   const html = zones.map(({z, items, nIssue}, k) => `${multiDeck && (k===0 || deckOf(zones[k-1].z) !== deckOf(z)) ? `<div class="grp-h">${deckName(deckOf(z))}</div>` : ""}<div class="zcard"><div class="zhead"><div class="t"><b>${esc(z.name)}</b><span>${esc(z.owner)}${nIssue?` · <b style="color:var(--red)">พบปัญหา ${nIssue}</b>`:""}</span></div><div class="num">${z.done}/${z.total}</div></div>
       <div class="zbar"><i style="width:${z.total? z.done/z.total*100 : 0}%"></i></div>
@@ -4739,12 +4812,13 @@ async function prLoad(force){
   const {start, end} = prRangeOf(), key = start + end;
   if(!force && PR.data && PR.key === key){ prDraw(); return; }
   PR.busy = true; if(!PR.data || PR.key !== key) $("#prBody").innerHTML = `<p class="muted-s">กำลังโหลด…</p>`;
-  try{ const d = await api(`/api/problems?start=${start}&end=${end}`); PR.data = d; PR.key = key; PR.pick = null; }
+  try{ const d = await api(`/api/problems?start=${start}&end=${end}&all=1`); PR.data = d; PR.key = key; PR.pick = null; PR.lim = 400; }
   catch(err){ $("#prBody").innerHTML = `<p class="muted-s">โหลดไม่สำเร็จ: ${esc(err.message)}</p>`; }
   finally{ PR.busy = false; }
   if(PR.data) prDraw();
 }
-function prState(x){ const d = x.pdr || {}; return pdrEmpty(d) ? "wait" : pdrDue(d) === "over" ? "over" : "done"; }
+const isNG = x => (x.status || "พบปัญหา") === "พบปัญหา";
+function prState(x){ const d = x.pdr || {}; if(!isNG(x)) return "na"; return pdrEmpty(d) ? "wait" : pdrDue(d) === "over" ? "over" : "done"; }
 // คอลัมน์ของตาราง (แบบ Excel): v = ค่าที่ใช้กรอง/เรียง · show = ค่าที่แสดง (ถ้าไม่ระบุใช้ v)
 function prCols(){
   const xl = PDRF.map(f => f.label); ((PR.data && PR.data.items) || []).forEach(x => ((x.pdr || {}).extra || []).forEach(e => { if(e.k && !xl.includes(e.k)) xl.push(e.k); }));
@@ -4761,7 +4835,7 @@ function prCols(){
     {k: "item", l: "หัวข้อ Checklist", v: x => `${x.no ? x.no + ". " : ""}${x.name}`, long: 1},
     {k: "topic", l: "เรื่อง (หัวข้อเพิ่มเติม)", v: x => x.topic || "", long: 1},
     {k: "cust", l: "ลูกค้า", v: x => x.cust || ""},
-    {k: "status", l: "ผลการตรวจ", v: x => x.status || "พบปัญหา", show: x => `<span class="pill ng">${esc(x.status || "พบปัญหา")}</span>`},
+    {k: "status", l: "ผลการตรวจ", v: x => x.status || "พบปัญหา", show: x => `<span class="pill ${isNG(x) ? "ng" : x.status === NO_ACT ? "na" : "ok"}">${esc(x.status || "พบปัญหา")}</span>`},
     {k: "note", l: "รายละเอียดที่พบ", v: x => x.note || "", long: 2},
     {k: "cause", l: "สาเหตุ (QC)", v: x => x.cause || "", long: 1},
     {k: "action", l: "การแก้ไข (QC)", v: x => x.action || "", long: 1},
@@ -4770,8 +4844,8 @@ function prCols(){
     {k: "inspector", l: "ผู้ตรวจ", v: x => x.inspector || "", show: x => who(x.inspector)},
     {k: "notify_to", l: "ผู้รับแจ้ง", v: x => x.notify_to || "", show: x => who(x.notify_to)},
     {k: "supervisor", l: "Supervisor", v: x => x.supervisor || "", show: x => who(x.supervisor)},
-    {k: "pdst", l: "สถานะตอบกลับ PD", v: x => ({wait: "ยังไม่ตอบกลับ", done: "ตอบแล้ว", over: "เกินกำหนด"})[prState(x)], pd: 1,
-      show: (x, i) => prStateTag(x) + (ME && ME.dept === "PD" ? `<button type="button" class="pr-rep" data-prrep="${i}">✎ ${pdrEmpty(P(x)) ? "ตอบกลับ" : "แก้ไข"}</button>` : "")},
+    {k: "pdst", l: "สถานะตอบกลับ PD", v: x => ({wait: "ยังไม่ตอบกลับ", done: "ตอบแล้ว", over: "เกินกำหนด", na: "-"})[prState(x)], pd: 1,
+      show: (x, i) => prStateTag(x) + (ME && ME.dept === "PD" && isNG(x) ? `<button type="button" class="pr-rep" data-prrep="${i}">✎ ${pdrEmpty(P(x)) ? "ตอบกลับ" : "แก้ไข"}</button>` : "")},
     ...PDR_F.map(([k, l]) => ({k: "p_" + k, l, v: x => P(x)[k] || "", long: 1, pd: 1})),
     {k: "p_noti", l: "Noti No", v: x => P(x).noti_no || "", pd: 1},
     {k: "p_due", l: "Due date", v: x => P(x).due || "", pd: 1, show: x => P(x).due ? `<span class="prdue ${pdrDue(P(x))}">${thDate(P(x).due)}</span>` : ""},
@@ -4785,7 +4859,7 @@ const PRV = (c, x) => String(c.v(x) ?? "");
 function prBase(){
   const q = norm(PR.q);
   return (PR.data ? PR.data.items : []).filter(x => (PR.deck === "all" || x.deck === PR.deck)
-    && (PR.reply === "all" || (PR.reply === "done" ? prState(x) !== "wait" : prState(x) === PR.reply))
+    && (PR.reply === "all" || (PR.reply === "done" ? ["done", "over"].includes(prState(x)) : prState(x) === PR.reply))
     && (!q || norm([x.no, x.name, x.zone, x.plant, x.shift, x.topic, x.note, x.inspector, x.notify_to, x.supervisor, x.cause, x.action, x.remark, ...Object.values(x.pdr || {}).map(v => typeof v === "string" ? v : ""), ...((x.pdr || {}).extra || []).map(e => e.v)].join(" ")).includes(q)));
 }
 function prFilter(skip){
@@ -4793,13 +4867,13 @@ function prFilter(skip){
   let L = prBase().filter(x => Object.entries(cf).every(([k, set]) => { if(k === skip || !set) return true; const c = C.find(y => y.k === k); return !c || set.has(PRV(c, x)); }));
   const cs = PR.cs, c = cs && C.find(y => y.k === cs.k);
   if(c) L.sort((a, b) => (c.k === "round" ? (a.round + a.at).localeCompare(b.round + b.at) : PRV(c, a).localeCompare(PRV(c, b), "th", {numeric: true})) * cs.dir);
-  else L.sort((a, b) => (b.round + b.at).localeCompare(a.round + a.at));
+  else L.sort((a, b) => (isNG(b) - isNG(a)) || (b.round + b.at).localeCompare(a.round + a.at));  // เปิดมา: ปัญหาขึ้นก่อน แล้วใหม่ → เก่า
   return L;
 }
 const prImgs = x => (x.media || []).filter(m => m.kind === "image");
 const prTitle = x => (x.topic ? x.topic : `${x.no ? x.no + ". " : ""}${x.name}`);
 const prDate = x => `${thDate(x.round)} ${hm(x.at)} น.`;
-function prStateTag(x){ const st = prState(x), d = x.pdr || {};
+function prStateTag(x){ const st = prState(x), d = x.pdr || {}; if(st === "na") return `<span class="prst na">–</span>`;
   return st === "wait" ? `<span class="prst w">ยังไม่ตอบกลับ</span>` : `<span class="prst ${st === "over" ? "over" : "ok"}">PD ตอบแล้ว${st === "over" ? " · เกินกำหนด" : ""}</span>`
     + (d.noti_no ? `<small class="prno">Noti ${esc(d.noti_no)}</small>` : "") + (d.due ? `<small class="prdue ${pdrDue(d)}">Due ${thDate(d.due)}</small>` : ""); }
 function prDraw(){
@@ -4808,22 +4882,61 @@ function prDraw(){
   document.querySelectorAll("#prDeck button").forEach(b => b.classList.toggle("on", b.dataset.k === PR.deck));
   document.querySelectorAll("#prReply button").forEach(b => b.classList.toggle("on", b.dataset.k === PR.reply));
   const {start, end} = prRangeOf(); $("#prStart").value = start; $("#prEnd").value = end; $("#prStart").max = $("#prEnd").max = CFG.current_round;
-  const L = PR.rows = prFilter(), n = L.length, done = L.filter(x => prState(x) !== "wait").length, over = L.filter(x => prState(x) === "over").length;
-  $("#prSum").innerHTML = `<span>ช่วง <b style="color:var(--navy)">${start === end ? thDate(start) : `${thDate(start)} – ${thDate(end)}`}</b></span><span class="bad">พบปัญหา <b>${n}</b> เรื่อง</span>`
+  const L = PR.rows = prFilter(), ng = L.filter(isNG), n = ng.length, done = ng.filter(x => prState(x) !== "wait").length, over = ng.filter(x => prState(x) === "over").length;
+  const nOk = L.filter(x => x.status === "ปกติ").length, nNa = L.length - n - nOk;
+  $("#prSum").innerHTML = `<span>ช่วง <b style="color:var(--navy)">${start === end ? thDate(start) : `${thDate(start)} – ${thDate(end)}`}</b></span><span>ทั้งหมด <b style="color:var(--navy)">${L.length}</b> รายการ</span>`
+    + `<span class="bad">พบปัญหา <b>${n}</b></span><span class="ok">ปกติ <b>${nOk}</b></span>${nNa ? `<span>ไม่มีกิจกรรม <b>${nNa}</b></span>` : ""}`
     + `<span class="ok">PD ตอบกลับแล้ว <b>${done}</b></span><span>ยังไม่ตอบกลับ <b>${n - done}</b></span>${over ? `<span class="bad">เกินกำหนด <b>${over}</b></span>` : ""}`;
-  if(!n){ $("#prBody").innerHTML = `<div class="pr-empty">ไม่พบปัญหาในช่วง/ตัวกรองที่เลือก ✓</div>`; return; }
+  if(!L.length){ $("#prBody").innerHTML = `<div class="pr-empty">ไม่พบรายการในช่วง/ตัวกรองที่เลือก</div>`; prFit(); return; }
   if(PR.view === "slide") return prDrawPick(L);
-  const C = prCols(), cf = PR.cf || {};
-  $("#prBody").innerHTML = `${Object.keys(cf).length || PR.cs ? `<div class="pr-act">ตัวกรองคอลัมน์: ${Object.keys(cf).map(k => `<span>${esc((C.find(c => c.k === k) || {}).l || k)} (${cf[k].size})</span>`).join("")}${PR.cs ? `<span>เรียง: ${esc((C.find(c => c.k === PR.cs.k) || {}).l || "")} ${PR.cs.dir > 0 ? "↑" : "↓"}</span>` : ""}<button type="button" class="linkb" data-prclr="1">ล้างทั้งหมด</button></div>` : ""}
-    <div class="pr-tw"><table class="pr-t xl"><thead><tr><th class="eye" title="ดูแบบขยายเต็มจอ">👁</th>${C.map(c => `<th data-prcol="${esc(c.k)}" class="${c.pd ? "pdh" : ""} ${cf[c.k] ? "flt" : ""} ${PR.cs && PR.cs.k === c.k ? "srt" : ""}"><span>${esc(c.l)}</span><i class="fi">${PR.cs && PR.cs.k === c.k ? (PR.cs.dir > 0 ? "▲" : "▼") : cf[c.k] ? "⧩" : "▾"}</i></th>`).join("")}</tr></thead><tbody>`
-    + L.map((x, i) => `<tr><td class="eye"><button type="button" class="pr-eye" data-pri="${i}" title="ดูแบบขยายเต็มจอ" aria-label="ดูแบบขยายเต็มจอ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></td>`
-      + C.map(c => { if(c.photo){ const im = prImgs(x); return `<td class="ph">${im.length ? `<div class="thumbs prth">${im.map(m => `<div><img src="${m.thumb}" data-full="${m.url}" loading="lazy" alt=""></div>`).join("")}</div>${im.length > 3 ? `<span class="prmore">+${im.length - 3}</span>` : ""}` : `<span class="muted-s">–</span>`}</td>`; }
-        const v = PRV(c, x); return `<td class="${c.long ? "lg" + c.long : ""} ${c.pd ? "pdc" : ""}" ${c.long && v ? `title="${esc(v)}"` : ""}>${c.show ? c.show(x, i) : v ? `<div class="cv">${esc(v)}</div>` : ""}</td>`; }).join("") + `</tr>`).join("")
-    + `</tbody></table></div>`;
-  requestAnimationFrame(prFit);
+  const C = prColsView(), cf = PR.cf || {}, CA = prCols(), lim = PR.lim || 400, LV = L.slice(0, lim);
+  const cls = c => [c.pd ? "pdc" : "qcc", c.fz ? "fz" : ""].join(" ");
+  $("#prBody").innerHTML = `${Object.keys(cf).length || PR.cs ? `<div class="pr-act">ตัวกรองคอลัมน์: ${Object.keys(cf).map(k => `<span>${esc((CA.find(c => c.k === k) || {}).l || k)} (${cf[k].size})</span>`).join("")}${PR.cs ? `<span>เรียง: ${esc((CA.find(c => c.k === PR.cs.k) || {}).l || "")} ${PR.cs.dir > 0 ? "↑" : "↓"}</span>` : ""}<button type="button" class="linkb" data-prclr="1">ล้างทั้งหมด</button></div>` : ""}
+    <div class="pr-tw"><table class="pr-t xl"><thead><tr><th class="eye fz" title="ดูแบบขยายเต็มจอ">👁</th>${C.map(c => `<th data-prcol="${esc(c.k)}" class="${c.pd ? "pdh" : "qch"} ${c.fz ? "fz" : ""} ${cf[c.k] ? "flt" : ""} ${PR.cs && PR.cs.k === c.k ? "srt" : ""}"><span>${c.fz ? "📌 " : ""}${esc(c.l)}</span><i class="fi">${PR.cs && PR.cs.k === c.k ? (PR.cs.dir > 0 ? "▲" : "▼") : cf[c.k] ? "⧩" : "▾"}</i></th>`).join("")}</tr></thead><tbody>`
+    + LV.map((x, i) => `<tr class="${isNG(x) ? "ng" : "okr"}"><td class="eye fz"><button type="button" class="pr-eye" data-pri="${i}" title="ดูแบบขยายเต็มจอ" aria-label="ดูแบบขยายเต็มจอ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></td>`
+      + C.map(c => { if(c.photo){ const im = prImgs(x); return `<td class="ph ${cls(c)}">${im.length ? `<div class="thumbs prth">${im.map(m => `<div><img src="${m.thumb}" data-full="${m.url}" loading="lazy" alt=""></div>`).join("")}</div>${im.length > 3 ? `<span class="prmore">+${im.length - 3}</span>` : ""}` : `<span class="muted-s">–</span>`}</td>`; }
+        const v = PRV(c, x); return `<td class="${c.long ? "lg" + c.long : ""} ${cls(c)}">${c.show ? c.show(x, i) : v ? `<div class="cv">${esc(v)}</div>` : ""}</td>`; }).join("") + `</tr>`).join("")
+    + `</tbody></table>${L.length > lim ? `<div class="pr-more"><button type="button" class="btn ghost sm" data-prmore="1">แสดงเพิ่มอีก ${Math.min(400, L.length - lim)} รายการ (แสดง ${lim} จาก ${L.length})</button></div>` : ""}</div>`;
+  requestAnimationFrame(() => { prFreeze(); prFit(); });
 }
+/* ----- ตั้งค่าคอลัมน์: ซ่อน / ตรึง (freeze) / ลำดับ · จำไว้ในเครื่อง ----- */
+const PRCC = (() => { try{ return JSON.parse(localStorage.getItem("pc_prcols") || "null") || {}; }catch{ return {}; } })();
+const prCcSave = () => { try{ localStorage.setItem("pc_prcols", JSON.stringify(PRCC)); }catch{} };
+function prColsView(){
+  const C = prCols(), ord = PRCC.order || [], hide = new Set(PRCC.hide || []), fz = new Set(PRCC.freeze || []);
+  const pos = k => { const i = ord.indexOf(k); return i < 0 ? 1e4 + C.findIndex(c => c.k === k) : i; };
+  const V = C.filter(c => !hide.has(c.k)).sort((a, b) => pos(a.k) - pos(b.k)).map(c => ({...c, fz: fz.has(c.k)}));
+  return [...V.filter(c => c.fz), ...V.filter(c => !c.fz)];  // คอลัมน์ที่ตรึงอยู่ซ้ายสุดเสมอ
+}
+function prFreeze(){  // ตั้งตำแหน่ง left ของคอลัมน์ที่ตรึง ตามความกว้างจริง
+  const t = $("#prBody .pr-t"); if(!t) return; const ths = [...t.querySelectorAll("thead th")]; let left = 0; const lefts = [];
+  ths.forEach((th, i) => { if(th.classList.contains("fz")){ lefts[i] = left; left += th.offsetWidth; } });
+  t.querySelectorAll("tr").forEach(tr => [...tr.children].forEach((td, i) => { if(lefts[i] != null){ td.style.left = lefts[i] + "px"; td.classList.toggle("fzl", lefts[i] + (ths[i] ? ths[i].offsetWidth : 0) === left); } }));
+}
+function prColPanel(){
+  const C = prCols(), ord = PRCC.order || [], hide = new Set(PRCC.hide || []), fz = new Set(PRCC.freeze || []);
+  const pos = k => { const i = ord.indexOf(k); return i < 0 ? 1e4 + C.findIndex(c => c.k === k) : i; };
+  const L = [...C].sort((a, b) => pos(a.k) - pos(b.k));
+  $("#prCols").innerHTML = `<div class="pcf"><div class="pcf-h"><b>☰ จัดการคอลัมน์</b><button type="button" class="pcf-x" data-pcc="x" aria-label="ปิด">✕</button></div>
+    <p class="pcf-s">ติ๊ก = แสดง · 📌 = ตรึงไว้ซ้าย (เลื่อนตารางแล้วยังเห็น) · ▲▼ = ลำดับคอลัมน์ · จำไว้ในเครื่องนี้</p>
+    <div class="pcc-l">${L.map((c, i) => `<div class="pcc-r ${c.pd ? "pd" : "qc"}"><label><input type="checkbox" data-pccs="${esc(c.k)}" ${hide.has(c.k) ? "" : "checked"}><span>${esc(c.l)}</span><small>${c.pd ? "PD" : "QC"}</small></label>
+      <button type="button" class="pin ${fz.has(c.k) ? "on" : ""}" data-pccf="${esc(c.k)}" title="ตรึงคอลัมน์">📌</button><button type="button" data-pccm="${i}|-1" ${i ? "" : "disabled"} aria-label="เลื่อนขึ้น">▲</button><button type="button" data-pccm="${i}|1" ${i < L.length - 1 ? "" : "disabled"} aria-label="เลื่อนลง">▼</button></div>`).join("")}</div>
+    <div class="pcf-f"><button type="button" class="btn ghost" data-pcc="reset">คืนค่าเริ่มต้น</button><button type="button" class="btn pcf-go" data-pcc="x">เสร็จ</button></div></div>`;
+  PRCC._list = L.map(c => c.k);
+}
+$("#prCols").addEventListener("click", e => {
+  if(e.target.id === "prCols"){ $("#prCols").hidden = true; return; }
+  const b = e.target.closest("button"); if(!b) return; const d = b.dataset;
+  if(d.pcc === "x"){ $("#prCols").hidden = true; return; }
+  if(d.pcc === "reset"){ for(const k of ["order", "hide", "freeze"]) delete PRCC[k]; prCcSave(); prColPanel(); prDraw(); return; }
+  if(d.pccf){ const f = new Set(PRCC.freeze || []); f.has(d.pccf) ? f.delete(d.pccf) : f.add(d.pccf); PRCC.freeze = [...f]; }
+  if(d.pccm){ const [i, dd] = d.pccm.split("|").map(Number), L = [...PRCC._list]; [L[i], L[i + dd]] = [L[i + dd], L[i]]; PRCC.order = L; }
+  prCcSave(); prColPanel(); prDraw();
+});
+$("#prCols").addEventListener("change", e => { const k = e.target.dataset.pccs; if(!k) return; const h = new Set(PRCC.hide || []); e.target.checked ? h.delete(k) : h.add(k); PRCC.hide = [...h]; prCcSave(); prDraw(); });
 // โหมดสไลด์: เลือกวันที่ที่จะนำเสนอ (แตะเพื่อเลือก/ไม่เลือก) แล้วเริ่ม Present
-function prDrawPick(L){
+function prDrawPick(L0){
+  const L = L0.filter(isNG);
   document.documentElement.classList.remove("prlock");
   const days = [...new Set(L.map(x => x.round))].sort().reverse();
   if(!PR.pick) PR.pick = new Set(days);
@@ -4834,7 +4947,7 @@ function prDrawPick(L){
     <button type="button" class="btn pr-go" id="prGo" ${sel.length ? "" : "disabled"}>▶ เริ่ม Present (${sel.length} เรื่อง)</button>
     <p class="muted-s">ระหว่าง Present ใช้ปุ่ม ‹ › หรือลูกศรบนคีย์บอร์ดเพื่อเปลี่ยนสไลด์ · กด F เพื่อเต็มจอ · Esc เพื่อปิด</p></div>`;
 }
-const prSel = () => PR.view === "slide" && PR.pick ? PR.rows.filter(x => PR.pick.has(x.round)) : PR.rows;
+const prSel = () => PR.view === "slide" && PR.pick ? PR.rows.filter(x => isNG(x) && PR.pick.has(x.round)) : PR.rows;
 /* ----- เต็มจอ: แบบดูรายแถว (case) และแบบสไลด์ (มีหน้าปก) ----- */
 const PF = { list: [], i: 0, cover: false, ph: 0 };
 function prOpen(list, i, cover){ PF.list = list; PF.cover = !!cover; PF.i = cover ? -1 : i; PF.ph = 0; $("#prFull").hidden = false; document.body.style.overflow = "hidden"; prFullDraw(); }
@@ -4942,6 +5055,7 @@ $("#prRange").addEventListener("click", e => { const b = e.target.closest("[data
 $("#prDeck").addEventListener("click", e => { const b = e.target.closest("[data-k]"); if(!b) return; PR.deck = b.dataset.k; prDraw(); });
 $("#prReply").addEventListener("click", e => { const b = e.target.closest("[data-k]"); if(!b) return; PR.reply = b.dataset.k; prDraw(); });
 $("#prQ").addEventListener("input", e => { clearTimeout(PR.t); PR.t = setTimeout(() => { PR.q = e.target.value.trim(); prDraw(); }, 200); });
+$("#prColBtn").onclick = () => { prColPanel(); $("#prCols").hidden = false; };
 $("#prXlsx").onclick = () => { if(!PR.rows.length){ toast("ไม่มีรายการให้ส่งออก", true); return; } prXlsx(); };
 $("#prPdf").onclick = () => prPdf(PR.view === "slide" ? prSel() : PR.rows, PR.view === "slide" ? "slide" : "table");
 $("#prBody").addEventListener("click", e => {
@@ -5053,7 +5167,8 @@ function prPopDraw(c){
 }
 function prPopClose(){ $("#prPop").hidden = true; }
 $("#prBody").addEventListener("click", e => { const th = e.target.closest("[data-prcol]"); if(th){ e.stopPropagation(); prPopOpen(th); return; }
-  if(e.target.closest("[data-prclr]")){ PR.cf = {}; PR.cs = null; prDraw(); } }, true);
+  if(e.target.closest("[data-prclr]")){ PR.cf = {}; PR.cs = null; prDraw(); }
+  if(e.target.closest("[data-prmore]")){ PR.lim = (PR.lim || 400) + 400; prDraw(); } }, true);
 $("#prPop").addEventListener("input", e => { if(e.target.classList.contains("pp-q")){ PRP.q = e.target.value; const pos = e.target.selectionStart; prPopDraw(); const i = $("#prPop .pp-q"); i.focus(); i.setSelectionRange(pos, pos); } });
 $("#prPop").addEventListener("change", e => { const t = e.target;
   if(t.dataset.pp === "all"){ const vis = PRP.vis.map(([v]) => v); if(!PRP.sel) PRP.sel = new Set(PRP.all.map(([v]) => v)); vis.forEach(v => t.checked ? PRP.sel.add(v) : PRP.sel.delete(v)); prPopDraw(); return; }

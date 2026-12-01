@@ -2156,8 +2156,8 @@ def shift_of(ts: str) -> str:
     return "DS" if a <= x <= b else "NS"
 
 
-def _present_rows(start, end, deck="", q=""):
-    L = api_problems(start, end)["items"]
+def _present_rows(start, end, deck="", q="", all=0):
+    L = api_problems(start, end, all)["items"]
     if deck in ("pc", "gmp", "retort"):
         L = [x for x in L if x.get("deck") == deck]
     q = " ".join(str(q or "").lower().split())
@@ -2195,7 +2195,7 @@ def _xl_img(path: Path, maxw: int = 900):
 def api_present_xlsx(request: Request, start: Optional[str] = None, end: Optional[str] = None, deck: str = "", q: str = "", sids: Optional[list] = None):
     """ส่งออก Excel: ปัญหาแต่ละ case พร้อมข้อมูลตอบกลับของ PD และรูปแรก (รูปย่อ) · ใช้ในหน้า Checklist → Present ปัญหา"""
     import xlsxwriter
-    L = _present_rows(start, end, deck, q)
+    L = _present_rows(start, end, deck, q, 1 if sids is not None else 0)
     if sids is not None:
         by = {x["sid"]: x for x in L}
         L = [by[i] for i in sids if i in by]
@@ -2226,7 +2226,7 @@ def api_present_xlsx(request: Request, start: Optional[str] = None, end: Optiona
     for r, x in enumerate(L, start=1):
         d = x.get("pdr") or {}
         exd = {e.get("k"): e.get("v", "") for e in d.get("extra") or []}
-        st = "ยังไม่ตอบกลับ" if not d else ("เกินกำหนด" if d.get("due") and d["due"] < round_of(now()).isoformat() else "ตอบแล้ว")
+        st = "-" if x.get("status") != "พบปัญหา" else "ยังไม่ตอบกลับ" if not d else ("เกินกำหนด" if d.get("due") and d["due"] < round_of(now()).isoformat() else "ตอบแล้ว")
         vals = [x["round"], (x["at"] or "")[11:16], x.get("shift", ""), x.get("plant", ""), x["zone"], "GMP" if x["deck"] == "gmp" else "Process Control", x.get("proc", ""),
                 x["no"], x["name"], x["topic"], x.get("cust", ""), x.get("status", ""), x["note"], x["cause"], x["action"], x.get("remark", ""),
                 "" if x.get("qty") is None else f'{x["qty"]} {x.get("qty_unit", "")}'.strip(), x["inspector"], x.get("notify_to", ""), x.get("supervisor", ""), st,
@@ -2292,7 +2292,7 @@ def api_present_xlsx(request: Request, start: Optional[str] = None, end: Optiona
 
 
 @app.get("/api/problems")
-def api_problems(start: Optional[str] = None, end: Optional[str] = None):
+def api_problems(start: Optional[str] = None, end: Optional[str] = None, all: int = 0):
     """หน้ารวมปัญหา: ผลตรวจที่ "พบปัญหา" ในช่วงวันที่ (รอบ) ที่เลือก · เฉพาะ Checklist ของโรงงานผู้ใช้"""
     cur = round_of(now())
     try:
@@ -2308,7 +2308,8 @@ def api_problems(start: Optional[str] = None, end: Optional[str] = None):
     out = []
     with db() as con:
         rows = [dict(r) for r in con.execute(
-            "SELECT * FROM submissions WHERE status='พบปัญหา' AND round_date BETWEEN ? AND ? ORDER BY created_at DESC LIMIT 3000",
+            ("SELECT * FROM submissions WHERE round_date BETWEEN ? AND ? ORDER BY (status='พบปัญหา') DESC, created_at DESC LIMIT 5000" if all else
+             "SELECT * FROM submissions WHERE status='พบปัญหา' AND round_date BETWEEN ? AND ? ORDER BY created_at DESC LIMIT 3000"),
             (a.isoformat(), b.isoformat()))]
         for r in rows:
             if not item_in_fac(r["area_id"]):
