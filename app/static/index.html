@@ -1688,6 +1688,13 @@ header .me .mefac{white-space:nowrap}
 .lk-seg button span{font-weight:700;color:#2563eb}
 .lk-seg button.on{background:linear-gradient(135deg,#1d4ed8,#3b82f6);border-color:#1d4ed8;color:#fff}.lk-seg button.on span{color:#fff}
 .lk-foot{display:flex;align-items:center;gap:12px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:12px}.lk-foot span{font-size:12.5px;color:#64748b}
+
+/* เลื่อนหน้า → วงกลมสีส้มหายไป */
+nav.tabs .tab-ind{transition:left .5s cubic-bezier(.34,1.45,.5,1),opacity .25s,transform .25s}
+nav.tabs.scr .tab-ind{opacity:0!important;transform:translateX(-50%) scale(.4)}
+nav.tabs.scr button.on svg{display:block!important;position:static!important;transform:none!important;width:28px!important;height:28px!important;padding:0!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;color:inherit!important}@media(max-width:699px){nav.tabs.scr button.on svg{width:22px!important;height:22px!important}}nav.tabs.scr button.on{justify-content:center!important;padding-top:16px!important}
+@media(max-width:699px){nav.tabs.scr button.on{padding-top:12px!important}}
+nav.tabs.scr button.on::after{content:"";position:absolute;left:50%;bottom:8px;transform:translateX(-50%);width:26px;height:4px;border-radius:9px;background:#fb923c}
 </style>
 </head>
 <body>
@@ -5041,12 +5048,16 @@ function tabInd(){
 }
 new MutationObserver(tabInd).observe(document.querySelector("nav.tabs"), { attributes: true, subtree: true, attributeFilter: ["class", "hidden"] });
 addEventListener("resize", tabInd); setTimeout(tabInd, 0);
+// เลื่อนหน้าลง → ซ่อนวงกลมสีส้ม (ไม่บังเนื้อหา) · กลับขึ้นบนสุด → แสดงอีกครั้ง
+let tabScr = false;
+addEventListener("scroll", () => { const on = scrollY > 30; if(on === tabScr) return; tabScr = on;
+  const n = document.querySelector("nav.tabs"); if(n){ n.classList.toggle("scr", on); if(typeof stickVars === "function") stickVars(); } }, { passive: true });
 if(typeof ResizeObserver !== "undefined") new ResizeObserver(tabInd).observe(document.querySelector("nav.tabs"));
 function stickVars(){
   const h = document.querySelector("header"), t = document.querySelector("nav.tabs"), mob = innerWidth < 700;
   const hz = h ? (parseFloat(getComputedStyle(h).zoom) || 1) : 1;  // ตั้งค่าขนาดตัวอักษร: หัวไม่ขยาย → แปลงความสูงให้ตรง
   document.documentElement.style.setProperty("--hh", (h ? h.offsetHeight * hz : 64) + "px");
-  document.documentElement.style.setProperty("--th", mob || !t ? "0px" : (t.offsetHeight + (t.offsetHeight > 80 ? 46 : 8)) + "px");
+  document.documentElement.style.setProperty("--th", mob || !t ? "0px" : (t.offsetHeight + (t.offsetHeight > 80 && !t.classList.contains("scr") ? 46 : 8)) + "px");
 }
 if(typeof ResizeObserver !== "undefined"){ const ro = new ResizeObserver(stickVars); ro.observe(document.querySelector("header")); ro.observe(document.querySelector("nav.tabs")); }
 addEventListener("resize", stickVars); stickVars();
