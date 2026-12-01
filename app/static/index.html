@@ -1789,6 +1789,16 @@ nav.tabs .tab-ind{border-color:#eaf1fd}
 .hc-px:hover{background:#e2e8f0}
 .hc-pb .hc-dh{padding-right:46px}
 @media(max-width:699px){#hcPop{padding:10px 8px}.hc-pb{max-height:calc(100vh - 20px)}}
+
+/* HACCP popup: จัดให้สมดุล — จุด CCP เต็มแถวด้านบน (การ์ดเรียงหลายคอลัมน์) · Checklist เต็มแถวด้านล่าง เรียง 2 คอลัมน์ */
+.hc-pb .hc-cols{grid-template-columns:1fr;gap:14px}
+.hc-pb .hc-card.ccp{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:10px;align-items:start}
+.hc-pb .hc-card.ccp>.hc-ch,.hc-pb .hc-card.ccp>.hc-empty,.hc-pb .hc-card.ccp>.hc-note{grid-column:1/-1;margin-bottom:0}
+.hc-pb .hc-ccp{margin:0;height:100%;box-sizing:border-box}
+.hc-pb .hc-zone{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 8px;margin-bottom:12px}
+.hc-pb .hc-zh{grid-column:1/-1;margin:2px 2px 0}
+.hc-pb .hc-it{margin:0;height:100%;box-sizing:border-box}
+@media(max-width:900px){.hc-pb .hc-zone{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -5735,8 +5745,8 @@ function hcDetail(){
   L.forEach(r => { const k = r.z.id; if(!zones.has(k)) zones.set(k, { z: r.z, L: [] }); zones.get(k).L.push(r); });
   const nx = D.main[i + 1], pv = D.main[i - 1], altOut = D.alt.filter(e => e[0] === p).map(e => e[1]), altIn = D.alt.filter(e => e[1] === p).map(e => e[0]);
   const st = r => r.s.issue ? `<span class="pill ng">พบปัญหา</span>` : r.s.noact ? `<span class="pill na">ไม่มีกิจกรรม</span>` : r.s.checked ? `<span class="pill ok">ตรวจแล้ว</span>` : `<span class="pill">ยังไม่ตรวจ</span>`;
-  el.innerHTML = `<div class="hc-dh" style="--c:${hcSt(p)[0]}"><span class="hc-dic">${hcIcon(p, 28)}</span><div><small>STEP ${String(i + 1).padStart(2, "0")} จาก ${D.main.length} · ${esc(hcSt(p)[2])}</small><h3>${esc(hcLabel(p))}</h3>
-      <span class="hc-route">${pv || altIn.length ? `จาก ${[pv, ...altIn].filter(Boolean).map(q => esc(hcLabel(q))).join(" / ")} · ` : ""}${nx || altOut.length ? `ไป ${[nx, ...altOut].filter(Boolean).map(q => esc(hcLabel(q))).join(" / ")}` : "ขั้นตอนสุดท้าย"}</span></div>
+  el.innerHTML = `<div class="hc-dh" style="--c:${hcSt(p)[0]}"><span class="hc-dic">${hcIcon(p, 28)}</span><div><small>STEP ${String(i + 1).padStart(2, "0")} จาก ${D.main.length} · ${esc(hcSt(p)[2])}</small><h3>${esc(p)}</h3>
+      <span class="hc-route">${pv || altIn.length ? `จาก ${[pv, ...altIn].filter(Boolean).map(esc).join(" / ")} · ` : ""}${nx || altOut.length ? `ไป ${[nx, ...altOut].filter(Boolean).map(esc).join(" / ")}` : "ขั้นตอนสุดท้าย"}</span></div>
       <span class="sp"></span><button type="button" class="btn sm ghost" data-hcgo="-1" ${pv ? "" : "disabled"}>‹ ก่อนหน้า</button><button type="button" class="btn sm ghost" data-hcgo="1" ${nx ? "" : "disabled"}>ถัดไป ›</button></div>
     <div class="hc-cols">
       <div class="hc-card ccp"><div class="hc-ch"><b>จุด CCP <em>${cc.length}</em></b><span class="sp"></span><button type="button" class="btn sm" data-hcedit>${cc.length ? "✎ แก้ไขจุด CCP" : "+ เพิ่มจุด CCP"}</button></div>
@@ -5744,7 +5754,7 @@ function hcDetail(){
           <dl>${HC_F.slice(2).filter(([k]) => c[k]).map(([k, l]) => `<dt>${l}</dt><dd>${esc(c[k])}</dd>`).join("")}</dl></div>`).join("")
           : `<div class="hc-empty">ยังไม่ได้กรอกจุด CCP ของขั้นตอนนี้<br><small>กด "+ เพิ่มจุด CCP" เพื่อกรอก (ใช้รหัส)</small></div>`}
         ${(D.notes || {})[p] ? `<div class="hc-note"><b>หมายเหตุ</b><p>${esc(D.notes[p])}</p></div>` : ""}</div>
-      <div class="hc-card"><div class="hc-ch"><b>Checklist ของ ${esc(hcLabel(p))} <em>${L.length}</em></b><span class="sp"></span><span class="muted-s">สถานะรอบ ${esc(thDate(CFG.current_round))}</span></div>
+      <div class="hc-card"><div class="hc-ch"><b>Checklist ของ ${esc(p)} <em>${L.length}</em></b><span class="sp"></span><span class="muted-s">สถานะรอบ ${esc(thDate(CFG.current_round))}</span></div>
         ${L.length ? [...zones.values()].map(g => `<div class="hc-zone"><div class="hc-zh">${esc(zLabel ? zLabel(g.z) : g.z.name)}<small>${g.L.length} หัวข้อ</small></div>
           ${g.L.map(r => `<button type="button" class="hc-it" data-hcit="${esc(r.it.id)}"><span class="no">${esc(r.it.no)}</span><span class="nm">${esc(r.it.name)}${custTag(r.it)}</span>${st(r)}</button>`).join("")}</div>`).join("")
           : `<div class="hc-empty">ยังไม่มีหัวข้อ Checklist ที่ระบุกระบวนการ "${esc(p)}"<br><small>ระบุกระบวนการของหัวข้อได้ที่ แก้ไขหัวข้อ</small></div>`}</div>
