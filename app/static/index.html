@@ -1408,6 +1408,10 @@ label.f{color:#1e293b;font-weight:600;font-size:14px}
 .pp-f{display:flex;justify-content:flex-end;gap:6px;padding-top:8px;border-top:1px solid var(--line)}
 .pc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
 .pc-kv{background:#fff;border:1px solid #dbe6f7;border-radius:10px;padding:6px 10px}.pc-kv>span{display:block;font-size:11.5px;color:var(--muted)}.pc-kv b{font-size:14.5px;font-weight:600;word-break:break-word}.pc-kv .na,.pc-sec .na{color:#94a3b8;font-weight:400}
+
+html.prlock,html.prlock body{overflow:hidden;overscroll-behavior:none}
+html.prlock .pr-tw{max-height:none!important;overscroll-behavior:contain}
+html.prlock #tab-check{padding-bottom:0}
 </style>
 </head>
 <body>
@@ -4714,6 +4718,7 @@ function ckGo(pg, keepScroll){
   if(d.open !== (pg === "dash")) d.open = pg === "dash";   // เปิด = โหลดข้อมูล (ผ่าน toggle เดิม)
   if(p.open !== (pg === "prob")) p.open = pg === "prob";
   if(pg === "present") prLoad();
+  setTimeout(() => typeof prFit === "function" && prFit(), 0);
   if(!keepScroll && curTab() === "check") scrollTo({top: 0});
 }
 $("#ckNav").addEventListener("click", e => { const b = e.target.closest("[data-pg]"); if(b) ckGo(b.dataset.pg); });
@@ -4815,9 +4820,11 @@ function prDraw(){
       + C.map(c => { if(c.photo){ const im = prImgs(x); return `<td class="ph">${im.length ? `<div class="thumbs prth">${im.map(m => `<div><img src="${m.thumb}" data-full="${m.url}" loading="lazy" alt=""></div>`).join("")}</div>${im.length > 3 ? `<span class="prmore">+${im.length - 3}</span>` : ""}` : `<span class="muted-s">–</span>`}</td>`; }
         const v = PRV(c, x); return `<td class="${c.long ? "lg" + c.long : ""} ${c.pd ? "pdc" : ""}" ${c.long && v ? `title="${esc(v)}"` : ""}>${c.show ? c.show(x, i) : v ? `<div class="cv">${esc(v)}</div>` : ""}</td>`; }).join("") + `</tr>`).join("")
     + `</tbody></table></div>`;
+  requestAnimationFrame(prFit);
 }
 // โหมดสไลด์: เลือกวันที่ที่จะนำเสนอ (แตะเพื่อเลือก/ไม่เลือก) แล้วเริ่ม Present
 function prDrawPick(L){
+  document.documentElement.classList.remove("prlock");
   const days = [...new Set(L.map(x => x.round))].sort().reverse();
   if(!PR.pick) PR.pick = new Set(days);
   const sel = L.filter(x => PR.pick.has(x.round));
@@ -5059,6 +5066,19 @@ $("#prPop").addEventListener("click", e => { const b = e.target.closest("[data-p
   if(a === "ok"){ if(!PRP.sel || PRP.sel.size === PRP.all.length) delete PR.cf[PRP.k]; else PR.cf[PRP.k] = PRP.sel; prPopClose(); prDraw(); } });
 document.addEventListener("mousedown", e => { if(!$("#prPop").hidden && !e.target.closest("#prPop") && !e.target.closest("[data-prcol]")) prPopClose(); });
 addEventListener("keydown", e => { if(e.key === "Escape" && !$("#prPop").hidden){ prPopClose(); e.stopPropagation(); } }, true);
+
+/* ----- หน้า Present แบบตาราง: ล็อกหน้า ให้เลื่อนเฉพาะในตาราง (หัวตารางค้างไว้) ----- */
+function prFit(){
+  const on = curTab() === "check" && $("#tab-check").dataset.pg === "present" && PR.view !== "slide", tw = $("#prBody .pr-tw");
+  if(!on || !tw){ document.documentElement.classList.remove("prlock"); if(tw) tw.style.height = ""; return; }
+  const navH = innerWidth < 700 ? (document.querySelector("nav.tabs") || {}).offsetHeight || 0 : 0;
+  scrollTo(0, 0); document.documentElement.classList.add("prlock");
+  const h = Math.floor(innerHeight - tw.getBoundingClientRect().top - navH - 12);
+  if(h < 260){ document.documentElement.classList.remove("prlock"); tw.style.height = ""; return; }  // จอเตี้ยมาก: ให้เลื่อนทั้งหน้าแทน
+  tw.style.height = h + "px";
+}
+addEventListener("resize", () => { clearTimeout(prFit.t); prFit.t = setTimeout(prFit, 120); });
+document.querySelectorAll("nav.tabs button").forEach(b => b.addEventListener("click", () => setTimeout(prFit, 0)));
 </script>
 </body>
 </html>
