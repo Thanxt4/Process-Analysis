@@ -1811,7 +1811,7 @@ table.w5 td.n,table.w5 th.n{width:36px;text-align:center;font-weight:800}table.w
 .pcv{padding:16px}.pcv-top{display:flex;align-items:flex-start;gap:10px;flex-wrap:wrap}.pcv-top .sec{flex:1;margin:0}
 .pcv-go{display:inline-flex;align-items:center;gap:6px;text-decoration:none;border:1.5px solid var(--line);border-radius:12px;padding:8px 12px;font-weight:700;color:var(--navy);background:#fff}
 .pcv-bar{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;margin:12px 0}
-.pcv-seg{width:auto}.pcv-seg button{white-space:nowrap}
+.pcv-seg{width:auto;max-width:100%;overflow-x:auto;scrollbar-width:none}.pcv-seg button{white-space:nowrap;flex:none}
 .pcv-d{display:flex;align-items:center;gap:6px}.pcv-d input{width:auto;min-height:38px}.pcv-d span{color:var(--mute);font-size:13px}
 #pcvQ{flex:1;min-width:200px;min-height:40px}
 .pcv-sum{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}.pcv-sum span{background:#f1f5f9;border-radius:99px;padding:4px 12px;font-size:13px}.pcv-sum .bad b{color:var(--bad)}.pcv-sum .ok b{color:var(--ok)}
@@ -1851,6 +1851,49 @@ table.w5 td.n,table.w5 th.n{width:36px;text-align:center;font-weight:800}table.w
 .hleg{display:flex;flex-wrap:wrap;gap:12px;align-items:center;font-size:13px;color:var(--ink2);margin-top:4px}.hleg i{display:inline-grid;place-items:center;width:22px;height:18px;border-radius:5px;margin-right:5px;font-style:normal;font-weight:800;font-size:12px}
 .hleg .c1{background:#bbf7d0;color:#166534}.hleg .c2{background:#fca5a5;color:#991b1b}.hleg .c3{background:#e2e8f0;color:#64748b}.hleg .c0{background:#f1f5f9}
 .pcv-li{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;text-align:left;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:6px;background:#fff;cursor:pointer}.pcv-li small{color:var(--mute)}
+
+/* Present สไลด์ ผลตรวจ PC / GMP */
+.pcs-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:6px 0 10px}.pcs-h>b{color:var(--navy);font-size:16px}.pcs-h .sp{flex:1}
+.pcs-days{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.pcs-day{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;border:2px solid var(--line);background:#fff;border-radius:14px;padding:10px 14px;cursor:pointer;min-height:0}
+.pcs-day b{font-size:16px;color:#64748b}.pcs-day span{font-size:13px;color:var(--mute)}
+.pcs-day.on{border-color:#f97316;background:#fff7ed}.pcs-day.on b{color:#c2410c}
+.pcs-go{width:100%;min-height:52px;font-size:17px;font-weight:800!important;border-radius:14px;background:linear-gradient(90deg,#1d4ed8,#2563eb 60%,#3b82f6)!important;border-color:#1d4ed8!important;color:#fff!important}
+#pcsFull{position:fixed;inset:0;z-index:300;background:#fff;display:none;flex-direction:column}
+#pcsFull.on{display:flex}
+.pcs-top{display:flex;align-items:center;gap:10px;padding:10px 16px;background:linear-gradient(90deg,#1d4ed8,#2563eb 60%,#3b82f6);color:#fff;border-bottom:3px solid #f97316}
+.pcs-n{background:rgba(255,255,255,.18);border-radius:10px;padding:3px 10px;font-weight:800;font-size:14px;white-space:nowrap}
+.pcs-tag{background:#f97316;border-radius:10px;padding:3px 10px;font-weight:800;font-size:13px;white-space:nowrap}.pcs-tag.gmp{background:#7c3aed}
+.pcs-t{flex:1;font-size:17px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pcs-b{border:0;background:rgba(255,255,255,.18);color:#fff;min-width:40px;height:40px;border-radius:12px;font-size:18px;font-weight:800;cursor:pointer;padding:0 10px}
+.pcs-b.x{background:#f97316}
+.pcs-body{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.6fr) minmax(320px,1fr);gap:16px;padding:12px 70px 16px}
+.pcs-left{min-height:0;display:flex;flex-direction:column;gap:8px}
+.pcs-grid{flex:1;min-height:0;display:grid;gap:6px}.pcs-grid.c1{grid-template-columns:1fr}.pcs-grid.c2{grid-template-columns:1fr 1fr}.pcs-grid.c3{grid-template-columns:1fr 1fr 1fr}
+.pcs-ph{position:relative;border:0;padding:0;margin:0;background:#0f172a;border-radius:10px;overflow:hidden;cursor:zoom-in;min-height:0;min-width:0}
+.pcs-ph img{width:100%;height:100%;object-fit:contain;display:block}
+.pcs-ph i{position:absolute;left:6px;top:6px;font-style:normal;background:rgba(15,23,42,.75);color:#fff;border-radius:7px;font-size:12px;font-weight:800;padding:1px 7px}
+.pcs-ph em{position:absolute;inset:0;display:grid;place-items:center;font-style:normal;color:#fff;font-size:34px;text-shadow:0 2px 8px rgba(0,0,0,.6)}
+.pcs-strip{display:flex;gap:6px;overflow-x:auto;flex:none}.pcs-ph.sm{width:76px;height:58px;flex:none}.pcs-ph.sm img{object-fit:cover}
+.pcs-cap{margin:0;font-size:12.5px;color:var(--mute)}
+.pcs-noimg{flex:1;display:grid;place-items:center;border:2px dashed var(--line);border-radius:14px;color:var(--mute);font-weight:700}
+.pcs-right{min-height:0;overflow:auto;display:flex;flex-direction:column;gap:10px;padding-right:4px}
+.pcs-kvs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.pcs-kv{border:1.5px solid var(--line);border-radius:12px;padding:7px 10px;background:#fff;min-width:0}.pcs-kv.w2{grid-column:span 2}
+.pcs-kv span{display:block;font-size:11.5px;color:var(--mute)}.pcs-kv b{font-size:14.5px;color:#0f172a;word-break:break-word}
+.pcs-box{border:1.5px solid var(--line);border-radius:14px;padding:10px 14px;background:#fff}
+.pcs-box h4{margin:0 0 6px;color:#1d4ed8;font-size:15px}.pcs-box h4 small{color:var(--mute);font-weight:600;margin-left:8px;font-size:12px}
+.pcs-box p{margin:3px 0;font-size:15px;line-height:1.55;white-space:pre-wrap}.pcs-box p i{color:#334155}.pcs-box .mut{color:var(--mute)}
+.pcs-box.qc{background:#fff7ed;border-color:#fdba74}.pcs-box.qc h4{color:#c2410c}
+.pcs-box.pd{background:#eff6ff;border-color:#bfdbfe}
+.pcs-nav{position:absolute;top:50%;transform:translateY(-50%);width:52px;height:64px;border:0;border-radius:14px;background:#2563eb;color:#fff;font-size:34px;font-weight:800;cursor:pointer;box-shadow:0 8px 20px rgba(37,99,235,.35);z-index:2}
+.pcs-nav.prev{left:8px}.pcs-nav.next{right:8px}.pcs-nav:disabled{opacity:.25;cursor:default}
+.pcs-dots{height:4px;background:#e2e8f0}.pcs-dots i{display:block;height:100%;background:linear-gradient(90deg,#f97316,#fb923c);transition:width .25s}
+.pcs-zoom{position:absolute;inset:0;z-index:5;background:rgba(2,6,23,.94);display:grid;place-items:center}.pcs-zoom[hidden]{display:none}
+.pcs-zoom img,.pcs-zoom video{max-width:calc(100% - 140px);max-height:calc(100% - 60px);object-fit:contain;border-radius:8px}
+.pcs-zoom .pcs-b.x{position:absolute;top:14px;right:14px}.pcs-zoom>span{position:absolute;top:20px;left:20px;color:#fff;font-weight:800}
+@media(max-width:900px){.pcs-body{grid-template-columns:1fr;overflow:auto;padding:10px 12px 70px}.pcs-left{min-height:55vh}.pcs-kvs{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .pcs-nav{top:auto;bottom:10px;transform:none;width:48px;height:48px;font-size:28px}.pcs-top{flex-wrap:wrap;row-gap:6px}.pcs-top .pcs-b{margin-left:auto}.pcs-top .pcs-b.x{margin-left:0}.pcs-t{order:9;flex:1 1 100%;white-space:normal;font-size:15px}.pcs-zoom img,.pcs-zoom video{max-width:100%}}
 </style>
 </head>
 <body>
@@ -6187,7 +6230,7 @@ function viewPcgmp() {
   $("#main").innerHTML = `<div class="card pcv">
     <div class="pcv-top">${sec("check", "ผลตรวจ Process Control / GMP", `กระบวนการ ${esc((PCV.data && PCV.data.procs || ["Retort&Store"]).join(", "))} · ดูอย่างเดียว`)}
       <a class="ghost sm pcv-go" href="/" title="ไปหน้า Process Control & GMP">${I("plus")}เพิ่ม/แก้ผลตรวจที่หน้า Process Control & GMP</a></div>
-    <div class="pcv-bar">${seg("pcvMode", [["heat", "ภาพรวมรายวัน"], ["list", "รายการรายละเอียด"]], PCV.mode)}
+    <div class="pcv-bar">${seg("pcvMode", [["heat", "ภาพรวมรายวัน"], ["list", "รายการรายละเอียด"], ["slide", "▶ Present สไลด์"]], PCV.mode)}
       ${seg("pcvRange", [["1", "วันนี้"], ["7", "7 วัน"], ["14", "14 วัน"], ["30", "30 วัน"], ["90", "90 วัน"]], PCV.range)}
       <span class="pcv-d"><input type="date" id="pcvFrom" value="${a}" max="${todayISO()}"><span>ถึง</span><input type="date" id="pcvTo" value="${b}" max="${todayISO()}"></span>
       ${seg("pcvDeck", [["all", "ทั้งหมด"], ["pc", "Process Control"], ["gmp", "GMP"]], PCV.deck)}
@@ -6204,6 +6247,10 @@ function viewPcgmp() {
       if (!L.length) { toast(cell.dataset.st || "ไม่มีผลตรวจ"); return; } if (L.length === 1) return pcvOpen(L[0]);
       modal(`<div class="row sp" style="margin-bottom:8px"><h2 style="margin:0">${esc(L[0].name)} · ${dmy(rd)}</h2><button class="ghost sm" data-close>${I("x")}ปิด</button></div>${L.map((x, i) => `<button class="pcv-li" data-pli="${i}"><span class="pcv-st ${pcvNG(x) ? "ng" : "ok"}">${esc(x.status)}</span> ${esc((x.at || "").slice(11, 16))} · ${esc(x.inspector)}<small>${esc((x.note || "").slice(0, 80))}</small></button>`).join("")}`,
         box => box.addEventListener("click", ev => { const b2 = ev.target.closest("[data-pli]"); if (b2) { closeModal(); pcvOpen(L[+b2.dataset.pli]); } })); return; }
+    const sd = e.target.closest("[data-sday]"); if (sd) { const r = sd.dataset.sday; PCV.ssel.has(r) ? PCV.ssel.delete(r) : PCV.ssel.add(r); pcvDraw(); return; }
+    if (e.target.closest("[data-ssall]")) { PCV.ssel = null; PCV.sselKey = ""; pcvDraw(); return; }
+    if (e.target.closest("[data-ssnone]")) { PCV.ssel = new Set(); pcvDraw(); return; }
+    if (e.target.closest("[data-sgo]")) { pcsOpen(0); return; }
     const more = e.target.closest("[data-hmore]"); if (more) { PCV.all[more.dataset.hmore] = !PCV.all[more.dataset.hmore]; pcvDraw(); } };
   m.onchange = e => { if (e.target.id === "pcvFrom" || e.target.id === "pcvTo") { let f = $("#pcvFrom").value, t = $("#pcvTo").value; if (!f || !t) return; if (f > t) [f, t] = [t, f]; Object.assign(PCV, { range: "custom", from: f, to: t }); viewPcgmp(); pcvLoad(); } };
   $("#pcvQ").oninput = e => { clearTimeout(PCV.t); PCV.t = setTimeout(() => { PCV.q = e.target.value.trim(); pcvDraw(); }, 200); };
@@ -6213,6 +6260,7 @@ const pcvNG = x => (x.status || "พบปัญหา") === "พบปัญห
 function pcvDraw() {
   const box = $("#pcvBody"); if (!box) return;
   if (PCV.mode === "heat") return pcvHeatDraw(box);
+  if (PCV.mode === "slide") return pcvSlidePick(box);
   if (!PCV.data) return;
   const q = PCV.q.toLowerCase(), L = PCV.data.items.filter(x => (PCV.deck === "all" || x.deck === PCV.deck) && (PCV.st === "all" || (PCV.st === "ng") === pcvNG(x))
     && (!q || [x.no, x.name, x.zone, x.topic, x.note, x.cause, x.action, x.inspector, x.notify_to, x.supervisor].join(" ").toLowerCase().includes(q)))
@@ -6270,6 +6318,90 @@ function pcvHeatDraw(box) {
       ${L.length > 10 ? `<button class="hmore" data-hmore="${esc(k)}">${all ? "แสดงเฉพาะ Top 10" : `ดูทั้งหมด (${L.length} รายการ)`}</button>` : ""}</div>`; }).join("")
     + `<div class="hleg"><span><i class="c1">✓</i>ตรวจแล้ว ปกติ</span><span><i class="c2">!</i>พบปัญหา</span><span><i class="c3">–</i>ไม่มีกิจกรรม</span><span><i class="c0"></i>ไม่ได้ตรวจ</span><span class="sub">แตะช่องเพื่อดูผลตรวจวันนั้น · ไม่แสดงวันอาทิตย์</span></div>`;
   box.querySelectorAll(".hwrap").forEach(w => { w.scrollLeft = w.scrollWidth; });
+}
+
+/* ---------- Present สไลด์ (ผลตรวจ PC / GMP): เลือกวัน → เปิดทีละเรื่องเต็มจอ · รูปใหญ่สูงสุด 9 รูป + รายละเอียดด้านขวา ----------
+   ลำดับ: GMP ก่อน แล้ว Process Control · ในแต่ละหมวดเรียงตามกระบวนการ → พื้นที่ → ลำดับหัวข้อ · หัวข้อเพิ่มเติมไว้ท้ายหมวด */
+const PCS_PROC = ["Rawmat", "จุดเตรียม", "ห้องเย็น", "ห้องเคมี", "บรรจุ", "ห้องอิ้ง", "Retort&Store", "Warehouse"];
+function pcsBase() {
+  if (!PCV.data) return [];
+  const q = PCV.q.toLowerCase();
+  return PCV.data.items.filter(x => pcvNG(x) && (PCV.deck === "all" || x.deck === PCV.deck)
+    && (!q || [x.no, x.name, x.zone, x.topic, x.note, x.cause, x.action, x.inspector, x.notify_to, x.supervisor].join(" ").toLowerCase().includes(q)));
+}
+function pcsList() {
+  const sel = PCV.ssel, pr = p => { const i = PCS_PROC.indexOf(p || ""); return p ? (i < 0 ? 50 : i) : 99; }, num = n => parseFloat(n) || 0;
+  return pcsBase().filter(x => !sel || sel.has(x.round)).sort((a, b) => (a.deck === "gmp" ? 0 : 1) - (b.deck === "gmp" ? 0 : 1)
+    || (!!a.extra - !!b.extra) || pr(a.proc) - pr(b.proc) || String(a.zone).localeCompare(String(b.zone), "th", { numeric: true })
+    || num(a.no) - num(b.no) || (a.round + a.at).localeCompare(b.round + b.at));
+}
+function pcvSlidePick(box) {
+  if (!PCV.data) { box.innerHTML = `<p class="sub" style="padding:16px">กำลังโหลด…</p>`; return; }
+  const all = pcsBase(), days = {}; all.forEach(x => { days[x.round] = (days[x.round] || 0) + 1; });
+  const D = Object.keys(days).sort().reverse();
+  if (!PCV.ssel || PCV.sselKey !== D.join()) { PCV.ssel = new Set(D); PCV.sselKey = D.join(); }
+  const L = pcsList(), pdOk = L.filter(x => Object.keys(x.pdr || {}).some(k => !["by", "at", "extra"].includes(k) && x.pdr[k])).length;
+  $("#pcvSum").innerHTML = `<span>พบปัญหา <b>${all.length}</b> เรื่อง</span><span>GMP <b>${all.filter(x => x.deck === "gmp").length}</b></span><span>Process Control <b>${all.filter(x => x.deck !== "gmp").length}</b></span><span class="ok">PD ตอบกลับแล้ว <b>${pdOk}</b></span><span class="bad">ยังไม่ตอบกลับ <b>${L.length - pdOk}</b></span>`;
+  if (!D.length) { box.innerHTML = `<div class="empty" style="padding:28px"><h3>ไม่มีเรื่องที่พบปัญหาในช่วงนี้ ✓</h3><p class="sub">เลือกช่วงวันที่ให้กว้างขึ้นด้านบน</p></div>`; return; }
+  box.innerHTML = `<div class="pcs-h"><b>เลือกวันที่จะ Present</b><span class="sub">แตะวันเพื่อเลือก/ไม่เลือก</span><span class="sp"></span><button class="ghost sm" data-ssall>เลือกทั้งหมด</button><button class="ghost sm" data-ssnone>ไม่เลือก</button></div>
+    <div class="pcs-days">${D.map(r => `<button class="pcs-day ${PCV.ssel.has(r) ? "on" : ""}" data-sday="${r}"><b>${dmy(r)}</b><span>${days[r]} เรื่อง</span></button>`).join("")}</div>
+    <button class="pri pcs-go" data-sgo ${L.length ? "" : "disabled"}>▶ เริ่ม Present (${L.length} เรื่อง)</button>
+    <p class="sub" style="margin:8px 0 0">ระหว่าง Present ใช้ปุ่ม ‹ › หรือลูกศรบนคีย์บอร์ด / ปัดซ้าย-ขวา เพื่อเปลี่ยนเรื่อง · กด F เพื่อเต็มจอ · Esc เพื่อปิด · ลำดับ GMP ก่อน แล้ว Process Control</p>`;
+}
+function pcsOpen(i) {
+  PCV.sl = pcsList(); if (!PCV.sl.length) return toast("ไม่มีเรื่องให้ Present");
+  PCV.si = Math.max(0, Math.min(i || 0, PCV.sl.length - 1));
+  let f = $("#pcsFull"); if (!f) { f = document.createElement("div"); f.id = "pcsFull"; document.body.appendChild(f); pcsBind(f); }
+  f.classList.add("on"); document.body.style.overflow = "hidden"; pcsDraw();
+}
+function pcsClose() { const f = $("#pcsFull"); if (f) f.classList.remove("on"); document.body.style.overflow = ""; if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); }
+function pcsDraw() {
+  const f = $("#pcsFull"), x = PCV.sl[PCV.si]; if (!f || !x) return;
+  const media = x.media || [], big = media.slice(0, 9), rest = media.slice(9), n = big.length, cols = n <= 1 ? 1 : n <= 4 ? 2 : 3;
+  const d = x.pdr || {}, P = [["containment", "Containment Action"], ["rca", "Root Cause Analysis"], ["corrective", "Corrective Action"], ["preventive", "Preventive Action"], ["noti_no", "Noti No"], ["due", "Due date"]];
+  const pdHas = P.some(([k]) => d[k]) || (d.extra || []).length;
+  const kv = (l, v, cls) => `<div class="pcs-kv ${cls || ""}"><span>${l}</span><b>${v || "–"}</b></div>`;
+  const ttl = x.topic ? `${x.no ? x.no + ". " : ""}${x.name} – ${x.topic}` : `${x.no ? x.no + ". " : ""}${x.name}`;
+  const ph = (m, k, cls) => `<button class="pcs-ph ${cls || ""}" data-sz="${k}"><img src="${esc(cls ? m.thumb || m.poster || m.url : (m.kind === "video" ? m.poster || m.thumb : m.url || m.thumb))}" alt="" loading="lazy">${cls ? "" : `<i>${k + 1}</i>`}${m.kind === "video" ? `<em>▶</em>` : ""}</button>`;
+  f.innerHTML = `<div class="pcs-top"><span class="pcs-n">${PCV.si + 1} / ${PCV.sl.length}</span><span class="pcs-tag ${x.deck === "gmp" ? "gmp" : ""}">${x.deck === "gmp" ? "GMP" : "Process Control"}${x.proc ? " · " + esc(x.proc) : ""}</span>
+      <b class="pcs-t">${esc(ttl)}</b><button class="pcs-b" data-sfs title="เต็มจอ (F)">⛶</button><button class="pcs-b x" data-sx title="ปิด (Esc)">✕</button></div>
+    <div class="pcs-body"><div class="pcs-left">${n ? `<div class="pcs-grid c${cols}">${big.map((m, k) => ph(m, k)).join("")}</div>${rest.length ? `<div class="pcs-strip">${rest.map((m, k) => ph(m, k + 9, "sm")).join("")}</div>` : ""}<p class="pcs-cap">${media.length} รูป · แตะรูปเพื่อขยายเต็มจอ</p>` : `<div class="pcs-noimg">ไม่มีรูปภาพ</div>`}</div>
+      <div class="pcs-right"><div class="pcs-kvs">${kv("วันที่ / เวลา", `${dmy(x.round)} ${esc((x.at || "").slice(11, 16))} น.`)}${kv("กะ", esc(x.shift))}${kv("Plant", esc(x.plant))}${kv("พื้นที่", esc(x.zone))}
+        ${kv("ประเภท", x.deck === "gmp" ? "GMP" : "Process Control")}${kv("กระบวนการ", esc(x.proc))}${kv("หัวข้อ Checklist", esc(`${x.no ? x.no + ". " : ""}${x.name}`), "w2")}
+        ${kv("ผลการตรวจ", `<span class="pcv-st ng">${esc(x.status || "พบปัญหา")}</span>`)}${kv("ผู้ตรวจ", esc(x.inspector))}${kv("ผู้รับแจ้ง", esc(x.notify_to))}${kv("Supervisor", esc(x.supervisor))}</div>
+        ${x.note ? `<div class="pcs-box"><h4>รายละเอียดที่พบ</h4><p>${esc(x.note)}</p></div>` : ""}
+        ${x.cause || x.action || x.remark ? `<div class="pcs-box qc"><h4>QC</h4>${x.cause ? `<p><i>สาเหตุ:</i> ${esc(x.cause)}</p>` : ""}${x.action ? `<p><i>การแก้ไข:</i> ${esc(x.action)}</p>` : ""}${x.remark ? `<p><i>หมายเหตุ:</i> ${esc(x.remark)}</p>` : ""}</div>` : ""}
+        <div class="pcs-box pd"><h4>การตอบกลับของ PD <small>${pdHas ? "ตอบแล้ว" : "ยังไม่ตอบกลับ"}</small></h4>${pdHas ? P.map(([k, l]) => d[k] ? `<p><i>${l}:</i> ${esc(d[k])}</p>` : "").join("") + (d.extra || []).map(e => `<p><i>${esc(e.k)}:</i> ${esc(e.v)}</p>`).join("") + (d.by ? `<small>ตอบโดย ${esc(d.by)}</small>` : "") : `<p class="mut">ยังไม่มีการตอบกลับ</p>`}</div></div></div>
+    <button class="pcs-nav prev" data-sp ${PCV.si ? "" : "disabled"}>‹</button><button class="pcs-nav next" data-sn ${PCV.si < PCV.sl.length - 1 ? "" : "disabled"}>›</button>
+    <div class="pcs-dots"><i style="width:${(PCV.si + 1) / PCV.sl.length * 100}%"></i></div><div class="pcs-zoom" hidden></div>`;
+}
+function pcsZoom(k) {
+  const x = PCV.sl[PCV.si], m = (x.media || [])[k], z = $("#pcsFull .pcs-zoom"); if (!m || !z) return; PCV.zk = k;
+  z.innerHTML = `${m.kind === "video" ? `<video src="${esc(m.url)}" controls autoplay playsinline></video>` : `<img src="${esc(m.url || m.thumb)}" alt="">`}<button class="pcs-b x" data-zx>✕</button><span>${k + 1} / ${x.media.length}</span>
+    <button class="pcs-nav prev" data-zp ${k ? "" : "disabled"}>‹</button><button class="pcs-nav next" data-zn ${k < x.media.length - 1 ? "" : "disabled"}>›</button>`;
+  z.hidden = false;
+}
+function pcsGo(dlt) { const j = PCV.si + dlt; if (j < 0 || j >= PCV.sl.length) return; PCV.si = j; pcsDraw(); }
+function pcsBind(f) {
+  f.addEventListener("click", e => {
+    const z = $("#pcsFull .pcs-zoom");
+    if (e.target.closest("[data-zx]") || e.target === z) { z.hidden = true; z.innerHTML = ""; return; }
+    if (e.target.closest("[data-zp]")) return pcsZoom(PCV.zk - 1); if (e.target.closest("[data-zn]")) return pcsZoom(PCV.zk + 1);
+    const ph = e.target.closest("[data-sz]"); if (ph) return pcsZoom(+ph.dataset.sz);
+    if (e.target.closest("[data-sx]")) return pcsClose();
+    if (e.target.closest("[data-sfs]")) { if (document.fullscreenElement) document.exitFullscreen(); else f.requestFullscreen && f.requestFullscreen().catch(() => {}); return; }
+    if (e.target.closest("[data-sp]")) return pcsGo(-1); if (e.target.closest("[data-sn]")) return pcsGo(1);
+  });
+  let tx = null; f.addEventListener("touchstart", e => { tx = e.touches[0].clientX; }, { passive: true });
+  f.addEventListener("touchend", e => { if (tx == null) return; const dx = e.changedTouches[0].clientX - tx; tx = null; const z = $("#pcsFull .pcs-zoom");
+    if (Math.abs(dx) > 60) { if (z && !z.hidden) pcsZoom(PCV.zk + (dx < 0 ? 1 : -1)); else pcsGo(dx < 0 ? 1 : -1); } }, { passive: true });
+  document.addEventListener("keydown", e => {
+    if (!f.classList.contains("on") || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return; const z = $("#pcsFull .pcs-zoom"), zo = z && !z.hidden;
+    if (e.key === "ArrowRight" || e.key === "PageDown" || e.key === " ") { e.preventDefault(); zo ? pcsZoom(PCV.zk + 1) : pcsGo(1); }
+    else if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); zo ? pcsZoom(PCV.zk - 1) : pcsGo(-1); }
+    else if (e.key === "Escape") { if (zo) { z.hidden = true; z.innerHTML = ""; } else if (!document.fullscreenElement) pcsClose(); }
+    else if (e.key === "f" || e.key === "F") { if (document.fullscreenElement) document.exitFullscreen(); else f.requestFullscreen && f.requestFullscreen().catch(() => {}); }
+  });
 }
 </script>
 </body>
