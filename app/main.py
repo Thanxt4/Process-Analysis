@@ -2113,6 +2113,49 @@ def api_heatmap(days: int = Query(14, ge=3, le=62), start: Optional[str] = None,
     return {"rounds": rounds, "current": cur.isoformat(), "zones": zones, "extras": extras, "pdstat": pdstat, "cust": cust if cust in CUST_FILTERS else ""}
 
 
+def plant_of_zone(zid) -> str:
+    """Plant ของพื้นที่ (PF1 / PF2 / ...) จากชื่อพื้นที่ เช่น "PF1 - จุดเตรียม" → PF1 · พื้นที่ที่มีกลุ่มย่อยใช้ชื่อกลุ่ม"""
+    z = next((x for x in AREAS["zones"] if x.get("id") == zid), None)
+    if not z:
+        return ""
+    if z.get("sub"):
+        return str(z["sub"]).strip()
+    n = str(z.get("name") or "").strip()
+    m = re.match(r"^(.+?)\s+[-–—]\s+(.+)$", n) or re.match(r"^([A-Za-z]+\d*)\s*[-–—]\s*(.+)$", n)
+    return m.group(1).strip() if m else n
+
+
+_SHIFT_C: dict = {}
+
+
+def shift_of(ts: str) -> str:
+    """กะของเวลาที่บันทึก: DS / NS ตามเวลากะที่ตั้งในหน้า Retort (ค่าเริ่มต้น DS 07:00–17:30)"""
+    try:
+        mt = RETORT_CFG_PATH.stat().st_mtime
+    except OSError:
+        mt = 0
+    if _SHIFT_C.get("mt") != mt:
+        try:
+            ui = (json.loads(RETORT_CFG_PATH.read_text(encoding="utf-8")) or {}).get("ui") or {}
+        except (OSError, ValueError):
+            ui = {}
+        _SHIFT_C.update(mt=mt, ui=ui)
+    ui = _SHIFT_C["ui"]
+    def mins(v, d):
+        try:
+            h, m = str(v or d).split(":")[:2]
+            return int(h) * 60 + int(m)
+        except ValueError:
+            return mins(d, d) if v else 0
+    a, b = mins(ui.get("dsStart"), "07:00"), mins(ui.get("dsEnd"), "17:30")
+    try:
+        t = datetime.fromisoformat(ts)
+    except (TypeError, ValueError):
+        return ""
+    x = t.hour * 60 + t.minute
+    return "DS" if a <= x <= b else "NS"
+
+
 def _present_rows(start, end, deck="", q=""):
     L = api_problems(start, end)["items"]
     if deck in ("pc", "gmp", "retort"):
@@ -2127,35 +2170,56 @@ def _present_rows(start, end, deck="", q=""):
     return sorted(L, key=lambda x: (x["round"], x["at"]))
 
 
+@app.post("/api/present/export.xlsx")
+async def api_present_xlsx_post(request: Request):
+    """ส่งออกตามที่เห็นบนจอ (หลังกรอง/เรียงตามหัวคอลัมน์): ส่ง sids เรียงตามลำดับ"""
+    d = await request.json()
+    sids = [str(x) for x in (d.get("sids") or [])][:3000]
+    return api_present_xlsx(d.get("start"), d.get("end"), "", "", sids)
+
+
 @app.get("/api/present/export.xlsx")
-def api_present_xlsx(start: Optional[str] = None, end: Optional[str] = None, deck: str = "", q: str = ""):
+def api_present_xlsx(start: Optional[str] = None, end: Optional[str] = None, deck: str = "", q: str = "", sids: Optional[list] = None):
     """ส่งออก Excel: ปัญหาแต่ละ case พร้อมข้อมูลตอบกลับของ PD และรูปแรก (รูปย่อ) · ใช้ในหน้า Checklist → Present ปัญหา"""
     import xlsxwriter
     L = _present_rows(start, end, deck, q)
+    if sids is not None:
+        by = {x["sid"]: x for x in L}
+        L = [by[i] for i in sids if i in by]
     bio = io.BytesIO()
     wb = xlsxwriter.Workbook(bio, {"in_memory": True})
     ws = wb.add_worksheet("Present ปัญหา")
     H = wb.add_format({"bold": True, "bg_color": "#1D4ED8", "font_color": "#FFFFFF", "border": 1, "text_wrap": True, "valign": "vcenter", "align": "center"})
     C = wb.add_format({"text_wrap": True, "valign": "top", "border": 1})
     O = wb.add_format({"text_wrap": True, "valign": "top", "border": 1, "bg_color": "#FFF7ED"})
-    cols = [("วันที่", 11), ("เวลา", 7), ("พื้นที่", 16), ("หัวข้อ", 30), ("เรื่อง (หัวข้อเพิ่มเติม)", 22), ("รายละเอียดที่พบ", 40), ("ผู้ตรวจ", 14),
-            ("ผู้รับแจ้ง", 14), ("Supervisor", 14), ("สาเหตุ (QC)", 26), ("การแก้ไข (QC)", 26),
-            ("Containment Action", 30), ("Root Cause Analysis", 30), ("Corrective Action", 30), ("Preventive Action", 30), ("Noti No", 12), ("Due date", 11),
-            ("หัวข้ออื่นที่ PD เพิ่ม", 30), ("PD ผู้ตอบ", 14), ("จำนวนรูป", 8), ("รูป", 22)]
+    xlabs = [f["label"] for f in pdr_fields()]
+    for x in L:
+        for e in (x.get("pdr") or {}).get("extra") or []:
+            if e.get("k") and e["k"] not in xlabs:
+                xlabs.append(e["k"])
+    cols = [("วันที่", 11), ("เวลา", 7), ("กะ", 5), ("Plant", 8), ("พื้นที่", 16), ("ประเภท", 10), ("กระบวนการ", 12), ("เลขที่", 6), ("หัวข้อ Checklist", 30),
+            ("เรื่อง (หัวข้อเพิ่มเติม)", 22), ("ลูกค้า", 12), ("ผลการตรวจ", 10), ("รายละเอียดที่พบ", 40), ("สาเหตุ (QC)", 26), ("การแก้ไข (QC)", 26), ("หมายเหตุ", 20),
+            ("จำนวน", 8), ("ผู้ตรวจ", 14), ("ผู้รับแจ้ง", 14), ("Supervisor", 14), ("สถานะตอบกลับ PD", 14),
+            ("Containment Action", 30), ("Root Cause Analysis", 30), ("Corrective Action", 30), ("Preventive Action", 30), ("Noti No", 12), ("Due date", 11)] \
+        + [(l, 22) for l in xlabs] + [("PD ผู้ตอบ", 14), ("ตอบเมื่อ", 16), ("จำนวนรูป", 8), ("รูป", 22)]
     for i, (t, w) in enumerate(cols):
         ws.write(0, i, t, H)
         ws.set_column(i, i, w)
     ws.set_row(0, 30)
     ws.freeze_panes(1, 0)
+    ws.autofilter(0, 0, max(1, len(L)), len(cols) - 1)
+    pd0, pd1 = 21, 26 + len(xlabs) + 2
     for r, x in enumerate(L, start=1):
         d = x.get("pdr") or {}
-        ex = "\n".join(f'{e["k"]}: {e["v"]}' for e in d.get("extra") or [])
-        vals = [x["round"], (x["at"] or "")[11:16], x["zone"], f'{x["no"]} {x["name"]}'.strip(), x["topic"], x["note"], x["inspector"],
-                x.get("notify_to", ""), x.get("supervisor", ""), x["cause"], x["action"],
-                d.get("containment", ""), d.get("rca", ""), d.get("corrective", ""), d.get("preventive", ""), d.get("noti_no", ""), d.get("due", ""),
-                ex, d.get("by", ""), len([m for m in x["media"] if m["kind"] == "image"])]
+        exd = {e.get("k"): e.get("v", "") for e in d.get("extra") or []}
+        st = "ยังไม่ตอบกลับ" if not d else ("เกินกำหนด" if d.get("due") and d["due"] < round_of(now()).isoformat() else "ตอบแล้ว")
+        vals = [x["round"], (x["at"] or "")[11:16], x.get("shift", ""), x.get("plant", ""), x["zone"], "GMP" if x["deck"] == "gmp" else "Process Control", x.get("proc", ""),
+                x["no"], x["name"], x["topic"], x.get("cust", ""), x.get("status", ""), x["note"], x["cause"], x["action"], x.get("remark", ""),
+                "" if x.get("qty") is None else f'{x["qty"]} {x.get("qty_unit", "")}'.strip(), x["inspector"], x.get("notify_to", ""), x.get("supervisor", ""), st,
+                d.get("containment", ""), d.get("rca", ""), d.get("corrective", ""), d.get("preventive", ""), d.get("noti_no", ""), d.get("due", "")] \
+            + [exd.get(l, "") for l in xlabs] + [d.get("by", ""), (d.get("at") or "").replace("T", " ")[:16], len([m for m in x["media"] if m["kind"] == "image"])]
         for c, v in enumerate(vals):
-            ws.write(r, c, v, O if 11 <= c <= 18 else C)
+            ws.write(r, c, v, O if pd0 <= c < pd1 else C)
         ws.write(r, len(vals), "", C)
         ws.set_row(r, 95)
         img = next((m for m in x["media"] if m["kind"] == "image"), None)
@@ -2202,8 +2266,17 @@ def api_problems(start: Optional[str] = None, end: Optional[str] = None):
             except ValueError:
                 pages = []
             notes = [p if isinstance(p, str) else str((p or {}).get("note", "")) for p in pages]
-            imgs = [x["filename"] for x in con.execute("SELECT filename FROM images WHERE submission_id=? ORDER BY page, seq LIMIT 24", (r["id"],))]
-            out.append({"sid": r["id"], "round": r["round_date"], "at": r["created_at"], "area_id": r["area_id"],
+            irows = con.execute("SELECT filename, page FROM images WHERE submission_id=? ORDER BY page, seq LIMIT 40", (r["id"],)).fetchall()
+            imgs = [x["filename"] for x in irows]
+            npg = max(len(notes), 1 + max([x["page"] or 0 for x in irows], default=-1))
+            pgs = [{"note": (notes[i] if i < len(notes) else "") or "", "media": [media_info(x["filename"]) for x in irows if (x["page"] or 0) == i]} for i in range(npg)]
+            try:
+                q = json.loads(r.get("qty") or "null")
+            except ValueError:
+                q = None
+            out.append({"sid": r["id"], "plant": plant_of_zone(it.get("zone_id")), "shift": shift_of(r["created_at"]), "status": r["status"],
+                        "late": bool(r.get("late")), "edited_at": r.get("edited_at") or "", "pages": pgs,
+                        "qty": (q or {}).get("total") if isinstance(q, dict) else None, "qty_unit": ((it.get("qty") or {}).get("unit") or "") if it.get("qty") else "", "round": r["round_date"], "at": r["created_at"], "area_id": r["area_id"],
                         "no": it.get("no", ""), "name": it.get("name", r["area_id"]), "zone": it.get("zone", ""),
                         "deck": zdeck.get(it.get("zone_id"), "pc"), "proc": it.get("proc", ""), "cust": _cust_norm(it.get("cust")), "inspector": r["inspector"],
                         "topic": r.get("topic") or "", "note": "\n".join(n for n in notes if n.strip()) or (r.get("note") or ""),
