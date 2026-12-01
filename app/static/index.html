@@ -1710,6 +1710,64 @@ nav.tabs .tab-ind{border-color:#eaf1fd}
 .pc-ckh>span{font-size:12px;font-weight:700;letter-spacing:.02em;color:#bfdbfe}
 .pc-ckh>b{font-size:19px;font-weight:800;line-height:1.4}
 .pc-ckh>em{font-style:normal;font-size:14px;font-weight:600;color:#fed7aa}
+
+/* ===== HACCP: flowchart กระบวนการ ===== */
+.hc-top{display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:6px}.hc-top h2{margin:0;color:#1e3a8a;font-size:22px}.hc-top p{margin:2px 0 0;color:var(--muted);font-size:14px}
+#hcFlow{position:relative;overflow-x:auto;padding:54px 8px 10px;background:#fff;border:1.5px solid var(--bd);border-radius:20px;box-shadow:var(--sh1);margin-bottom:14px}
+.hc-row{position:relative;z-index:1;display:flex;align-items:center;gap:0;min-width:max-content;width:100%;box-sizing:border-box;padding:0 6px}
+@media(min-width:700px){.hc-box{flex:1 1 0;width:auto!important;min-width:112px;max-width:190px}.hc-ar{width:30px}}
+.hc-svg{position:absolute;left:0;top:0;z-index:0;pointer-events:none;overflow:visible}
+.hc-alt{fill:none;stroke:#f97316;stroke-width:2.4;stroke-dasharray:7 6}.hc-altt{font-size:11.5px;font-weight:800;fill:#c2410c;text-anchor:middle}
+.hc-box{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;width:150px;min-height:136px;padding:14px 10px 12px;border:2px solid #c7d7f2;border-radius:18px;background:linear-gradient(180deg,#fff,#f5f9ff);cursor:pointer;text-align:center;transition:transform .15s,box-shadow .15s,border-color .15s}
+.hc-box:hover{transform:translateY(-3px);box-shadow:0 12px 24px -12px rgba(30,64,175,.45);border-color:#93b4e6}
+.hc-box b{font-size:15.5px;color:#0f172a;line-height:1.25}
+.hc-box .hc-n{position:absolute;top:-11px;left:-9px;width:26px;height:26px;border-radius:50%;background:#1d4ed8;color:#fff;font-size:13px;font-weight:800;display:grid;place-items:center;box-shadow:0 3px 8px rgba(29,78,216,.4)}
+.hc-ic{font-size:28px;line-height:1}
+.hc-m{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin-top:auto}
+.hc-m em,.hc-leg em.cp{font-style:normal;font-size:11.5px;font-weight:800;border-radius:99px;padding:1px 8px}
+.hc-m .ck{background:#e0ecff;color:#1e40af}.hc-m .cp,.hc-leg em.cp{background:#dc2626;color:#fff}.hc-m .ng{background:#fee2e2;color:#b91c1c}
+.hc-box.isccp{border-color:#fca5a5}
+.hc-box.on{border-color:#1d4ed8;background:linear-gradient(160deg,#1d4ed8,#3b82f6);box-shadow:0 14px 28px -12px rgba(29,78,216,.75)}
+.hc-box.on b{color:#fff}.hc-box.on .hc-n{background:#f97316}.hc-box.on .ck{background:rgba(255,255,255,.22);color:#fff}
+.hc-ar{flex:none;width:38px;height:4px;position:relative;background:linear-gradient(90deg,#93c5fd,#2563eb);border-radius:9px;margin:0 4px}
+.hc-ar i{position:absolute;right:-3px;top:50%;transform:translateY(-50%);border:7px solid transparent;border-left:10px solid #2563eb;border-right:0}
+.hc-leg{position:relative;z-index:1;display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;font-size:13px;color:#334155;margin:14px 6px 0}
+.hc-leg i{display:inline-block;width:26px;height:0;border-top:3px solid #2563eb;vertical-align:middle;margin-right:6px}.hc-leg i.d{border-top:3px dashed #f97316}
+#hcDetail{background:#fff;border:1.5px solid var(--bd);border-radius:20px;box-shadow:var(--sh1);padding:16px}
+.hc-dh{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}.hc-dh .hc-ic{font-size:36px}.hc-dh small{color:var(--muted)}.hc-dh h3{margin:0;font-size:22px;color:#1e3a8a}
+.hc-route{font-size:13px;color:#c2410c;font-weight:700}.hc-dh .sp{flex:1}
+.hc-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:14px;align-items:start}
+.hc-card{border:1.5px solid var(--bd);border-radius:16px;padding:12px;background:#fbfdff}.hc-card.ccp{background:#fff8f8;border-color:#fecaca}
+.hc-ch{display:flex;align-items:center;gap:8px;margin-bottom:10px}.hc-ch b{font-size:16px;color:#0f172a}.hc-ch b em{font-style:normal;background:#1d4ed8;color:#fff;border-radius:99px;padding:0 8px;font-size:12px;margin-left:4px;vertical-align:2px}.hc-card.ccp .hc-ch b em{background:#dc2626}.hc-ch .sp{flex:1}
+.hc-ccp{background:#fff;border:1.5px solid #fecaca;border-left:5px solid #dc2626;border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.hc-ccph{display:flex;align-items:center;gap:8px;margin-bottom:6px}.hc-ccph span{background:#dc2626;color:#fff;font-weight:800;font-size:12.5px;border-radius:8px;padding:2px 8px;white-space:nowrap}.hc-ccph b{font-size:15px}
+.hc-ccp dl{display:grid;grid-template-columns:150px 1fr;gap:4px 10px;margin:0;font-size:14px}.hc-ccp dt{color:#64748b;font-weight:600}.hc-ccp dd{margin:0;white-space:pre-wrap;color:#0f172a}
+.hc-empty{border:2px dashed #e2e8f0;border-radius:12px;padding:18px;text-align:center;color:#64748b;font-weight:600}.hc-empty small{font-weight:500}
+.hc-note{margin-top:8px;background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:8px 12px}.hc-note p{margin:4px 0 0;white-space:pre-wrap}
+.hc-zone{margin-bottom:10px}.hc-zh{font-weight:800;color:#1e40af;font-size:14px;margin:0 2px 6px}.hc-zh small{color:var(--muted);font-weight:500;margin-left:8px}
+.hc-it{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:#fff;border:1.5px solid #e2e8f0;border-radius:11px;padding:8px 10px;margin-bottom:5px;cursor:pointer}
+.hc-it:hover{border-color:var(--bdh);background:#f5f9ff}.hc-it .no{flex:none;min-width:30px;font-weight:800;color:#64748b}.hc-it .nm{flex:1;min-width:0;font-size:14.5px;color:#0f172a}.hc-it .pill{flex:none}
+#hcEdit{position:fixed;inset:0;z-index:95;background:rgba(15,23,42,.45);backdrop-filter:blur(3px);display:none;align-items:flex-start;justify-content:center;padding:40px 14px;overflow:auto}
+#hcEdit.on{display:flex}
+.hc-eb{width:min(920px,100%);background:#fff;border-radius:22px;box-shadow:0 24px 60px rgba(15,23,42,.3);overflow:hidden}
+.hc-eh{display:flex;align-items:center;gap:10px;padding:14px 18px;background:linear-gradient(90deg,#dc2626,#f97316);color:#fff}.hc-eh b{flex:1;font-size:18px}
+.hc-eh button{border:0;background:rgba(255,255,255,.2);color:#fff;width:34px;height:34px;border-radius:10px;font-size:20px;cursor:pointer}
+#hcEditBody{padding:14px 18px;max-height:calc(100vh - 220px);overflow:auto}
+.hc-er{border:1.5px solid #fecaca;border-radius:14px;padding:10px 12px;margin-bottom:10px;background:#fffafa}.hc-erh{display:flex;align-items:center;margin-bottom:8px}.hc-erh b{flex:1;color:#b91c1c}
+.hc-eg{display:grid;grid-template-columns:1fr 1fr;gap:8px}.hc-eg label{display:flex;flex-direction:column;gap:3px}.hc-eg label.w{grid-column:span 2}
+.hc-eg span,.hc-nt span{font-size:12.5px;font-weight:700;color:#334155}.hc-eg textarea,.hc-nt textarea{width:100%;box-sizing:border-box;resize:vertical;font:inherit;font-size:14.5px;border-radius:10px;padding:7px 10px}
+.hc-add{width:100%;margin-bottom:10px}.hc-nt{display:flex;flex-direction:column;gap:3px}
+.hc-ef{display:flex;justify-content:flex-end;gap:8px;padding:12px 18px;border-top:1px solid var(--line)}
+@media(max-width:699px){
+  #hcFlow{padding:12px 46px 12px 12px;overflow:visible}
+  .hc-row{flex-direction:column;align-items:stretch;min-width:0}
+  .hc-box{width:auto;min-height:0;flex-direction:row;flex-wrap:wrap;justify-content:flex-start;text-align:left;padding:12px 12px 12px 18px;gap:8px}
+  .hc-box .hc-m{margin:0 0 0 auto}.hc-ic{font-size:24px}
+  .hc-ar{width:4px;height:22px;margin:3px auto;background:linear-gradient(180deg,#93c5fd,#2563eb)}.hc-ar i{right:auto;left:50%;top:auto;bottom:-6px;transform:translateX(-50%);border:6px solid transparent;border-top:9px solid #2563eb;border-bottom:0}
+  .hc-altt{display:none}
+  .hc-cols{grid-template-columns:1fr}.hc-ccp dl{grid-template-columns:1fr}.hc-ccp dt{margin-top:4px}
+  .hc-eg{grid-template-columns:1fr}.hc-eg label.w{grid-column:auto}
+}
 </style>
 </head>
 <body>
@@ -1732,6 +1790,7 @@ nav.tabs .tab-ind{border-color:#eaf1fd}
     <span class="tab-ind" id="tabInd" aria-hidden="true"></span>
     <button data-tab="form" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>กรอกฟอร์ม</button>
     <button data-tab="check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>Checklist</button>
+    <button data-tab="haccp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8 3v6c0 5-3.5 9.5-8 11-4.5-1.5-8-6-8-11V5z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>HACCP</button>
     <button data-tab="slides"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>สไลด์</button>
   </nav>
 
@@ -1901,6 +1960,13 @@ nav.tabs .tab-ind{border-color:#eaf1fd}
     <div id="fuIssues"></div>
     <div id="fuList"></div>
   </section>
+  <section id="tab-haccp">
+    <div class="hc-top"><div><h2>HACCP · แผนผังกระบวนการผลิต</h2><p>ตั้งแต่ Rawmat จนถึง Warehouse · แตะกล่องแต่ละขั้นตอนเพื่อดูจุด CCP และ Checklist ทั้งหมดของกระบวนการนั้น</p></div></div>
+    <div id="hcFlow"><p class="muted-s">กำลังโหลด…</p></div>
+    <div id="hcDetail"></div>
+  </section>
+  <div id="hcEdit" role="dialog" aria-label="แก้ไขจุด CCP"><div class="hc-eb"><div class="hc-eh"><b id="hcEditT">จุด CCP</b><button type="button" data-hcx aria-label="ปิด">×</button></div><div id="hcEditBody"></div>
+    <div class="hc-ef"><button type="button" class="btn ghost" data-hcx>ยกเลิก</button><button type="button" class="btn" data-hcsave>บันทึก</button></div></div></div>
   <section id="tab-slides">
     <div class="card slide-order">
       <b>เรียงสไลด์</b>
@@ -5573,6 +5639,109 @@ $("#lookBg").addEventListener("click", e => {
 });
 document.addEventListener("keydown", e => { if(e.key === "Escape") $("#lookBg").classList.remove("on"); });
 lookCss(); lookLoad();
+
+/* ---------- HACCP: แผนผังกระบวนการ (flowchart) → แตะกล่อง = จุด CCP + Checklist ทั้งหมดของกระบวนการนั้น ---------- */
+const HC = { d: null, sel: null, pin: "", busy: false };
+const HC_F = [["no", "CCP No.", "เช่น CCP 1"], ["step", "ขั้นตอน / จุดควบคุม", "เช่น การฆ่าเชื้อในหม้อ Retort"], ["hazard", "อันตราย (Hazard)", "เช่น จุลินทรีย์ก่อโรค C. botulinum"],
+  ["limit", "ค่าวิกฤต (Critical Limit)", "เช่น F0 ≥ 3.0 นาที, อุณหภูมิ ≥ 121°C"], ["monitor", "วิธีเฝ้าระวัง (Monitoring)", "ตรวจอะไร · อย่างไร"], ["freq", "ความถี่", "เช่น ทุกรอบ / ทุก 2 ชม."],
+  ["action", "การแก้ไข (Corrective Action)", "ทำอย่างไรเมื่อเกินค่าวิกฤต"], ["verify", "การทวนสอบ (Verification)", ""], ["record", "บันทึก (Records)", "ชื่อแบบฟอร์ม"], ["owner", "ผู้รับผิดชอบ", ""]];
+const HC_ICON = { "Rawmat": "📦", "จุดเตรียม": "🔪", "ห้องเย็น": "❄️", "ห้องเคมี": "🧪", "บรรจุ": "🥫", "ห้องอิ้ง": "🖨️", "Retort&Store": "🔥", "Warehouse": "🏭" };
+async function hcLoad(){
+  if(HC.busy) return; HC.busy = true;
+  try{ HC.d = await api("/api/haccp"); }catch(e){ $("#hcFlow").innerHTML = `<p class="muted-s">โหลดไม่สำเร็จ: ${esc(e.message)}</p>`; }
+  finally{ HC.busy = false; }
+  if(HC.d) hcDraw();
+}
+function hcItems(proc){
+  const st = {}; ((STATUS && STATUS.zones) || []).forEach(z => (z.items || []).forEach(it => { st[it.id] = it; }));
+  const out = []; ((CFG && CFG.zones) || []).forEach(z => (z.items || []).forEach(it => { if(!it.extra && (it.proc || "") === proc) out.push({ z, it, s: st[it.id] || {} }); }));
+  return out;
+}
+function hcDraw(){
+  const D = HC.d; if(!D || !CFG) return;
+  const steps = D.main, box = $("#hcFlow");
+  if(!HC.sel || !steps.includes(HC.sel)) HC.sel = steps[0];
+  box.innerHTML = `<div class="hc-row">${steps.map((p, i) => { const L = hcItems(p), ng = L.filter(r => r.s.issue).length, ccp = (D.ccp[p] || []).length;
+      return (i ? `<span class="hc-ar" aria-hidden="true"><i></i></span>` : "") + `<button type="button" class="hc-box ${HC.sel === p ? "on" : ""} ${ccp ? "isccp" : ""}" data-hc="${esc(p)}">
+        <span class="hc-n">${i + 1}</span><span class="hc-ic">${HC_ICON[p] || "⚙️"}</span><b>${esc(p)}</b>
+        <span class="hc-m"><em class="ck">${L.length} หัวข้อ</em>${ccp ? `<em class="cp">CCP ${ccp}</em>` : ""}${ng ? `<em class="ng">พบปัญหา ${ng}</em>` : ""}</span></button>`; }).join("")}</div>
+    <svg class="hc-svg" aria-hidden="true"></svg>
+    <div class="hc-leg"><span><i class="s"></i>สายการผลิตหลัก</span>${D.alt.length ? `<span><i class="d"></i>ทางลัด: ${D.alt.map(([a, b]) => `${esc(a)} → ${esc(b)}`).join(" · ")}</span>` : ""}<span><em class="cp">CCP</em> มีจุดควบคุมวิกฤต</span><span class="muted-s">แตะกล่องเพื่อดูจุด CCP และ Checklist ของกระบวนการนั้น</span></div>`;
+  requestAnimationFrame(hcLines); hcDetail();
+}
+function hcLines(){
+  const box = $("#hcFlow"), svg = box && box.querySelector(".hc-svg"), D = HC.d; if(!svg || !D) return;
+  const R = box.getBoundingClientRect(), row = box.querySelector(".hc-row"), mob = innerWidth < 700;
+  svg.setAttribute("width", box.scrollWidth); svg.setAttribute("height", box.scrollHeight);
+  const pos = p => { const b = box.querySelector(`.hc-box[data-hc="${CSS.escape(p)}"]`); if(!b) return null; const r = b.getBoundingClientRect();
+    return { x: r.left - R.left + box.scrollLeft, y: r.top - R.top + box.scrollTop, w: r.width, h: r.height }; };
+  svg.innerHTML = `<defs><marker id="hcAr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#f97316"/></marker></defs>` +
+    D.alt.map(([a, b], k) => { const A = pos(a), B = pos(b); if(!A || !B) return "";
+      if(mob){ const x = A.x + A.w - 6 + k * 10, y1 = A.y + A.h / 2, y2 = B.y + B.h / 2, dx = 30 + k * 12;
+        return `<path d="M${x} ${y1} C ${x + dx} ${y1}, ${x + dx} ${y2}, ${x} ${y2}" class="hc-alt" marker-end="url(#hcAr)"/>`; }
+      const x1 = A.x + A.w / 2, x2 = B.x + B.w / 2, y = A.y - 4, top = Math.max(6, y - 34 - k * 14);
+      return `<path d="M${x1} ${y} C ${x1} ${top}, ${x2} ${top}, ${x2} ${y}" class="hc-alt" marker-end="url(#hcAr)"/><text x="${(x1 + x2) / 2}" y="${top + 8}" class="hc-altt">ทางลัด</text>`; }).join("");
+}
+addEventListener("resize", () => { if($("#tab-haccp") && $("#tab-haccp").classList.contains("on")) hcLines(); });
+function hcDetail(){
+  const p = HC.sel, D = HC.d, el = $("#hcDetail"); if(!el || !p) return;
+  const L = hcItems(p), cc = D.ccp[p] || [], i = D.main.indexOf(p), zones = new Map();
+  L.forEach(r => { const k = r.z.id; if(!zones.has(k)) zones.set(k, { z: r.z, L: [] }); zones.get(k).L.push(r); });
+  const nx = D.main[i + 1], pv = D.main[i - 1], altOut = D.alt.filter(e => e[0] === p).map(e => e[1]), altIn = D.alt.filter(e => e[1] === p).map(e => e[0]);
+  const st = r => r.s.issue ? `<span class="pill ng">พบปัญหา</span>` : r.s.noact ? `<span class="pill na">ไม่มีกิจกรรม</span>` : r.s.checked ? `<span class="pill ok">ตรวจแล้ว</span>` : `<span class="pill">ยังไม่ตรวจ</span>`;
+  el.innerHTML = `<div class="hc-dh"><span class="hc-ic">${HC_ICON[p] || "⚙️"}</span><div><small>ขั้นตอนที่ ${i + 1} จาก ${D.main.length}</small><h3>${esc(p)}</h3>
+      <span class="hc-route">${pv || altIn.length ? `จาก ${[pv, ...altIn].filter(Boolean).map(esc).join(" / ")} · ` : ""}${nx || altOut.length ? `ไป ${[nx, ...altOut].filter(Boolean).map(esc).join(" / ")}` : "ขั้นตอนสุดท้าย"}</span></div>
+      <span class="sp"></span><button type="button" class="btn sm ghost" data-hcgo="-1" ${pv ? "" : "disabled"}>‹ ก่อนหน้า</button><button type="button" class="btn sm ghost" data-hcgo="1" ${nx ? "" : "disabled"}>ถัดไป ›</button></div>
+    <div class="hc-cols">
+      <div class="hc-card ccp"><div class="hc-ch"><b>จุด CCP <em>${cc.length}</em></b><span class="sp"></span><button type="button" class="btn sm" data-hcedit>${cc.length ? "✎ แก้ไขจุด CCP" : "+ เพิ่มจุด CCP"}</button></div>
+        ${cc.length ? cc.map(c => `<div class="hc-ccp"><div class="hc-ccph"><span>${esc(c.no || "CCP")}</span><b>${esc(c.step || "–")}</b></div>
+          <dl>${HC_F.slice(2).filter(([k]) => c[k]).map(([k, l]) => `<dt>${l}</dt><dd>${esc(c[k])}</dd>`).join("")}</dl></div>`).join("")
+          : `<div class="hc-empty">ยังไม่ได้กรอกจุด CCP ของขั้นตอนนี้<br><small>กด "+ เพิ่มจุด CCP" เพื่อกรอก (ใช้รหัส)</small></div>`}
+        ${(D.notes || {})[p] ? `<div class="hc-note"><b>หมายเหตุ</b><p>${esc(D.notes[p])}</p></div>` : ""}</div>
+      <div class="hc-card"><div class="hc-ch"><b>Checklist ของ ${esc(p)} <em>${L.length}</em></b><span class="sp"></span><span class="muted-s">สถานะรอบ ${esc(thDate(CFG.current_round))}</span></div>
+        ${L.length ? [...zones.values()].map(g => `<div class="hc-zone"><div class="hc-zh">${esc(zLabel ? zLabel(g.z) : g.z.name)}<small>${g.L.length} หัวข้อ</small></div>
+          ${g.L.map(r => `<button type="button" class="hc-it" data-hcit="${esc(r.it.id)}"><span class="no">${esc(r.it.no)}</span><span class="nm">${esc(r.it.name)}${custTag(r.it)}</span>${st(r)}</button>`).join("")}</div>`).join("")
+          : `<div class="hc-empty">ยังไม่มีหัวข้อ Checklist ที่ระบุกระบวนการ "${esc(p)}"<br><small>ระบุกระบวนการของหัวข้อได้ที่ แก้ไขหัวข้อ</small></div>`}</div>
+    </div>`;
+}
+async function hcAskPin(){
+  if(HC.pin) return HC.pin; const pin = prompt("ใส่รหัสสำหรับแก้ไข HACCP"); if(!pin) return "";
+  try{ await api("/api/haccp", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pin, check: 1 }) }); HC.pin = pin; return pin; }
+  catch(e){ toast("รหัสไม่ถูกต้อง"); return ""; }
+}
+function hcEditDraw(list){
+  $("#hcEditBody").innerHTML = list.map((c, k) => `<div class="hc-er" data-k="${k}"><div class="hc-erh"><b>จุดที่ ${k + 1}</b><button type="button" class="btn sm ghost" data-hcdel="${k}">ลบ</button></div>
+    <div class="hc-eg">${HC_F.map(([f, l, ph]) => `<label class="${["hazard", "limit", "monitor", "action"].includes(f) ? "w" : ""}"><span>${l}</span><textarea data-f="${f}" rows="${["hazard", "limit", "monitor", "action"].includes(f) ? 2 : 1}" placeholder="${esc(ph)}">${esc(c[f] || "")}</textarea></label>`).join("")}</div></div>`).join("")
+    + `<button type="button" class="btn ghost hc-add" data-hcadd>+ เพิ่มจุด CCP</button>
+    <label class="hc-nt"><span>หมายเหตุของขั้นตอนนี้</span><textarea id="hcNote" rows="2">${esc((HC.d.notes || {})[HC.sel] || "")}</textarea></label>`;
+}
+function hcEditRead(){ return [...document.querySelectorAll("#hcEditBody .hc-er")].map(r => { const o = { id: (HC.edit[+r.dataset.k] || {}).id }; r.querySelectorAll("[data-f]").forEach(t => { o[t.dataset.f] = t.value; }); return o; }); }
+async function hcEditOpen(){
+  const pin = await hcAskPin(); if(!pin) return;
+  HC.edit = JSON.parse(JSON.stringify(HC.d.ccp[HC.sel] || [])); if(!HC.edit.length) HC.edit.push({});
+  $("#hcEditT").textContent = `จุด CCP · ${HC.sel}`; hcEditDraw(HC.edit); $("#hcEdit").classList.add("on");
+}
+document.addEventListener("click", async e => {
+  const t = e.target;
+  if(t.closest("#tab-haccp")){
+    const b = t.closest("[data-hc]"); if(b){ HC.sel = b.dataset.hc; hcDraw(); if(innerWidth < 700) $("#hcDetail").scrollIntoView({ behavior: "smooth", block: "start" }); return; }
+    const g = t.closest("[data-hcgo]"); if(g){ const i = HC.d.main.indexOf(HC.sel) + +g.dataset.hcgo; if(HC.d.main[i]){ HC.sel = HC.d.main[i]; hcDraw(); } return; }
+    const it = t.closest("[data-hcit]"); if(it){ openSheet(it.dataset.hcit, CFG.current_round); return; }
+    if(t.closest("[data-hcedit]")) return hcEditOpen();
+  }
+  if(t.closest("#hcEdit")){
+    if(t.id === "hcEdit" || t.closest("[data-hcx]")){ $("#hcEdit").classList.remove("on"); return; }
+    if(t.closest("[data-hcadd]")){ HC.edit = hcEditRead(); HC.edit.push({}); hcEditDraw(HC.edit); return; }
+    const dl = t.closest("[data-hcdel]"); if(dl){ HC.edit = hcEditRead(); HC.edit.splice(+dl.dataset.hcdel, 1); hcEditDraw(HC.edit); return; }
+    if(t.closest("[data-hcsave]")){
+      const list = hcEditRead();
+      try{ HC.d = await api("/api/haccp", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pin: HC.pin, step: HC.sel, ccp: list, note: $("#hcNote").value }) });
+        $("#hcEdit").classList.remove("on"); toast("บันทึกจุด CCP แล้ว ✓"); hcDraw(); }
+      catch(err){ if(/รหัส/.test(err.message)) HC.pin = ""; toast("บันทึกไม่สำเร็จ: " + err.message); }
+    }
+  }
+});
+document.querySelector('nav.tabs [data-tab="haccp"]').addEventListener("click", () => { if(HC.d) hcDraw(); hcLoad(); });
 </script>
 </body>
 </html>
