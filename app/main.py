@@ -45,7 +45,8 @@ DATA_DIR = Path(os.environ.get("DATA_DIR", BASE_DIR.parent / "data"))
 UPLOAD_DIR = DATA_DIR / "uploads"
 SLIDE_DIR = DATA_DIR / "slides"
 DB_PATH = DATA_DIR / "app.db"
-AREAS_PATH = Path(os.environ.get("AREAS_FILE", BASE_DIR / "areas.json"))
+# หัวข้อ Checklist ที่ใช้งานจริง: ถ้ามี data\areas.json ใช้ไฟล์นั้น (git pull จะไม่ทับ) · ไม่มี → app\areas.json
+AREAS_PATH = Path(os.environ.get("AREAS_FILE") or (DATA_DIR / "areas.json" if (DATA_DIR / "areas.json").exists() else BASE_DIR / "areas.json"))
 TZ = ZoneInfo(os.environ.get("TZ_NAME", "Asia/Bangkok"))
 _h, _m = os.environ.get("CUTOFF", "07:00").split(":")
 CUTOFF = time(int(_h), int(_m))

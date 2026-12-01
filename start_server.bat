@@ -17,6 +17,9 @@ REM Folder for old photos moved by "archive" button. Empty = data\archive_upload
 REM Example (another drive): set "ARCHIVE_DIR=D:\pc-archive"
 set "ARCHIVE_DIR="
 REM ========================================================
+REM Local settings that git pull must not overwrite: put the same "set ..." lines in
+REM settings_local.bat (same folder). Values there replace the ones above.
+if exist "%~dp0settings_local.bat" call "%~dp0settings_local.bat"
 
 if not exist ".venv\Scripts\python.exe" (
   echo [ERROR] .venv not found. Run first-time setup:
