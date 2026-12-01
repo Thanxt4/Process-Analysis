@@ -1807,6 +1807,25 @@ table.w5 td.n,table.w5 th.n{width:36px;text-align:center;font-weight:800}table.w
   .wrap{max-width:none;padding:0}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
+
+.pcv{padding:16px}.pcv-top{display:flex;align-items:flex-start;gap:10px;flex-wrap:wrap}.pcv-top .sec{flex:1;margin:0}
+.pcv-go{display:inline-flex;align-items:center;gap:6px;text-decoration:none;border:1.5px solid var(--line);border-radius:12px;padding:8px 12px;font-weight:700;color:var(--navy);background:#fff}
+.pcv-bar{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;margin:12px 0}
+.pcv-seg{width:auto}.pcv-seg button{white-space:nowrap}
+.pcv-d{display:flex;align-items:center;gap:6px}.pcv-d input{width:auto;min-height:38px}.pcv-d span{color:var(--mute);font-size:13px}
+#pcvQ{flex:1;min-width:200px;min-height:40px}
+.pcv-sum{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}.pcv-sum span{background:#f1f5f9;border-radius:99px;padding:4px 12px;font-size:13px}.pcv-sum .bad b{color:var(--bad)}.pcv-sum .ok b{color:var(--ok)}
+.pcv-tw{overflow:auto;border:1px solid var(--line);border-radius:12px;max-height:calc(100vh - 290px)}
+.pcv-t{border-collapse:separate;border-spacing:0;width:max-content;min-width:100%;font-size:14px}
+.pcv-t th{position:sticky;top:0;z-index:1;background:var(--navy);color:#fff;padding:9px 10px;text-align:left;white-space:nowrap;font-weight:700}
+.pcv-t td{padding:8px 10px;border-bottom:1px solid var(--line);border-right:1px solid #eef2f7;vertical-align:top;max-width:300px;white-space:pre-wrap;word-break:break-word;font-weight:600}
+.pcv-t td.l{min-width:180px}.pcv-t tr{cursor:pointer}.pcv-t tbody tr:hover td{background:#fff7ed}.pcv-t tr.ng td:first-child{box-shadow:inset 4px 0 0 var(--bad)}
+.pcv-st{display:inline-block;border-radius:99px;padding:1px 9px;font-size:12px;font-weight:800;white-space:nowrap}.pcv-st.ng{background:var(--badbg);color:var(--bad)}.pcv-st.ok{background:var(--okbg);color:var(--ok)}.pcv-st.na{background:#f1f5f9;color:var(--mute)}
+.pcv-pd{display:inline-block;border-radius:99px;padding:1px 9px;font-size:12px;font-weight:800;background:#f1f5f9;color:var(--mute);white-space:nowrap}.pcv-pd.ok{background:var(--okbg);color:var(--ok)}
+.pcv-t td.ph{white-space:nowrap}.pcv-t td.ph img{width:44px;height:44px;object-fit:cover;border-radius:8px;margin-right:4px;cursor:zoom-in;vertical-align:top}.pcv-t td.ph em{font-style:normal;font-size:12px;color:var(--mute)}
+.pcv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:6px}.pcv-kv{background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:6px 10px}.pcv-kv span{display:block;font-size:11.5px;color:var(--mute)}.pcv-kv b{font-size:14.5px}
+.pcv-box{margin-top:10px;border:1px solid var(--line);border-radius:12px;padding:10px 12px}.pcv-box p{margin:4px 0 0;white-space:pre-wrap}.pcv-box.qc{background:#fdf2f8;border-color:#fbcfe8}.pcv-box.pd{background:#eff6ff;border-color:#bfdbfe}
+.pcv-ph{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:6px;margin-top:10px}.pcv-ph img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;cursor:zoom-in}
 </style>
 </head>
 <body>
@@ -1926,7 +1945,7 @@ const UI_DEFAULT = {
   brand: "LINE QC / RETORT ANALYSIS", title: "บันทึกปัญหา Retort", subtitle: "หาสาเหตุ · วิเคราะห์แนวโน้ม",
   stamp: "i-Tail Corporation: Retort Analysis",
   navy: "#1b2a41", amber: "#f59e0b", scale: 100,
-  tabs: [{ k: "log", label: "บันทึก", show: true }, { k: "list", label: "รายการ", show: true }, { k: "pd", label: "Process Deviation", show: true }, { k: "runs", label: "รอบหม้อ", show: true }, { k: "analyze", label: "วิเคราะห์", show: true },
+  tabs: [{ k: "log", label: "บันทึก", show: true }, { k: "list", label: "รายการ", show: true }, { k: "pd", label: "Process Deviation", show: true }, { k: "runs", label: "รอบหม้อ", show: true }, { k: "analyze", label: "วิเคราะห์", show: true }, { k: "pcgmp", label: "ผลตรวจ PC / GMP", show: true },
     { k: "progs", label: "โปรแกรม", show: true }, { k: "survey", label: "Survey", show: true }, { k: "ai", label: "AI", show: true }, { k: "settings", label: "ตั้งค่า", show: true }, { k: "ui", label: "ปรับแต่ง", show: true }],
   defaultTab: "log",
   dsStart: "07:00", dsEnd: "17:30",
@@ -1935,7 +1954,7 @@ const UI_DEFAULT = {
   dash: { insight: true, trend: true, groups: true, hours: true, heat: true, more: true, days: 14 },
   groups: {}, aiQuick: null
 };
-const VIEW_ICON = { log: "plus", list: "list", analyze: "chart", progs: "thermo", survey: "tool", runs: "target", irlist: "alert", pd: "alert", ai: "spark", settings: "settings", ui: "palette" };
+const VIEW_ICON = { pcgmp: "check", log: "plus", list: "list", analyze: "chart", progs: "thermo", survey: "tool", runs: "target", irlist: "alert", pd: "alert", ai: "spark", settings: "settings", ui: "palette" };
 let U = JSON.parse(JSON.stringify(UI_DEFAULT));
 /* รวมค่าตั้งต้นกับค่าที่บันทึกไว้ และตรวจทุกค่า (สี/เวลา/ข้อความ) ก่อนใช้ */
 function uiCfg(raw) {
@@ -2462,13 +2481,13 @@ function render() {
   applyUI();
   $("#userBtn").textContent = initials(S.user);
   renderNav();
-  $("#main").classList.toggle("wide", S.view === "analyze" || S.view === "list" || S.view === "survey" || S.view === "irlist" || S.view === "pd");
+  $("#main").classList.toggle("wide", S.view === "pcgmp" || S.view === "analyze" || S.view === "list" || S.view === "survey" || S.view === "irlist" || S.view === "pd");
   $("#main").classList.toggle("xwide", S.view === "analyze");
   $("#main").classList.toggle("vset", S.view === "settings" || S.view === "ui");
   vsetWatch();
   S.charts = {}; $("#main").classList.remove("split");
   document.body.classList.remove("svfull");  // ออกจากตาราง Survey แบบเต็มจอ เมื่อไปแท็บอื่น
-  ({ log: viewLog, list: viewList, analyze: viewAnalyze, progs: viewProgs, survey: viewSurvey, runs: viewRuns, irlist: viewIRList, pd: viewPD, ai: viewAI, settings: viewSettings, ui: viewUI })[S.view || "log"]();
+  ({ pcgmp: viewPcgmp, log: viewLog, list: viewList, analyze: viewAnalyze, progs: viewProgs, survey: viewSurvey, runs: viewRuns, irlist: viewIRList, pd: viewPD, ai: viewAI, settings: viewSettings, ui: viewUI })[S.view || "log"]();
   if (S.view !== "log") markAnim(S.view);
   if (!S.user) askName(true);
   persistSoon();
@@ -6127,6 +6146,67 @@ setInterval(() => { if (!S.role) liveStop(); else liveStart(); }, 3000);
 setInterval(() => { if (!document.hidden) syncAll(false); }, 120000);  // สำรอง เผื่อช่องอัปเดตสดหลุด
 document.addEventListener("visibilitychange", () => { if (!document.hidden) syncAll(false); });
 let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { if (S.view === "analyze" || S.view === "log") softRender(); }, 250); });
+
+/* ---------- ผลตรวจ Process Control / GMP ของ Retort&Store (ดูอย่างเดียว · กรอก/แก้ที่หน้า Process Control & GMP) ---------- */
+const PCV = { range: "7", from: "", to: "", deck: "all", st: "all", q: "", data: null, key: "", busy: false };
+const pcvRange = () => { const t = todayISO(); if (PCV.range === "custom" && PCV.from && PCV.to) return [PCV.from, PCV.to]; return [addDays(t, -(+PCV.range - 1)), t]; };
+async function pcvLoad(force) {
+  const [a, b] = pcvRange(), key = a + b; if (PCV.busy || (!force && PCV.key === key && PCV.data)) return pcvDraw();
+  PCV.busy = true; const box = $("#pcvBody"); if (box) box.innerHTML = `<p class="sub" style="padding:16px">กำลังโหลด…</p>`;
+  try { PCV.data = await api(`/api/retort/pcgmp?start=${a}&end=${b}`); PCV.key = key; } catch (e) { if (box) box.innerHTML = `<p class="sub" style="padding:16px">โหลดไม่สำเร็จ: ${esc(e.message)}</p>`; PCV.busy = false; return; }
+  PCV.busy = false; if (S.view === "pcgmp") pcvDraw();
+}
+function viewPcgmp() {
+  const [a, b] = pcvRange(), seg = (id, L, cur) => `<div class="seg pcv-seg" id="${id}">${L.map(([v, l]) => `<button data-v="${v}" class="${cur === v ? "on" : ""}">${l}</button>`).join("")}</div>`;
+  $("#main").innerHTML = `<div class="card pcv">
+    <div class="pcv-top">${sec("check", "ผลตรวจ Process Control / GMP", `กระบวนการ ${esc((PCV.data && PCV.data.procs || ["Retort&Store"]).join(", "))} · ดูอย่างเดียว`)}
+      <a class="ghost sm pcv-go" href="/" title="ไปหน้า Process Control & GMP">${I("plus")}เพิ่ม/แก้ผลตรวจที่หน้า Process Control & GMP</a></div>
+    <div class="pcv-bar">${seg("pcvRange", [["1", "วันนี้"], ["7", "7 วัน"], ["30", "30 วัน"], ["90", "90 วัน"]], PCV.range)}
+      <span class="pcv-d"><input type="date" id="pcvFrom" value="${a}" max="${todayISO()}"><span>ถึง</span><input type="date" id="pcvTo" value="${b}" max="${todayISO()}"></span>
+      ${seg("pcvDeck", [["all", "ทั้งหมด"], ["pc", "Process Control"], ["gmp", "GMP"]], PCV.deck)}
+      ${seg("pcvSt", [["all", "ทุกผล"], ["ng", "พบปัญหา"], ["ok", "ปกติ"]], PCV.st)}
+      <input type="search" id="pcvQ" value="${esc(PCV.q)}" placeholder="ค้นหา หัวข้อ / รายละเอียด / ผู้ตรวจ"></div>
+    <div id="pcvSum" class="pcv-sum"></div><div id="pcvBody"></div></div>`;
+  const m = $("#main");
+  m.onclick = e => { const sb = e.target.closest(".pcv-seg [data-v]"); if (sb) { const id = sb.parentElement.id, v = sb.dataset.v;
+      if (id === "pcvRange") { PCV.range = v; viewPcgmp(); pcvLoad(); } else { if (id === "pcvDeck") PCV.deck = v; else PCV.st = v; sb.parentElement.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === sb)); pcvDraw(); } return; }
+    const r = e.target.closest("[data-pcvi]"); if (r && !e.target.closest("img[data-pcvimg]")) { pcvOpen(PCV.rows[+r.dataset.pcvi]); return; }
+    const im = e.target.closest("img[data-pcvimg]"); if (im) window.open(im.dataset.pcvimg, "_blank"); };
+  m.onchange = e => { if (e.target.id === "pcvFrom" || e.target.id === "pcvTo") { let f = $("#pcvFrom").value, t = $("#pcvTo").value; if (!f || !t) return; if (f > t) [f, t] = [t, f]; Object.assign(PCV, { range: "custom", from: f, to: t }); viewPcgmp(); pcvLoad(); } };
+  $("#pcvQ").oninput = e => { clearTimeout(PCV.t); PCV.t = setTimeout(() => { PCV.q = e.target.value.trim(); pcvDraw(); }, 200); };
+  pcvLoad();
+}
+const pcvNG = x => (x.status || "พบปัญหา") === "พบปัญหา";
+function pcvDraw() {
+  const box = $("#pcvBody"); if (!box || !PCV.data) return;
+  const q = PCV.q.toLowerCase(), L = PCV.data.items.filter(x => (PCV.deck === "all" || x.deck === PCV.deck) && (PCV.st === "all" || (PCV.st === "ng") === pcvNG(x))
+    && (!q || [x.no, x.name, x.zone, x.topic, x.note, x.cause, x.action, x.inspector, x.notify_to, x.supervisor].join(" ").toLowerCase().includes(q)))
+    .sort((a, b) => (pcvNG(b) - pcvNG(a)) || (b.round + b.at).localeCompare(a.round + a.at));
+  PCV.rows = L; const ng = L.filter(pcvNG).length;
+  $("#pcvSum").innerHTML = `<span>ทั้งหมด <b>${L.length}</b></span><span class="bad">พบปัญหา <b>${ng}</b></span><span class="ok">ปกติ <b>${L.filter(x => x.status === "ปกติ").length}</b></span>`;
+  if (!L.length) { box.innerHTML = `<div class="empty" style="padding:28px"><h3>ไม่มีผลตรวจในช่วงนี้</h3><p class="sub">ผลตรวจหัวข้อกระบวนการ Retort&Store ที่หน้า Process Control & GMP จะขึ้นที่นี่</p></div>`; return; }
+  const pdS = x => { const d = x.pdr || {}; if (!pcvNG(x)) return "–"; const has = Object.keys(d).some(k => !["by", "at", "extra"].includes(k) && d[k]) || (d.extra || []).length; return has ? `<span class="pcv-pd ok">PD ตอบแล้ว</span>` : `<span class="pcv-pd">ยังไม่ตอบกลับ</span>`; };
+  box.innerHTML = `<div class="pcv-tw"><table class="pcv-t"><thead><tr><th>วันที่</th><th>เวลา</th><th>กะ</th><th>ประเภท</th><th>พื้นที่</th><th>หัวข้อ</th><th>ผล</th><th>รายละเอียดที่พบ</th><th>สาเหตุ / การแก้ไข (QC)</th><th>ผู้ตรวจ</th><th>ผู้รับแจ้ง</th><th>Supervisor</th><th>ตอบกลับ PD</th><th>รูป</th></tr></thead><tbody>`
+    + L.map((x, i) => { const im = (x.media || []).filter(m => m.kind === "image");
+      return `<tr data-pcvi="${i}" class="${pcvNG(x) ? "ng" : ""}"><td><b>${dmy(x.round)}</b></td><td>${esc((x.at || "").slice(11, 16))}</td><td>${esc(x.shift || "")}</td><td>${x.deck === "gmp" ? "GMP" : "Process Control"}</td><td>${esc(x.zone)}</td>
+        <td class="l"><b>${esc(x.topic || `${x.no ? x.no + ". " : ""}${x.name}`)}</b></td><td><span class="pcv-st ${pcvNG(x) ? "ng" : x.status === "ปกติ" ? "ok" : "na"}">${esc(x.status || "พบปัญหา")}</span></td>
+        <td class="l">${esc(x.note || "")}</td><td class="l">${x.cause ? `<b>สาเหตุ:</b> ${esc(x.cause)}<br>` : ""}${x.action ? `<b>แก้ไข:</b> ${esc(x.action)}` : ""}</td>
+        <td>${esc(x.inspector || "")}</td><td>${esc(x.notify_to || "–")}</td><td>${esc(x.supervisor || "–")}</td><td>${pdS(x)}</td>
+        <td class="ph">${im.slice(0, 3).map(m => `<img src="${m.thumb}" data-pcvimg="${m.url}" loading="lazy" alt="">`).join("")}${im.length > 3 ? `<em>+${im.length - 3}</em>` : ""}</td></tr>`; }).join("") + `</tbody></table></div>`;
+}
+function pcvOpen(x) {
+  if (!x) return; const d = x.pdr || {}, im = (x.media || []).filter(m => m.kind === "image");
+  const kv = (l, v) => v ? `<div class="pcv-kv"><span>${l}</span><b>${esc(v)}</b></div>` : "";
+  const P = [["containment", "Containment Action"], ["rca", "Root Cause Analysis"], ["corrective", "Corrective Action"], ["preventive", "Preventive Action"], ["noti_no", "Noti No"], ["due", "Due date"]];
+  modal(`<div class="row sp" style="margin-bottom:8px"><h2 style="margin:0">${esc(x.topic || `${x.no ? x.no + ". " : ""}${x.name}`)}</h2><button class="ghost sm" data-close>${I("x")}ปิด</button></div>
+    <div class="pcv-grid">${kv("วันที่ / เวลา", `${dmy(x.round)} ${(x.at || "").slice(11, 16)}`)}${kv("กะ", x.shift)}${kv("ประเภท", x.deck === "gmp" ? "GMP" : "Process Control")}${kv("พื้นที่", x.zone)}${kv("กระบวนการ", x.proc)}${kv("ผลการตรวจ", x.status)}${kv("ผู้ตรวจ", x.inspector)}${kv("ผู้รับแจ้ง", x.notify_to)}${kv("Supervisor", x.supervisor)}</div>
+    ${x.note ? `<div class="pcv-box"><b>รายละเอียดที่พบ</b><p>${esc(x.note)}</p></div>` : ""}
+    ${x.cause || x.action || x.remark ? `<div class="pcv-box qc"><b>QC</b>${x.cause ? `<p>สาเหตุ: ${esc(x.cause)}</p>` : ""}${x.action ? `<p>การแก้ไข: ${esc(x.action)}</p>` : ""}${x.remark ? `<p>หมายเหตุ: ${esc(x.remark)}</p>` : ""}</div>` : ""}
+    ${pcvNG(x) ? `<div class="pcv-box pd"><b>การตอบกลับของ PD</b>${P.map(([k, l]) => d[k] ? `<p><i>${l}:</i> ${esc(d[k])}</p>` : "").join("")}${(d.extra || []).map(e => `<p><i>${esc(e.k)}:</i> ${esc(e.v)}</p>`).join("")}${d.by ? `<small>ตอบโดย ${esc(d.by)}</small>` : ""}${!Object.keys(d).length ? `<p class="sub">ยังไม่มีการตอบกลับ</p>` : ""}</div>` : ""}
+    ${im.length ? `<div class="pcv-ph">${im.map(m => `<img src="${m.thumb}" data-full="${m.url}" alt="" loading="lazy">`).join("")}</div><p class="sub" style="margin:4px 0 0">แตะรูปเพื่อเปิดขนาดเต็ม</p>` : ""}
+    <p class="sub" style="margin-top:12px">ดูอย่างเดียว · แก้ไขผลตรวจได้ที่หน้า Process Control & GMP</p>`,
+    box => { box.addEventListener("click", e => { const i = e.target.closest("img[data-full]"); if (i) window.open(i.dataset.full, "_blank"); }); }, "wide");
+}
 </script>
 </body>
 </html>

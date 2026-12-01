@@ -1130,7 +1130,8 @@ def live_bump(ch: str):
 async def user_gate(request: Request, call_next):
     path = request.url.path
     u = await run_in_threadpool(_me, request) if path.startswith(("/api/", "/uploads/", "/t/")) and request.cookies.get(USER_COOKIE) else None
-    if path.startswith(("/api/", "/uploads/", "/t/")) and not path.startswith(_USER_FREE) and not u:
+    if path.startswith(("/api/", "/uploads/", "/t/")) and not path.startswith(_USER_FREE) and not u \
+            and not (path.startswith(("/uploads/", "/t/")) and _rt_cookie_ok(request)):  # หน้า Retort (เข้าด้วยรหัส) ดูรูปผลตรวจ PC/GMP ได้
         return JSONResponse({"detail": "LOGIN_REQUIRED"}, status_code=401)
     _CUR_FAC.set((u or {}).get("factory") or FAC_DEFAULT)  # Checklist ของโรงงานผู้ใช้
     t0 = _time.perf_counter()
@@ -2851,6 +2852,23 @@ def _rt_role(request: Request) -> str:
     if t == RT_TOKEN or not RETORT_PIN:
         return "staff"
     return ""
+
+
+def _rt_cookie_ok(request: Request) -> bool:
+    t = request.cookies.get("rt_access") or ""
+    return bool(t) and ((bool(EDIT_PIN) and t == RT_SUP_TOKEN) or (bool(RETORT_PIN) and t == RT_TOKEN))
+
+
+RT_PC_PROC = [x.strip() for x in os.environ.get("RT_PC_PROC", "Retort&Store").split(",") if x.strip()]
+
+
+@app.get("/api/retort/pcgmp")
+def api_retort_pcgmp(request: Request, start: Optional[str] = None, end: Optional[str] = None):
+    """หน้า Retort: ผลตรวจ Process Control / GMP ของกระบวนการ Retort&Store (ดูอย่างเดียว · เพิ่มข้อมูลที่หน้า Process Control / GMP)"""
+    _rt_auth(request)
+    d = api_problems(start, end, 1)
+    items = [x for x in d["items"] if x.get("proc") in RT_PC_PROC]
+    return {"start": d["start"], "end": d["end"], "procs": RT_PC_PROC, "items": items}
 
 
 def _rt_auth(request: Request):
