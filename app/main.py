@@ -1864,6 +1864,17 @@ RESP_DEPTS = ("QC", "PD")  # ฝ่ายที่ตอบสาเหตุ/�
 
 
 PDR_KEYS = ("containment", "rca", "corrective", "preventive", "noti_no", "due")
+PD_MEDIA_MAX = 8  # รูป/วิดีโอที่ PD แนบในคำตอบกลับ (ต่อผลตรวจ)
+
+
+def pdr_media(d) -> list:
+    return [x for x in ((d or {}).get("media") or []) if isinstance(x, str) and x]
+
+
+def pdr_files(d: dict) -> dict:
+    """คำตอบกลับของ PD สำหรับหน้าเว็บ: เพิ่ม files (url / รูปย่อ / ภาพปกวิดีโอ) ของรูป-วิดีโอที่ PD แนบ"""
+    m = pdr_media(d)
+    return {**d, "files": [media_info(fn) for fn in m]} if m else d
 
 
 def pdr_of(r) -> dict:
@@ -1873,7 +1884,7 @@ def pdr_of(r) -> dict:
     except (ValueError, TypeError):
         d = None
     if isinstance(d, dict) and d:
-        return d
+        return pdr_files(d)
     if r.get("pd_cause") or r.get("pd_action"):
         return {"rca": r.get("pd_cause") or "", "corrective": r.get("pd_action") or "", "extra": [], "by": r.get("pd_by") or "", "at": r.get("pd_at") or ""}
     return {}
@@ -1929,16 +1940,7 @@ async def api_pdreply(sid: str, request: Request):
     if u.get("dept") != "PD":
         raise HTTPException(403, "เฉพาะแผนกผลิต (PD) ตอบกลับได้")
     d = await request.json()
-    out = {k: _clean(str(d.get(k) or ""))[:2000] for k in PDR_KEYS}
-    if out["due"] and not re.match(r"^\d{4}-\d{2}-\d{2}$", out["due"]):
-        raise HTTPException(400, "วันที่ Due date ไม่ถูกต้อง")
-    ex = []
-    for e in (d.get("extra") or [])[:20]:
-        k, v = _clean(str((e or {}).get("k") or ""))[:60], _clean(str((e or {}).get("v") or ""))[:2000]
-        if k and v:
-            ex.append({"k": k, "v": v})
-    out["extra"] = ex
-    empty = not any(out[k] for k in PDR_KEYS) and not ex
+    merge = bool(d.get("merge"))  # แก้ในตาราง Present ทีละช่อง: ส่งเฉพาะช่องที่แก้ ช่องอื่นคงค่าเดิม
     with db() as con:
         row = con.execute("SELECT * FROM submissions WHERE id=?", (sid,)).fetchone()
         if not row:
@@ -1947,6 +1949,32 @@ async def api_pdreply(sid: str, request: Request):
             raise HTTPException(400, "ตอบกลับได้เฉพาะผลตรวจที่พบปัญหา")
         if not item_in_fac(row["area_id"]):
             raise HTTPException(403, "ผลตรวจนี้อยู่คนละโรงงาน")
+        try:
+            prev = json.loads(row["pd_reply"] or "{}") or {}
+        except (ValueError, TypeError):
+            prev = {}
+        if not isinstance(prev, dict):
+            prev = {}
+        keep_media = [] if d.get("clear") else pdr_media(prev)  # รูป/วิดีโอแนบแยกผ่าน /pdmedia · ลบคำตอบทั้งหมด = ลบไฟล์ด้วย
+        drop_media = pdr_media(prev) if d.get("clear") else []
+        if not merge:
+            prev = {k: v for k, v in prev.items() if k == "media"}
+        out = {k: _clean(str((d.get(k) if (not merge or k in d) else prev.get(k)) or ""))[:2000] for k in PDR_KEYS}
+        if out["due"] and not re.match(r"^\d{4}-\d{2}-\d{2}$", out["due"]):
+            raise HTTPException(400, "วันที่ Due date ไม่ถูกต้อง")
+        src = list(d.get("extra") or [])[:20]
+        if merge:  # หัวข้อเพิ่มเติม: แทนที่เฉพาะหัวข้อที่ส่งมา (ค่าว่าง = ลบหัวข้อนั้น) ที่เหลือคงไว้
+            sent = {_clean(str((e or {}).get("k") or ""))[:60] for e in src}
+            src = [e for e in (prev.get("extra") or []) if isinstance(e, dict) and _clean(str(e.get("k") or ""))[:60] not in sent] + src
+        ex = []
+        for e in src[:20]:
+            k, v = _clean(str((e or {}).get("k") or ""))[:60], _clean(str((e or {}).get("v") or ""))[:2000]
+            if k and v:
+                ex.append({"k": k, "v": v})
+        out["extra"] = ex
+        if keep_media:
+            out["media"] = keep_media
+        empty = not any(out[k] for k in PDR_KEYS) and not ex and not keep_media
         ts = now().isoformat(timespec="seconds")
         if empty:
             out = {}
@@ -1954,8 +1982,93 @@ async def api_pdreply(sid: str, request: Request):
             out.update({"by": u["name"], "at": ts})
         con.execute("UPDATE submissions SET pd_reply=?, pd_cause=?, pd_action=?, pd_by=?, pd_at=? WHERE id=?",
                     (json.dumps(out, ensure_ascii=False) if out else "", out.get("rca", ""), out.get("corrective", ""), out.get("by", ""), out.get("at", ""), sid))
+    for fn in drop_media:
+        _remove_media(fn)
     regen_if_closed(date.fromisoformat(row["round_date"]))
-    return {"ok": True, "pdr": out}
+    return {"ok": True, "pdr": pdr_files(out)}
+
+
+def _pd_row(request: Request, sid: str):
+    """ผลตรวจที่ PD แนบรูปได้: ต้องเป็นแผนก PD · ผลตรวจพบปัญหา · โรงงานเดียวกัน"""
+    u = _me(request)
+    if not u:
+        raise HTTPException(401, "LOGIN_REQUIRED")
+    if u.get("dept") != "PD":
+        raise HTTPException(403, "เฉพาะแผนกผลิต (PD) ตอบกลับได้")
+    with db() as con:
+        row = con.execute("SELECT * FROM submissions WHERE id=?", (sid,)).fetchone()
+    if not row:
+        raise HTTPException(404, "ไม่พบผลตรวจนี้")
+    if row["status"] != "พบปัญหา":
+        raise HTTPException(400, "ตอบกลับได้เฉพาะผลตรวจที่พบปัญหา")
+    if not item_in_fac(row["area_id"]):
+        raise HTTPException(403, "ผลตรวจนี้อยู่คนละโรงงาน")
+    return u, row
+
+
+def _pdr_raw(row) -> dict:
+    """คำตอบ PD ตามที่เก็บ (แปลงข้อมูลแบบเก่า pd_cause / pd_action ให้ด้วย)"""
+    try:
+        d = json.loads(row["pd_reply"] or "{}") or {}
+    except (ValueError, TypeError):
+        d = {}
+    if not isinstance(d, dict):
+        d = {}
+    if not d and (row["pd_cause"] or row["pd_action"]):
+        d = {"rca": row["pd_cause"] or "", "corrective": row["pd_action"] or "", "extra": [], "by": row["pd_by"] or "", "at": row["pd_at"] or ""}
+    return d
+
+
+@app.post("/api/submissions/{sid}/pdmedia")
+async def api_pdmedia_add(sid: str, request: Request):
+    """PD แนบรูป/วิดีโอในคำตอบกลับ (images_0, videos_0 + vposters_0) · เก็บในโฟลเดอร์วันเดียวกับผลตรวจ"""
+    u, row = _pd_row(request, sid)
+    form = await request.form()
+    n_new = len([f for f in form.getlist("images_0") + form.getlist("videos_0") if getattr(f, "filename", None)])
+    if not n_new:
+        raise HTTPException(400, "ไม่พบไฟล์รูปหรือวิดีโอ")
+    if len(pdr_media(_pdr_raw(row))) + n_new > PD_MEDIA_MAX:
+        raise HTTPException(400, f"แนบรูป/วิดีโอในคำตอบได้ไม่เกิน {PD_MEDIA_MAX} ไฟล์")
+    rd = date.fromisoformat(row["round_date"])
+    files = await save_media(form, 0, rd, f"{sid}_pd", int(_time.time() * 1000) % 1_000_000_000)
+    with db() as con:  # อ่านใหม่อีกครั้ง (มีคนแก้คำตอบพร้อมกันได้)
+        row2 = con.execute("SELECT * FROM submissions WHERE id=?", (sid,)).fetchone()
+        d = _pdr_raw(row2)
+        media = pdr_media(d) + files
+        extra = media[PD_MEDIA_MAX:]
+        d["media"] = media[:PD_MEDIA_MAX]
+        d.update({"by": u["name"], "at": now().isoformat(timespec="seconds")})
+        con.execute("UPDATE submissions SET pd_reply=?, pd_by=?, pd_at=? WHERE id=?",
+                    (json.dumps(d, ensure_ascii=False), d["by"], d["at"], sid))
+    for fn in extra:
+        _remove_media(fn)
+    regen_if_closed(rd)
+    return {"ok": True, "pdr": pdr_files(d)}
+
+
+@app.delete("/api/submissions/{sid}/pdmedia")
+def api_pdmedia_del(sid: str, request: Request, fn: str = ""):
+    """PD ลบรูป/วิดีโอที่แนบในคำตอบ (ลบได้เฉพาะไฟล์ที่อยู่ในคำตอบของผลตรวจนี้)"""
+    u, row = _pd_row(request, sid)
+    with db() as con:
+        d = _pdr_raw(con.execute("SELECT * FROM submissions WHERE id=?", (sid,)).fetchone())
+        media = pdr_media(d)
+        if fn not in media:
+            raise HTTPException(404, "ไม่พบไฟล์นี้ในคำตอบ")
+        media.remove(fn)
+        if media:
+            d["media"] = media
+        else:
+            d.pop("media", None)
+        empty = not any(d.get(k) for k in PDR_KEYS) and not d.get("extra") and not media
+        if empty:
+            con.execute("UPDATE submissions SET pd_reply='', pd_cause='', pd_action='', pd_by='', pd_at='' WHERE id=?", (sid,))
+            d = {}
+        else:
+            con.execute("UPDATE submissions SET pd_reply=? WHERE id=?", (json.dumps(d, ensure_ascii=False), sid))
+    _remove_media(fn)
+    regen_if_closed(date.fromisoformat(row["round_date"]))
+    return {"ok": True, "pdr": pdr_files(d)}
 
 
 @app.post("/api/submissions/{sid}/answer")
@@ -2003,6 +2116,10 @@ def api_delete(sid: str, pin: str = ""):
         if not row:
             raise HTTPException(404, "ไม่พบรายการ")
         files = [r["filename"] for r in con.execute("SELECT filename FROM images WHERE submission_id=?", (sid,))]
+        try:  # รูป/วิดีโอที่ PD แนบในคำตอบ
+            files += pdr_media(json.loads(con.execute("SELECT pd_reply FROM submissions WHERE id=?", (sid,)).fetchone()["pd_reply"] or "{}") or {})
+        except (ValueError, TypeError, AttributeError):
+            pass
         con.execute("DELETE FROM images WHERE submission_id=?", (sid,))
         con.execute("DELETE FROM submissions WHERE id=?", (sid,))
     for fn in files:
