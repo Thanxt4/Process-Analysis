@@ -1959,7 +1959,18 @@ def haccp_data() -> dict:
     alt = [list(x[:2]) for x in raw if isinstance(x, (list, tuple)) and len(x) >= 2 and x[0] in main and x[1] in main]
     ccp = d.get("ccp") if isinstance(d.get("ccp"), dict) else {}
     notes = d.get("notes") if isinstance(d.get("notes"), dict) else {}
-    return {"main": main, "alt": alt, "ccp": ccp, "notes": notes, "tags": tags}
+    # ขั้นตอนที่ผูกกับพื้นที่ (zone) โดยตรง: ห้องเย็น = พื้นที่ "ห้องเย็น PF1" (Checklist ทั้งพื้นที่นั้นอยู่ในขั้นตอนนี้)
+    zs = [z for z in visible_zones() if zone_deck(z) != "retort"]
+    zmap = d.get("zmap") if isinstance(d.get("zmap"), dict) else {}
+    if "ห้องเย็น" in main and "ห้องเย็น" not in zmap:
+        zmap = {**zmap, "ห้องเย็น": [z["id"] for z in zs if "ห้องเย็น" in str(z.get("name") or "")]}
+    zname = {z["id"]: z.get("name") or "" for z in zs}
+    zmap = {k: [i for i in v if i in zname] for k, v in zmap.items() if isinstance(v, list)}
+    labels = d.get("labels") if isinstance(d.get("labels"), dict) else {}
+    for k, v in zmap.items():
+        if v and k not in labels:
+            labels[k] = " / ".join(zname[i] for i in v)
+    return {"main": main, "alt": alt, "ccp": ccp, "notes": notes, "tags": tags, "zmap": zmap, "labels": labels}
 
 
 @app.get("/api/haccp")
@@ -1993,6 +2004,13 @@ async def api_haccp_save(request: Request):
     if isinstance(d.get("step"), str) and isinstance(d.get("note"), str):
         cur["notes"][d["step"][:40]] = _clean(d["note"])[:2000]
     out = {k: cur[k] for k in ("main", "alt", "ccp", "notes")}
+    try:
+        old = json.loads(HACCP_PATH.read_text(encoding="utf-8"))
+        for k in ("zmap", "labels"):
+            if isinstance(old.get(k), dict):
+                out[k] = old[k]
+    except (OSError, ValueError, AttributeError):
+        pass
     HACCP_PATH.parent.mkdir(parents=True, exist_ok=True)
     tmp = HACCP_PATH.with_suffix(".tmp")
     tmp.write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")

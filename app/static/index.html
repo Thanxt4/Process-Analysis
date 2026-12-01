@@ -1711,30 +1711,41 @@ nav.tabs .tab-ind{border-color:#eaf1fd}
 .pc-ckh>b{font-size:19px;font-weight:800;line-height:1.4}
 .pc-ckh>em{font-style:normal;font-size:14px;font-weight:600;color:#fed7aa}
 
-/* ===== HACCP: flowchart กระบวนการ ===== */
-.hc-top{display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:6px}.hc-top h2{margin:0;color:#1e3a8a;font-size:22px}.hc-top p{margin:2px 0 0;color:var(--muted);font-size:14px}
-#hcFlow{position:relative;overflow-x:auto;padding:54px 8px 10px;background:#fff;border:1.5px solid var(--bd);border-radius:20px;box-shadow:var(--sh1);margin-bottom:14px}
-.hc-row{position:relative;z-index:1;display:flex;align-items:center;gap:0;min-width:max-content;width:100%;box-sizing:border-box;padding:0 6px}
-@media(min-width:700px){.hc-box{flex:1 1 0;width:auto!important;min-width:112px;max-width:190px}.hc-ar{width:30px}}
+/* ===== HACCP: flowchart แบบ canvas (ลายจุด) · การ์ดขาว ไอคอนสีตามขั้นตอน · เส้นเชื่อมมีจุดไหลแสดงทิศทาง ===== */
+.hc-top{display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:10px}.hc-top h2{margin:0;color:#0f172a;font-size:24px;letter-spacing:-.01em}.hc-top p{margin:2px 0 0;color:var(--muted);font-size:14px}
+#hcFlow{background:#fff;border:1px solid #dbe4f0;border-radius:22px;box-shadow:0 1px 2px rgba(15,23,42,.04),0 12px 32px -16px rgba(30,64,175,.25);margin-bottom:16px;overflow:hidden}
+.hc-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 18px;border-bottom:1px solid #e8eef6;background:linear-gradient(180deg,#fff,#fafcff)}
+.hc-bt b{display:block;font-size:15px;color:#0f172a;letter-spacing:.01em}.hc-bt span{font-size:12.5px;color:#64748b}
+.hc-leg{margin-left:auto;display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;font-size:12.5px;color:#475569}
+.hc-leg i{display:inline-block;width:24px;height:0;border-top:2.5px solid #2563eb;vertical-align:middle;margin-right:6px}.hc-leg i.d{border-top:2.5px dashed #f97316}
+.hc-leg em.cp{font-style:normal;font-size:10.5px;font-weight:800;letter-spacing:.04em;color:#fff;background:#dc2626;border-radius:6px;padding:1px 6px;margin-right:6px}
+.hc-canvas{position:relative;overflow-x:auto;padding:70px 26px 30px;background-color:#f8fafc;background-image:radial-gradient(#cfd9e6 1.1px,transparent 1.2px);background-size:20px 20px}
+.hc-row{position:relative;z-index:1;display:flex;align-items:stretch;gap:46px;min-width:max-content}
 .hc-svg{position:absolute;left:0;top:0;z-index:0;pointer-events:none;overflow:visible}
-.hc-alt{fill:none;stroke:#f97316;stroke-width:2.4;stroke-dasharray:7 6}.hc-altt{font-size:11.5px;font-weight:800;fill:#c2410c;text-anchor:middle}
-.hc-box{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;width:150px;min-height:136px;padding:14px 10px 12px;border:2px solid #c7d7f2;border-radius:18px;background:linear-gradient(180deg,#fff,#f5f9ff);cursor:pointer;text-align:center;transition:transform .15s,box-shadow .15s,border-color .15s}
-.hc-box:hover{transform:translateY(-3px);box-shadow:0 12px 24px -12px rgba(30,64,175,.45);border-color:#93b4e6}
-.hc-box b{font-size:15.5px;color:#0f172a;line-height:1.25}
-.hc-box .hc-n{position:absolute;top:-11px;left:-9px;width:26px;height:26px;border-radius:50%;background:#1d4ed8;color:#fff;font-size:13px;font-weight:800;display:grid;place-items:center;box-shadow:0 3px 8px rgba(29,78,216,.4)}
-.hc-ic{font-size:28px;line-height:1}
-.hc-m{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin-top:auto}
-.hc-m em,.hc-leg em.cp{font-style:normal;font-size:11.5px;font-weight:800;border-radius:99px;padding:1px 8px}
-.hc-m .ck{background:#e0ecff;color:#1e40af}.hc-m .cp,.hc-leg em.cp{background:#dc2626;color:#fff}.hc-m .ng{background:#fee2e2;color:#b91c1c}
-.hc-box.isccp{border-color:#fca5a5}
-.hc-box.on{border-color:#1d4ed8;background:linear-gradient(160deg,#1d4ed8,#3b82f6);box-shadow:0 14px 28px -12px rgba(29,78,216,.75)}
-.hc-box.on b{color:#fff}.hc-box.on .hc-n{background:#f97316}.hc-box.on .ck{background:rgba(255,255,255,.22);color:#fff}
-.hc-ar{flex:none;width:38px;height:4px;position:relative;background:linear-gradient(90deg,#93c5fd,#2563eb);border-radius:9px;margin:0 4px}
-.hc-ar i{position:absolute;right:-3px;top:50%;transform:translateY(-50%);border:7px solid transparent;border-left:10px solid #2563eb;border-right:0}
-.hc-leg{position:relative;z-index:1;display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;font-size:13px;color:#334155;margin:14px 6px 0}
-.hc-leg i{display:inline-block;width:26px;height:0;border-top:3px solid #2563eb;vertical-align:middle;margin-right:6px}.hc-leg i.d{border-top:3px dashed #f97316}
+.hc-ln{fill:none;stroke:#93b4e6;stroke-width:2.2}
+.hc-flow{fill:none;stroke:#2563eb;stroke-width:2.6;stroke-linecap:round;stroke-dasharray:2 12;animation:hcflow 1.1s linear infinite}
+@keyframes hcflow{to{stroke-dashoffset:-14}}
+.hc-alt{fill:none;stroke:#f97316;stroke-width:2.2;stroke-dasharray:6 6;animation:hcflow 1.4s linear infinite}
+.hc-altl rect{fill:#fff7ed;stroke:#fdba74}.hc-altl text{font-size:11.5px;font-weight:800;fill:#c2410c;text-anchor:middle}
+.hc-box{--c:#2563eb;position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:3px;width:168px;padding:14px 14px 12px;border:1px solid #dfe7f2;border-radius:16px;background:#fff;cursor:pointer;text-align:left;
+  box-shadow:0 1px 2px rgba(15,23,42,.05),0 8px 20px -12px rgba(15,23,42,.18);transition:transform .18s ease,box-shadow .18s ease,border-color .18s}
+.hc-box::before{content:"";position:absolute;left:14px;right:14px;top:-1px;height:3px;border-radius:0 0 4px 4px;background:var(--c);opacity:.9}
+.hc-box:hover{transform:translateY(-3px);box-shadow:0 2px 4px rgba(15,23,42,.06),0 18px 32px -14px rgba(15,23,42,.28);border-color:color-mix(in srgb,var(--c) 40%,#dfe7f2)}
+.hc-box.on{border-color:var(--c);box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 18%,transparent),0 18px 34px -14px color-mix(in srgb,var(--c) 55%,transparent);transform:translateY(-3px)}
+.hc-btop{display:flex;align-items:center;justify-content:space-between;width:100%;margin-bottom:6px}
+.hc-box .hc-ic{display:grid;place-items:center;width:38px;height:38px;border-radius:11px;color:var(--c);background:color-mix(in srgb,var(--c) 12%,#fff)}
+.hc-box.on .hc-ic{background:var(--c);color:#fff}
+.hc-step{font-size:10.5px;font-weight:800;letter-spacing:.08em;color:#94a3b8}
+.hc-box b{font-size:15.5px;color:#0f172a;line-height:1.25}.hc-box small{font-size:12px;color:#64748b;line-height:1.3}
+.hc-prog{display:block;width:100%;height:4px;border-radius:99px;background:#eef2f7;overflow:hidden;margin:8px 0 6px}.hc-prog i{display:block;height:100%;border-radius:99px;background:var(--c)}
+.hc-m{display:flex;gap:6px;width:100%;justify-content:space-between}
+.hc-m em{font-style:normal;font-size:11.5px;font-weight:700;color:#475569;background:#f1f5f9;border-radius:7px;padding:1px 7px}
+.hc-m em.ng{background:#fee2e2;color:#b91c1c}.hc-m em.ok{background:#ecfdf5;color:#047857}
+.hc-ccpb{position:absolute;top:-10px;right:10px;font-size:10.5px;font-weight:800;letter-spacing:.04em;color:#fff;background:linear-gradient(135deg,#ef4444,#dc2626);border-radius:7px;padding:2px 7px;box-shadow:0 4px 10px rgba(220,38,38,.35)}
+.hc-hint{margin:0;padding:8px 18px 12px;font-size:12.5px;color:#64748b;background:#f8fafc;border-top:1px solid #eef2f7}
+@media(min-width:1500px){.hc-row{justify-content:space-between;min-width:100%}.hc-box{flex:1 1 0;width:auto;max-width:200px}}
 #hcDetail{background:#fff;border:1.5px solid var(--bd);border-radius:20px;box-shadow:var(--sh1);padding:16px}
-.hc-dh{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}.hc-dh .hc-ic{font-size:36px}.hc-dh small{color:var(--muted)}.hc-dh h3{margin:0;font-size:22px;color:#1e3a8a}
+.hc-dh{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}.hc-dic{display:grid;place-items:center;width:52px;height:52px;border-radius:15px;background:var(--c);color:#fff;box-shadow:0 10px 22px -10px var(--c)}.hc-dh small{font-weight:700;letter-spacing:.02em}.hc-dh small{color:var(--muted)}.hc-dh h3{margin:0;font-size:22px;color:#0f172a}
 .hc-route{font-size:13px;color:#c2410c;font-weight:700}.hc-dh .sp{flex:1}
 .hc-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:14px;align-items:start}
 .hc-card{border:1.5px solid var(--bd);border-radius:16px;padding:12px;background:#fbfdff}.hc-card.ccp{background:#fff8f8;border-color:#fecaca}
@@ -1759,12 +1770,12 @@ nav.tabs .tab-ind{border-color:#eaf1fd}
 .hc-add{width:100%;margin-bottom:10px}.hc-nt{display:flex;flex-direction:column;gap:3px}
 .hc-ef{display:flex;justify-content:flex-end;gap:8px;padding:12px 18px;border-top:1px solid var(--line)}
 @media(max-width:699px){
-  #hcFlow{padding:12px 46px 12px 12px;overflow:visible}
-  .hc-row{flex-direction:column;align-items:stretch;min-width:0}
-  .hc-box{width:auto;min-height:0;flex-direction:row;flex-wrap:wrap;justify-content:flex-start;text-align:left;padding:12px 12px 12px 18px;gap:8px}
-  .hc-box .hc-m{margin:0 0 0 auto}.hc-ic{font-size:24px}
-  .hc-ar{width:4px;height:22px;margin:3px auto;background:linear-gradient(180deg,#93c5fd,#2563eb)}.hc-ar i{right:auto;left:50%;top:auto;bottom:-6px;transform:translateX(-50%);border:6px solid transparent;border-top:9px solid #2563eb;border-bottom:0}
-  .hc-altt{display:none}
+  .hc-canvas{padding:22px 52px 22px 16px;overflow:visible}
+  .hc-row{flex-direction:column;align-items:stretch;gap:30px;min-width:0}
+  .hc-box{width:auto;display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"ic nm m" "ic sm m" "pg pg pg";column-gap:12px;row-gap:1px;align-items:center;padding:12px 14px}
+  .hc-btop{grid-area:ic;margin:0;width:auto}.hc-step{display:none}.hc-box b{grid-area:nm}.hc-box small{grid-area:sm}
+  .hc-prog{grid-area:pg;margin:9px 0 0}.hc-m{grid-area:m;flex-direction:column;align-items:flex-end;width:auto;gap:4px}
+  .hc-row{gap:24px}.hc-leg{margin-left:0}
   .hc-cols{grid-template-columns:1fr}.hc-ccp dl{grid-template-columns:1fr}.hc-ccp dt{margin-top:4px}
   .hc-eg{grid-template-columns:1fr}.hc-eg label.w{grid-column:auto}
 }
@@ -5645,7 +5656,19 @@ const HC = { d: null, sel: null, pin: "", busy: false };
 const HC_F = [["no", "CCP No.", "เช่น CCP 1"], ["step", "ขั้นตอน / จุดควบคุม", "เช่น การฆ่าเชื้อในหม้อ Retort"], ["hazard", "อันตราย (Hazard)", "เช่น จุลินทรีย์ก่อโรค C. botulinum"],
   ["limit", "ค่าวิกฤต (Critical Limit)", "เช่น F0 ≥ 3.0 นาที, อุณหภูมิ ≥ 121°C"], ["monitor", "วิธีเฝ้าระวัง (Monitoring)", "ตรวจอะไร · อย่างไร"], ["freq", "ความถี่", "เช่น ทุกรอบ / ทุก 2 ชม."],
   ["action", "การแก้ไข (Corrective Action)", "ทำอย่างไรเมื่อเกินค่าวิกฤต"], ["verify", "การทวนสอบ (Verification)", ""], ["record", "บันทึก (Records)", "ชื่อแบบฟอร์ม"], ["owner", "ผู้รับผิดชอบ", ""]];
-const HC_ICON = { "Rawmat": "📦", "จุดเตรียม": "🔪", "ห้องเย็น": "❄️", "ห้องเคมี": "🧪", "บรรจุ": "🥫", "ห้องอิ้ง": "🖨️", "Retort&Store": "🔥", "Warehouse": "🏭" };
+const HC_ST = {
+  "Rawmat": ["#0ea5e9", '<path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="M3.27 6.96 12 12.01l8.73-5.05M12 22.08V12M16.5 9.4 7.55 4.24"/>', "รับวัตถุดิบ"],
+  "จุดเตรียม": ["#f97316", '<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>', "เตรียม / ตัดแต่ง"],
+  "ห้องเย็น": ["#06b6d4", '<path d="M2 12h20M12 2v20M20 16l-4-4 4-4M4 8l4 4-4 4M16 4l-4 4-4-4M8 20l4-4 4 4"/>', "จัดเก็บแช่เย็น"],
+  "ห้องเคมี": ["#8b5cf6", '<path d="M9 3h6M10 3v6.5L4.5 19a2 2 0 0 0 1.7 3h11.6a2 2 0 0 0 1.7-3L14 9.5V3"/><path d="M7 15h10"/>', "ผสม / ปรุง"],
+  "บรรจุ": ["#2563eb", '<path d="m16 16 2 2 4-4"/><path d="M21 10V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l2-1.14"/><path d="M3.29 7 12 12l8.71-5M12 22V12"/>', "บรรจุ / ปิดผนึก"],
+  "ห้องอิ้ง": ["#64748b", '<path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8" rx="1"/>', "พิมพ์รหัส"],
+  "Retort&Store": ["#ef4444", '<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.07-2.14-.22-4.05 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.15.43-2.29 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>', "ฆ่าเชื้อ / พักสินค้า"],
+  "Warehouse": ["#10b981", '<path d="M22 8.35V20a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8.35A2 2 0 0 1 3.26 6.5l8-3.2a2 2 0 0 1 1.48 0l8 3.2A2 2 0 0 1 22 8.35Z"/><path d="M6 18h12M6 14h12"/><rect x="6" y="10" width="12" height="12"/>', "คลังสินค้า"]
+};
+const hcSt = p => HC_ST[p] || ["#475569", '<circle cx="12" cy="12" r="9"/><path d="M12 8v4l3 2"/>', ""];
+const hcIcon = (p, sz) => `<svg viewBox="0 0 24 24" width="${sz || 22}" height="${sz || 22}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${hcSt(p)[1]}</svg>`;
+const hcLabel = p => (HC.d && HC.d.labels && HC.d.labels[p]) || p;
 async function hcLoad(){
   if(HC.busy) return; HC.busy = true;
   try{ HC.d = await api("/api/haccp"); }catch(e){ $("#hcFlow").innerHTML = `<p class="muted-s">โหลดไม่สำเร็จ: ${esc(e.message)}</p>`; }
@@ -5654,33 +5677,46 @@ async function hcLoad(){
 }
 function hcItems(proc){
   const st = {}; ((STATUS && STATUS.zones) || []).forEach(z => (z.items || []).forEach(it => { st[it.id] = it; }));
-  const out = []; ((CFG && CFG.zones) || []).forEach(z => (z.items || []).forEach(it => { if(!it.extra && (it.proc || "") === proc) out.push({ z, it, s: st[it.id] || {} }); }));
+  const zm = (HC.d && HC.d.zmap) || {}, mine = zm[proc] && zm[proc].length ? new Set(zm[proc]) : null, taken = new Set(Object.values(zm).flat());
+  const out = []; ((CFG && CFG.zones) || []).forEach(z => (z.items || []).forEach(it => { if(it.extra) return;
+    if(mine ? mine.has(z.id) : (!taken.has(z.id) && (it.proc || "") === proc)) out.push({ z, it, s: st[it.id] || {} }); }));
   return out;
 }
 function hcDraw(){
   const D = HC.d; if(!D || !CFG) return;
   const steps = D.main, box = $("#hcFlow");
   if(!HC.sel || !steps.includes(HC.sel)) HC.sel = steps[0];
-  box.innerHTML = `<div class="hc-row">${steps.map((p, i) => { const L = hcItems(p), ng = L.filter(r => r.s.issue).length, ccp = (D.ccp[p] || []).length;
-      return (i ? `<span class="hc-ar" aria-hidden="true"><i></i></span>` : "") + `<button type="button" class="hc-box ${HC.sel === p ? "on" : ""} ${ccp ? "isccp" : ""}" data-hc="${esc(p)}">
-        <span class="hc-n">${i + 1}</span><span class="hc-ic">${HC_ICON[p] || "⚙️"}</span><b>${esc(p)}</b>
-        <span class="hc-m"><em class="ck">${L.length} หัวข้อ</em>${ccp ? `<em class="cp">CCP ${ccp}</em>` : ""}${ng ? `<em class="ng">พบปัญหา ${ng}</em>` : ""}</span></button>`; }).join("")}</div>
-    <svg class="hc-svg" aria-hidden="true"></svg>
-    <div class="hc-leg"><span><i class="s"></i>สายการผลิตหลัก</span>${D.alt.length ? `<span><i class="d"></i>ทางลัด: ${D.alt.map(([a, b]) => `${esc(a)} → ${esc(b)}`).join(" · ")}</span>` : ""}<span><em class="cp">CCP</em> มีจุดควบคุมวิกฤต</span><span class="muted-s">แตะกล่องเพื่อดูจุด CCP และ Checklist ของกระบวนการนั้น</span></div>`;
+  const tot = steps.reduce((a, p) => a + (D.ccp[p] || []).length, 0);
+  box.innerHTML = `<div class="hc-bar"><div class="hc-bt"><b>Process Flow</b><span>${steps.length} ขั้นตอน · CCP ${tot} จุด</span></div>
+      <div class="hc-leg"><span><i class="s"></i>สายการผลิตหลัก</span>${D.alt.length ? `<span><i class="d"></i>ทางลัด ${D.alt.map(([a, b]) => `${esc(hcLabel(a))} → ${esc(hcLabel(b))}`).join(" · ")}</span>` : ""}<span><em class="cp">CCP</em>จุดควบคุมวิกฤต</span></div></div>
+    <div class="hc-canvas"><svg class="hc-svg" aria-hidden="true"></svg><div class="hc-row">${steps.map((p, i) => { const L = hcItems(p), ng = L.filter(r => r.s.issue).length, done = L.filter(r => r.s.checked).length, ccp = (D.ccp[p] || []).length, [col] = hcSt(p), lab = hcLabel(p);
+      return `<button type="button" class="hc-box ${HC.sel === p ? "on" : ""}" data-hc="${esc(p)}" style="--c:${col}">
+        ${ccp ? `<span class="hc-ccpb" title="จุด CCP ${ccp} จุด">CCP${ccp > 1 ? " ×" + ccp : ""}</span>` : ""}
+        <span class="hc-btop"><span class="hc-ic">${hcIcon(p)}</span><span class="hc-step">STEP ${String(i + 1).padStart(2, "0")}</span></span>
+        <b>${esc(lab)}</b><small>${esc(lab !== p ? p : hcSt(p)[2])}</small>
+        <span class="hc-prog"><i style="width:${L.length ? Math.round(done / L.length * 100) : 0}%"></i></span>
+        <span class="hc-m"><em>${L.length} หัวข้อ</em>${ng ? `<em class="ng">⚠ ${ng}</em>` : `<em class="ok">${L.length ? done + "/" + L.length : "–"}</em>`}</span></button>`; }).join("")}</div></div>
+    <p class="hc-hint">แตะกล่องเพื่อดูจุด CCP และ Checklist ทั้งหมดของขั้นตอนนั้น · แถบใต้ชื่อ = ตรวจแล้วในรอบนี้</p>`;
   requestAnimationFrame(hcLines); hcDetail();
 }
 function hcLines(){
-  const box = $("#hcFlow"), svg = box && box.querySelector(".hc-svg"), D = HC.d; if(!svg || !D) return;
-  const R = box.getBoundingClientRect(), row = box.querySelector(".hc-row"), mob = innerWidth < 700;
-  svg.setAttribute("width", box.scrollWidth); svg.setAttribute("height", box.scrollHeight);
-  const pos = p => { const b = box.querySelector(`.hc-box[data-hc="${CSS.escape(p)}"]`); if(!b) return null; const r = b.getBoundingClientRect();
-    return { x: r.left - R.left + box.scrollLeft, y: r.top - R.top + box.scrollTop, w: r.width, h: r.height }; };
-  svg.innerHTML = `<defs><marker id="hcAr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#f97316"/></marker></defs>` +
-    D.alt.map(([a, b], k) => { const A = pos(a), B = pos(b); if(!A || !B) return "";
-      if(mob){ const x = A.x + A.w - 6 + k * 10, y1 = A.y + A.h / 2, y2 = B.y + B.h / 2, dx = 30 + k * 12;
-        return `<path d="M${x} ${y1} C ${x + dx} ${y1}, ${x + dx} ${y2}, ${x} ${y2}" class="hc-alt" marker-end="url(#hcAr)"/>`; }
-      const x1 = A.x + A.w / 2, x2 = B.x + B.w / 2, y = A.y - 4, top = Math.max(6, y - 34 - k * 14);
-      return `<path d="M${x1} ${y} C ${x1} ${top}, ${x2} ${top}, ${x2} ${y}" class="hc-alt" marker-end="url(#hcAr)"/><text x="${(x1 + x2) / 2}" y="${top + 8}" class="hc-altt">ทางลัด</text>`; }).join("");
+  const cv = document.querySelector("#hcFlow .hc-canvas"), svg = cv && cv.querySelector(".hc-svg"), D = HC.d; if(!svg || !D) return;
+  const R = cv.getBoundingClientRect(), vert = innerWidth < 700;
+  svg.setAttribute("width", cv.scrollWidth); svg.setAttribute("height", cv.scrollHeight); svg.setAttribute("viewBox", `0 0 ${cv.scrollWidth} ${cv.scrollHeight}`);
+  const P = p => { const b = cv.querySelector(`.hc-box[data-hc="${CSS.escape(p)}"]`); if(!b) return null; const r = b.getBoundingClientRect();
+    return { x: r.left - R.left + cv.scrollLeft, y: r.top - R.top + cv.scrollTop, w: r.width, h: r.height }; };
+  let main = "";
+  D.main.forEach((p, i) => { const n = D.main[i + 1]; if(!n) return; const A = P(p), B = P(n); if(!A || !B) return;
+    const d = vert ? `M${A.x + A.w / 2} ${A.y + A.h + 2} L${B.x + B.w / 2} ${B.y - 6}` : `M${A.x + A.w + 2} ${A.y + A.h / 2} L${B.x - 6} ${B.y + B.h / 2}`;
+    main += `<path d="${d}" class="hc-ln" marker-end="url(#hcArB)"/><path d="${d}" class="hc-flow"/>`; });
+  const alt = D.alt.map(([a, b], k) => { const A = P(a), B = P(b); if(!A || !B) return "";
+    if(vert){ const x = A.x + A.w + 4, y1 = A.y + A.h / 2, y2 = B.y + B.h / 2, dx = 26 + k * 12;
+      return `<path d="M${x} ${y1} C ${x + dx} ${y1}, ${x + dx} ${y2}, ${x + 4} ${y2}" class="hc-alt" marker-end="url(#hcArO)"/>`; }
+    const x1 = A.x + A.w / 2, x2 = B.x + B.w / 2, y = A.y - 2, top = Math.max(16, y - 44 - k * 16), mx = (x1 + x2) / 2;
+    return `<path d="M${x1} ${y} C ${x1} ${top}, ${x2} ${top}, ${x2} ${y - 4}" class="hc-alt" marker-end="url(#hcArO)"/>
+      <g class="hc-altl"><rect x="${mx - 34}" y="${top + 1}" width="68" height="20" rx="10"/><text x="${mx}" y="${top + 15}">ทางลัด</text></g>`; }).join("");
+  svg.innerHTML = `<defs><marker id="hcArB" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 1L9 5L0 9z" fill="#2563eb"/></marker>
+    <marker id="hcArO" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 1L9 5L0 9z" fill="#f97316"/></marker></defs>` + main + alt;
 }
 addEventListener("resize", () => { if($("#tab-haccp") && $("#tab-haccp").classList.contains("on")) hcLines(); });
 function hcDetail(){
@@ -5689,8 +5725,8 @@ function hcDetail(){
   L.forEach(r => { const k = r.z.id; if(!zones.has(k)) zones.set(k, { z: r.z, L: [] }); zones.get(k).L.push(r); });
   const nx = D.main[i + 1], pv = D.main[i - 1], altOut = D.alt.filter(e => e[0] === p).map(e => e[1]), altIn = D.alt.filter(e => e[1] === p).map(e => e[0]);
   const st = r => r.s.issue ? `<span class="pill ng">พบปัญหา</span>` : r.s.noact ? `<span class="pill na">ไม่มีกิจกรรม</span>` : r.s.checked ? `<span class="pill ok">ตรวจแล้ว</span>` : `<span class="pill">ยังไม่ตรวจ</span>`;
-  el.innerHTML = `<div class="hc-dh"><span class="hc-ic">${HC_ICON[p] || "⚙️"}</span><div><small>ขั้นตอนที่ ${i + 1} จาก ${D.main.length}</small><h3>${esc(p)}</h3>
-      <span class="hc-route">${pv || altIn.length ? `จาก ${[pv, ...altIn].filter(Boolean).map(esc).join(" / ")} · ` : ""}${nx || altOut.length ? `ไป ${[nx, ...altOut].filter(Boolean).map(esc).join(" / ")}` : "ขั้นตอนสุดท้าย"}</span></div>
+  el.innerHTML = `<div class="hc-dh" style="--c:${hcSt(p)[0]}"><span class="hc-dic">${hcIcon(p, 28)}</span><div><small>STEP ${String(i + 1).padStart(2, "0")} จาก ${D.main.length} · ${esc(hcSt(p)[2])}</small><h3>${esc(hcLabel(p))}</h3>
+      <span class="hc-route">${pv || altIn.length ? `จาก ${[pv, ...altIn].filter(Boolean).map(q => esc(hcLabel(q))).join(" / ")} · ` : ""}${nx || altOut.length ? `ไป ${[nx, ...altOut].filter(Boolean).map(q => esc(hcLabel(q))).join(" / ")}` : "ขั้นตอนสุดท้าย"}</span></div>
       <span class="sp"></span><button type="button" class="btn sm ghost" data-hcgo="-1" ${pv ? "" : "disabled"}>‹ ก่อนหน้า</button><button type="button" class="btn sm ghost" data-hcgo="1" ${nx ? "" : "disabled"}>ถัดไป ›</button></div>
     <div class="hc-cols">
       <div class="hc-card ccp"><div class="hc-ch"><b>จุด CCP <em>${cc.length}</em></b><span class="sp"></span><button type="button" class="btn sm" data-hcedit>${cc.length ? "✎ แก้ไขจุด CCP" : "+ เพิ่มจุด CCP"}</button></div>
@@ -5698,7 +5734,7 @@ function hcDetail(){
           <dl>${HC_F.slice(2).filter(([k]) => c[k]).map(([k, l]) => `<dt>${l}</dt><dd>${esc(c[k])}</dd>`).join("")}</dl></div>`).join("")
           : `<div class="hc-empty">ยังไม่ได้กรอกจุด CCP ของขั้นตอนนี้<br><small>กด "+ เพิ่มจุด CCP" เพื่อกรอก (ใช้รหัส)</small></div>`}
         ${(D.notes || {})[p] ? `<div class="hc-note"><b>หมายเหตุ</b><p>${esc(D.notes[p])}</p></div>` : ""}</div>
-      <div class="hc-card"><div class="hc-ch"><b>Checklist ของ ${esc(p)} <em>${L.length}</em></b><span class="sp"></span><span class="muted-s">สถานะรอบ ${esc(thDate(CFG.current_round))}</span></div>
+      <div class="hc-card"><div class="hc-ch"><b>Checklist ของ ${esc(hcLabel(p))} <em>${L.length}</em></b><span class="sp"></span><span class="muted-s">สถานะรอบ ${esc(thDate(CFG.current_round))}</span></div>
         ${L.length ? [...zones.values()].map(g => `<div class="hc-zone"><div class="hc-zh">${esc(zLabel ? zLabel(g.z) : g.z.name)}<small>${g.L.length} หัวข้อ</small></div>
           ${g.L.map(r => `<button type="button" class="hc-it" data-hcit="${esc(r.it.id)}"><span class="no">${esc(r.it.no)}</span><span class="nm">${esc(r.it.name)}${custTag(r.it)}</span>${st(r)}</button>`).join("")}</div>`).join("")
           : `<div class="hc-empty">ยังไม่มีหัวข้อ Checklist ที่ระบุกระบวนการ "${esc(p)}"<br><small>ระบุกระบวนการของหัวข้อได้ที่ แก้ไขหัวข้อ</small></div>`}</div>
