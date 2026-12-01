@@ -1695,6 +1695,15 @@ nav.tabs.scr .tab-ind{opacity:0!important;transform:translateX(-50%) scale(.4)}
 nav.tabs.scr button.on svg{display:block!important;position:static!important;transform:none!important;width:28px!important;height:28px!important;padding:0!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;color:inherit!important}@media(max-width:699px){nav.tabs.scr button.on svg{width:22px!important;height:22px!important}}nav.tabs.scr button.on{justify-content:center!important;padding-top:16px!important}
 @media(max-width:699px){nav.tabs.scr button.on{padding-top:12px!important}}
 nav.tabs.scr button.on::after{content:"";position:absolute;left:50%;bottom:8px;transform:translateX(-50%);width:26px;height:4px;border-radius:9px;background:#fb923c}
+
+/* พื้นหลังไล่เฉดจาง ๆ ฟ้า → ส้ม ตามธีม */
+html{background:#f3f7fd}
+body{background:
+  radial-gradient(1100px 700px at -5% -10%,rgba(59,130,246,.16),transparent 60%),
+  radial-gradient(900px 650px at 105% 110%,rgba(249,115,22,.16),transparent 62%),
+  radial-gradient(700px 500px at 100% 0%,rgba(147,197,253,.10),transparent 65%),
+  linear-gradient(135deg,#ecf3ff 0%,#f6f9ff 45%,#fff3e8 100%)!important;background-attachment:fixed!important;min-height:100vh}
+nav.tabs .tab-ind{border-color:#f2f6fc}
 </style>
 </head>
 <body>
