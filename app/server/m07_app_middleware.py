@@ -1,0 +1,66 @@
+# ---------------------------------------------------------------- app
+app = FastAPI(title="Process Control Form")
+# บีบอัดหน้าเว็บและข้อมูลก่อนส่ง (เล็กลง ~4-5 เท่า ช่วยมากเมื่อเน็ตช้า)
+class _GZipExceptLive:
+    """GZip ทุกอย่าง ยกเว้นช่องอัปเดตสด (/api/live) ที่ต้องส่งทันทีไม่รอรวมก้อน"""
+    def __init__(self, app_):
+        self.app, self.gz = app_, GZipMiddleware(app_, minimum_size=800)
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] == "http" and scope.get("path", "").startswith("/api/live"):
+            return await self.app(scope, receive, send)
+        return await self.gz(scope, receive, send)
+
+
+app.add_middleware(_GZipExceptLive)
+
+
+@app.on_event("startup")
+def _start():
+    try:
+        _backfill_item_dates()
+        _migrate_gmp_areas()
+        _migrate_wh_points()
+        _migrate_delay_qty()
+        _migrate_cust_list()
+        _migrate_new_items_v1()
+        _migrate_proc_order_v1()
+        _migrate_title_v1()
+        _migrate_heal_items()
+    except Exception as e:  # noqa
+        print("[areas] backfill error:", e, flush=True)
+    try:
+        _migrate_pf1_retorts()
+    except Exception as e:  # noqa
+        print("[retort] PF1 retorts migrate error:", e, flush=True)
+    try:
+        _migrate_rp_bizdate()
+    except Exception as e:  # noqa
+        print("[retort] date migrate error:", e, flush=True)
+    threading.Thread(target=scheduler_loop, daemon=True).start()
+    print(f"[slides] รูปแบบสไลด์เวอร์ชัน {SLIDES_VERSION}", flush=True)
+
+
+@app.middleware("http")
+async def no_stale_pages(request: Request, call_next):
+    """ให้มือถือโหลดหน้าเว็บเวอร์ชันล่าสุดเสมอ (กันเบราว์เซอร์จำหน้าเก่าไว้)"""
+    resp = await call_next(request)
+    path = request.url.path
+    if path.startswith(("/uploads/", "/t/", "/fonts/")) and resp.status_code == 200:
+        # ชื่อไฟล์รูปไม่ซ้ำและไม่ถูกเขียนทับ → ให้มือถือจำไว้ได้เลย ไม่ต้องโหลดซ้ำ
+        resp.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+    elif (path == "/" or path.endswith((".html", ".js", ".webmanifest")) or path.startswith("/api/")) \
+            and "immutable" not in resp.headers.get("Cache-Control", ""):  # รูป Retort ตั้งให้จำได้ถาวรเอง ไม่ต้องเขียนทับ
+        resp.headers["Cache-Control"] = "no-cache"
+    return resp
+
+
+@app.middleware("http")
+async def access_gate(request: Request, call_next):
+    path = request.url.path
+    if ACCESS_CODE and path.startswith(("/api/", "/uploads/", "/t/")) \
+            and path not in ("/api/login",) and request.cookies.get("pc_access") != ACCESS_TOKEN:
+        return JSONResponse({"detail": "ACCESS_REQUIRED"}, status_code=401)
+    return await call_next(request)
+
+

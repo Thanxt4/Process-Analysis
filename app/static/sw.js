@@ -1,5 +1,6 @@
 // Service worker: ทำให้ติดตั้งเป็นแอปบนมือถือได้ และเปิดหน้าแอปได้เร็วขึ้น
-const CACHE = "pc-shell-v332";
+// เลขเวอร์ชันด้านล่างเซิร์ฟเวอร์ใส่ให้อัตโนมัติตอนส่งไฟล์ (ดู app/server/m90_web_pages.py) · ไม่ต้องแก้เอง
+const CACHE = "pc-shell-auto";
 const SHELL = ["/", "/retort.html", "/manifest.webmanifest", "/icon-192.png", "/icon-512.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener("activate", e => {
@@ -11,6 +12,12 @@ self.addEventListener("fetch", e => {
   if (e.request.method !== "GET" || url.origin !== location.origin) return;
   // /api = ข้อมูลสด, /uploads และ /t (รูปย่อ) ให้เบราว์เซอร์จำเองตาม Cache-Control (ไม่โหลดซ้ำ)
   if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/uploads/") || url.pathname.startsWith("/t/") || url.pathname.startsWith("/fonts/")) return;
+  // CSS/JS ของหน้าเว็บ (/app/index.js?v=…): ชื่อมีเลขเวอร์ชันตามเนื้อหา → ใช้ของที่จำไว้ได้เลย ไม่ต้องถามเซิร์ฟเวอร์
+  // (หน้าเว็บที่จำไว้จะได้ CSS/JS เวอร์ชันที่คู่กันเสมอ · เวอร์ชันใหม่มากับหน้าเว็บใหม่)
+  if (url.pathname.startsWith("/app/") && url.searchParams.get("v")) {
+    e.respondWith(caches.open(CACHE).then(c => c.match(e.request).then(hit => hit || fetch(e.request).then(r => { if (r.ok) c.put(e.request, r.clone()); return r; }))));
+    return;
+  }
   // หน้า Retort: เปิดจากที่จำไว้ในเครื่องทันที (ไม่ต้องรอเน็ต) แล้วโหลดเวอร์ชันล่าสุดเก็บไว้เบื้องหลัง
   // ถ้าเวอร์ชันบนเซิร์ฟเวอร์เปลี่ยน → บอกหน้าเว็บให้ขึ้นแถบ "มีเวอร์ชันใหม่ · แตะเพื่อโหลดใหม่"
   // หน้าหลัก (/) ใช้วิธีเดียวกัน: เปิดทันทีจากเครื่อง ไม่ต้องรอดาวน์โหลดหน้าเว็บทุกครั้ง

@@ -1,0 +1,445 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1d4ed8">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ตรวจพื้นที่ PC">
+<title>Process Control · ฟอร์มตรวจพื้นที่</title>
+<link rel="preload" href="/fonts/ibm-plex-sans-thai-thai-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/app/index.css?v={{css:index}}">
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="hrow">
+      <div class="brand"><small id="appTitle">PROCESS CONTROL &amp; GMP</small><h1>ฟอร์มตรวจพื้นที่หน้างาน</h1>
+        <span class="merow"><button class="me" id="meBtn" type="button"><svg class="ic" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg> <span id="meName">ตั้งชื่อผู้ตรวจ</span> <em id="meDept">เปลี่ยน</em><em class="mefac" id="meFac" hidden></em></button><button class="bell" id="lookBtn" type="button" aria-label="ตั้งค่าการแสดงผล" title="ตั้งค่าการแสดงผล (ฟอนต์ · ขนาดตัวอักษร)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button><button class="bell" id="helpBtn" type="button" aria-label="วิธีใช้" title="วิธีใช้งาน">?</button><button class="bell" id="srchBtn" type="button" aria-label="ค้นหา" title="ค้นหาทุกอย่าง"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button><button class="bell" id="bellBtn" type="button" aria-label="การแจ้งเตือน" title="การแจ้งเตือน"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><em id="bellN" hidden></em></button></span></div>
+      <div class="overall"><span class="ovl">ตรวจแล้ว <b id="ovNum">0/0</b></span><div class="bar"><i id="ovBar" style="width:0"></i></div><span id="ovIssue"></span></div>
+      <div class="hright"><button class="onl" id="onBtn" type="button" title="ดูว่าใครออนไลน์ · แท็กชื่อ" hidden><span class="stk" id="onStk"></span><span class="dot"></span><span id="onTxt">ออนไลน์</span></button>      <div class="clock"><b id="roundLbl">–</b><span class="sep"> · </span><span class="cdl">ตัดรอบ</span> <span class="cd" id="countdown">--:--:--</span> <button class="install" id="installBtn"><svg class="ic" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M12 8v7m0 0-3-3m3 3 3-3"/></svg> ติดตั้งแอป</button></div></div>
+    </div>
+  </div>
+</header>
+
+<div id="lookBg" role="dialog" aria-label="ตั้งค่าการแสดงผล"><div class="lk-box"><div class="lk-h"><b>ตั้งค่าการแสดงผล</b><button type="button" data-lkx aria-label="ปิด">×</button></div><div id="lookBody"></div></div></div>
+<main class="wrap">
+  <div class="ios-tip" id="iosTip"><button id="iosTipX" aria-label="ปิด">×</button>ติดตั้งเป็นแอปบน iPhone: กดปุ่ม <b>แชร์</b> (สี่เหลี่ยมมีลูกศรขึ้น) ใน Safari → เลือก <b>"เพิ่มไปยังหน้าจอโฮม"</b></div>
+  <div class="sitebn" id="siteBanner" hidden></div>
+  <nav class="tabs">
+    <span class="tab-ind" id="tabInd" aria-hidden="true"></span>
+    <button data-tab="form" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>กรอกฟอร์ม</button>
+    <button data-tab="check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>Checklist</button>
+    <button data-tab="haccp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8 3v6c0 5-3.5 9.5-8 11-4.5-1.5-8-6-8-11V5z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>HACCP</button>
+    <button data-tab="slides"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>สไลด์</button>
+  </nav>
+
+  <!-- FORM -->
+  <section id="tab-form" class="on">
+    <!-- ขั้นที่ 1: เลือกพื้นที่ -->
+    <div id="zonePick">
+      <div class="roundpick">
+        <label for="formRoundSel">รอบที่จะส่ง</label>
+        <select id="formRoundSel"></select>
+      </div>
+      <div class="latebar" id="lateBar" hidden></div>
+      <div class="search" style="margin-bottom:12px"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input type="search" id="formSearch" placeholder="พิมพ์ค้นหาหัวข้อที่จะส่ง เช่น คลอรีน, ถังแดง, 87" autocomplete="off"></div>
+      <div class="items" id="searchResults" hidden></div>
+      <div id="zoneBlock">
+      <div class="zbar-top" id="groupBar" hidden>
+        <button class="back" id="backGroup" aria-label="กลับไปหน้าพื้นที่ทั้งหมด"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M15 18l-6-6 6-6"/></svg></button>
+        <div class="t"><b id="groupName">GMP</b><span>เลือกพื้นที่ที่จะส่งผลการตรวจ</span></div>
+        <div class="zcount" id="groupCount"></div>
+      </div>
+      <div class="step-title" id="stepTitle">เลือกหัวข้อการตรวจ</div>
+      <div class="zgrid" id="zoneGrid"></div>
+      </div>
+    </div>
+    <!-- ขั้นที่ 2: เลือกรายการในพื้นที่ -->
+    <div id="zoneItems" hidden>
+      <div class="zbar-top">
+        <button class="back" id="backZones" aria-label="กลับไปเลือกพื้นที่"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M15 18l-6-6 6-6"/></svg></button>
+        <div class="t"><b id="zoneName"></b><span id="zoneOwner"></span></div>
+        <div class="zcount" id="zoneCount"></div>
+      </div>
+      <div class="items" id="itemList"></div>
+    </div>
+  </section>
+
+  <!-- CHECKLIST -->
+  <section id="tab-check" data-pg="list">
+    <div class="cknav" id="ckNav" role="tablist" aria-label="หน้าย่อย Checklist">
+      <button type="button" data-pg="list" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>รายการตรวจ</button>
+      <button type="button" data-pg="dash"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Dashboard</button>
+      <button type="button" data-pg="prob"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>รวมผลตรวจ</button>
+      <button type="button" data-pg="present"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4M10 8.5v5l4-2.5z"/></svg>Present ปัญหา</button>
+    </div>
+    <!-- Dashboard heat map -->
+    <details class="dash" id="dashBox">
+      <summary class="dash-sum">
+        <div><b>Dashboard</b><span>Heat map สถานะการตรวจย้อนหลัง และจุดที่พบปัญหาบ่อย · แตะเพื่อเปิด/ปิด</span></div>
+        <span class="chev" aria-hidden="true"></span>
+      </summary>
+      <div class="pdstat" id="pdStat"></div>
+      <div class="search dsearch"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" id="dashSearch" placeholder="ค้นหาหัวข้อ / เลขที่ / พื้นที่ / กระบวนการ ใน Dashboard" autocomplete="off"></div>
+      <div class="note dsnote" id="dashSearchNote" hidden></div>
+      <div class="dash-cust">
+        <label for="hmCust" class="dash-lbl cu">Customer</label>
+        <select id="hmCust" aria-label="เลือกลูกค้า"><option value="">ทุกหัวข้อ (รวมไม่มีลูกค้า)</option><option value="any">ลูกค้าทั้งหมด (Weruva, Smucker, MARS)</option><option value="Weruva">Weruva</option><option value="Smucker">Smucker</option><option value="MARS">MARS</option><option value="none">ไม่มีลูกค้า</option></select>
+        <span class="dash-cust-note" id="hmCustNote"></span>
+      </div>
+      <div class="dash-h">
+        <b class="dash-lbl p1">ช่วงที่ 1</b>
+        <div class="seg" id="hmRange"><button data-d="7" class="on">7 วัน</button><button data-d="14">14 วัน</button><button data-d="30">30 วัน</button></div>
+      <div class="dash-range">
+        <span>หรือ</span>
+        <input type="date" id="hmStart" aria-label="ตั้งแต่วันที่">
+        <span>ถึง</span>
+        <input type="date" id="hmEnd" aria-label="ถึงวันที่">
+        <button type="button" class="btn sm" id="hmApply">แสดง</button>
+      </div>
+      <div class="dash-cmp">
+        <b class="dash-lbl p2">ช่วงที่ 2 (เทียบ)</b>
+        <button type="button" class="cmp-auto" id="cmpAuto">ช่วงก่อนหน้า</button>
+        <span>หรือ</span>
+        <input type="date" id="cmpStart" aria-label="ช่วงเทียบ ตั้งแต่วันที่">
+        <span>ถึง</span>
+        <input type="date" id="cmpEnd" aria-label="ช่วงเทียบ ถึงวันที่">
+        <button type="button" class="btn sm" id="cmpApply">เทียบ</button>
+      </div>
+      </div>
+      <div class="hot-top"><h4 class="hm-t" id="hotTitle">จุดที่พบปัญหาบ่อย Top 10 แยกตามพื้นที่ · Process Control</h4>
+        <div class="seg sm" id="hotDeck" hidden></div>
+        <div class="seg sm" id="hotMode"><button data-m="zone" class="on">ตามพื้นที่</button><button data-m="proc">ตามกระบวนการ</button></div></div>
+      <div id="hmHot"></div>
+      <h4 class="hm-t">ความครบถ้วนรายพื้นที่ (% ที่ตรวจแล้วต่อรอบ · ไม่แสดงวันอาทิตย์)</h4>
+      <div class="hm-wrap"><table class="hm" id="hmZones"></table></div>
+      <div class="hm-legend">
+        <span><i style="background:#f1f5f9"></i>0%</span><span><i style="background:#dcfce7"></i>1–39%</span>
+        <span><i style="background:#86efac"></i>40–69%</span><span><i style="background:#22c55e"></i>70–99%</span>
+        <span><i style="background:#15803d"></i>100%</span>
+      </div>
+      <h4 class="hm-t" id="hmItemsTitle">สถานะรายการวันนี้</h4>
+      <div id="hmItems"></div>
+      <div class="hm-legend">
+        <span><i class="c1">✓</i>ตรวจแล้ว</span><span><i class="c2">!</i>พบปัญหา</span>
+        <span><i class="c3">–</i>ไม่มีกิจกรรม (ไม่นับใน %)</span><span><i class="miss"></i>ไม่ได้ส่ง</span><span><b class="ptag pilot">★</b>หัวข้อใหม่ (แสดง แต่ยังไม่นับใน %)</span>
+      </div>
+    </details>
+    <!-- รวมปัญหา: กล่องหัวข้อที่พบปัญหา · แตะเพื่อดูรายละเอียด -->
+    <details class="dash pb" id="probBox">
+      <summary class="dash-sum">
+        <div><b>รวมผลตรวจ</b><span>พบปัญหา และ ปกติ แยกตามหัวข้อ · แตะกล่องเพื่อดูรายละเอียด · เลือกช่วงวันได้</span></div>
+        <span class="chev" aria-hidden="true"></span>
+      </summary>
+      <div class="pb-bar">
+        <div class="seg" id="pbRange"><button data-d="1">วันนี้</button><button data-d="7" class="on">7 วัน</button><button data-d="30">30 วัน</button><button data-d="90">90 วัน</button></div>
+        <div class="pb-dates"><input type="date" id="pbStart" aria-label="ตั้งแต่วันที่"><span>ถึง</span><input type="date" id="pbEnd" aria-label="ถึงวันที่"><button type="button" class="btn sm" id="pbApply">แสดง</button></div>
+        <div class="seg sm" id="pbDeck"><button data-k="all" class="on">ทั้งหมด</button><button data-k="pc">Process Control</button><button data-k="gmp">GMP</button></div>
+        <div class="seg sm" id="pbKind"><button data-k="all" class="on">ทั้งหมด</button><button data-k="bad">พบปัญหา</button><button data-k="ok">ปกติ</button></div>
+        <div class="seg sm" id="pbSort"><button data-s="n" class="on">พบบ่อย</button><button data-s="new">ล่าสุด</button></div>
+      </div>
+      <div class="pb-proc" id="pbProc"></div>
+      <div class="pb-sum" id="pbSum"></div>
+      <div class="pb-grid" id="pbGrid"></div>
+    </details>
+    <div class="card pr-box" id="presentBox">
+      <div class="pr-top">
+        <div><b class="pr-h">Present ปัญหาแต่ละ case</b><span class="pr-s">ดูเป็นตาราง หรือเปิดเป็นสไลด์เพื่อนำเสนอ · ส่งออก Excel / PDF ได้</span></div>
+        <button type="button" class="btn ghost sm pr-cfg" data-pdrcfg="1" title="ตั้งค่าหัวข้อตอบกลับของ PD (ใช้รหัส)">⚙ ตั้งค่าหัวข้อตอบกลับ</button>
+        <div class="seg pr-view" id="prView"><button data-v="table" class="on">▦ ตาราง</button><button data-v="slide">▶ Present สไลด์</button></div>
+      </div>
+      <div class="pb-bar pr-bar">
+        <div class="seg" id="prRange"><button data-d="1">วันนี้</button><button data-d="7" class="on">7 วัน</button><button data-d="30">30 วัน</button><button data-d="90">90 วัน</button></div>
+        <div class="pb-dates"><input type="date" id="prStart" aria-label="ตั้งแต่วันที่"><span>ถึง</span><input type="date" id="prEnd" aria-label="ถึงวันที่"></div>
+        <div class="seg sm" id="prDeck"><button data-k="all" class="on">ทั้งหมด</button><button data-k="pc">Process Control</button><button data-k="gmp">GMP</button></div>
+        <div class="seg sm" id="prReply"><button data-k="all" class="on">ทุกสถานะ</button><button data-k="wait">ยังไม่ตอบกลับ</button><button data-k="done">PD ตอบแล้ว</button><button data-k="over">เกินกำหนด</button></div>
+        <div class="search pr-q"><input type="search" id="prQ" placeholder="ค้นหา หัวข้อ / พื้นที่ / ชื่อ / Noti No" autocomplete="off"></div>
+        <div class="pr-exp"><button type="button" class="btn ghost sm pr-colbtn" id="prColBtn">☰ คอลัมน์</button><button type="button" class="btn sm" id="prXlsx">⬇ Excel</button><button type="button" class="btn sm ghost" id="prPdf">⬇ PDF</button></div>
+      </div>
+      <div class="pb-sum" id="prSum"></div>
+      <div id="prBody"><p class="muted-s">กำลังโหลด…</p></div>
+    </div>
+    <div class="ckpick" id="ckPick"></div>
+    <div id="todaySum"></div>
+    <div id="cmOpen"></div>
+    <div class="toolbar">
+      <div class="datepick">
+        <button type="button" id="dPrev" aria-label="วันก่อนหน้า">‹</button>
+        <input type="date" id="roundDate" aria-label="เลือกวันที่">
+        <button type="button" id="dNext" aria-label="วันถัดไป">›</button>
+        <button type="button" id="dToday" class="today">วันนี้</button>
+      </div>
+      <button class="btn ghost sm" id="editBtn" style="margin-left:auto"><svg class="ic" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg> แก้ไขหัวข้อ</button>
+      <div class="search"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input type="search" id="ckSearch" placeholder="ค้นหาหัวข้อ / เลขที่ / ชื่อผู้ตรวจ / พื้นที่" autocomplete="off"></div>
+      <div class="seg" id="filterSeg">
+        <button data-f="all" class="on">ทั้งหมด</button>
+        <button data-f="issue">พบปัญหา</button>
+        <button data-f="pending">ยังไม่ตรวจ</button>
+        <button data-f="done">ตรวจแล้ว</button>
+      </div>
+      <select id="sortSel" aria-label="เรียงลำดับ">
+        <option value="default">เรียง: ตามลำดับรายการ</option>
+        <option value="issue">เรียง: พบปัญหาขึ้นก่อน</option>
+        <option value="pending">เรียง: ยังไม่ตรวจขึ้นก่อน</option>
+      </select>
+    </div>
+    <div id="checkList"></div>
+  </section>
+
+  <!-- SLIDES -->
+  <section id="tab-follow">
+    <div class="card fu-head">
+      <div class="fu-top"><div class="t"><h3>เรื่องที่ต้องติดตาม</h3><span class="note" id="fuSum">กำลังโหลด…</span></div>
+        <button class="btn" id="fuAdd" type="button"><svg class="ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>เพิ่มเรื่อง</button></div>
+      <div class="fu-chips" id="fuChips"></div>
+      <input type="text" id="fuQ" placeholder="ค้นหา เรื่อง · พื้นที่ · ผู้รับผิดชอบ" autocomplete="off">
+    </div>
+    <div id="fuIssues"></div>
+    <div id="fuList"></div>
+  </section>
+  <section id="tab-haccp">
+    <div class="hc-top"><div><h2>HACCP · แผนผังกระบวนการผลิต</h2><p>ตั้งแต่ Rawmat จนถึง Warehouse · แตะกล่องแต่ละขั้นตอนเพื่อดูจุด CCP และ Checklist ทั้งหมดของกระบวนการนั้น</p></div></div>
+    <div id="hcFlow"><p class="muted-s">กำลังโหลด…</p></div>
+    <div id="hcPop" role="dialog" aria-label="รายละเอียดขั้นตอน"><div class="hc-pb"><button type="button" class="hc-px" data-hcclose aria-label="ปิด">×</button><div id="hcDetail"></div></div></div>
+  </section>
+  <div id="hcEdit" role="dialog" aria-label="แก้ไขจุด CCP"><div class="hc-eb"><div class="hc-eh"><b id="hcEditT">จุด CCP</b><button type="button" data-hcx aria-label="ปิด">×</button></div><div id="hcEditBody"></div>
+    <div class="hc-ef"><button type="button" class="btn ghost" data-hcx>ยกเลิก</button><button type="button" class="btn" data-hcsave>บันทึก</button></div></div></div>
+  <section id="tab-slides">
+    <div class="card slide-order">
+      <b>เรียงสไลด์</b>
+      <div class="seg" id="slideOrder"><button data-o="zone" class="on">ตามพื้นที่ (แบบเดิม)</button><button data-o="proc">ตามกระบวนการ</button></div>
+      <span class="muted-s" id="slideOrderHint">PF2 → PF1 จุดเตรียม → PF1 บรรจุ → …</span>
+    </div>
+    <div class="card">
+      <h3>สไลด์รอบปัจจุบัน</h3>
+      <p id="slideCurInfo">ดึงข้อมูลและรูปล่าสุดของรอบนี้มาสร้างเป็นไฟล์ PowerPoint ได้ทันที</p>
+      <div class="gen2">
+        <button class="btn amber gen" data-deck="pc"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 21h16"/></svg>สไลด์ Process Control</button>
+        <button class="btn gen" data-deck="gmp"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 21h16"/></svg>สไลด์ GMP</button>
+        <button class="btn gen need-retort" data-deck="retort" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 21h16"/></svg>สไลด์ Retort Analysis</button>
+      </div>
+      <div class="note">ระบบตัดรอบอัตโนมัติทุกวันเวลา <b id="cutLbl">07:00</b> น. และบันทึกไฟล์สไลด์ของรอบนั้นเก็บไว้ให้ดาวน์โหลดย้อนหลังด้านล่าง</div>
+    </div>
+    <div class="card">
+      <h3>รวมสไลด์หลายวัน</h3>
+      <p class="muted-s">รวมเป็นไฟล์เดียว · สิ่งที่พบปัญหาของทุกวันขึ้นก่อน แล้วตามด้วยรายละเอียดของแต่ละวัน</p>
+      <div class="olderPick rangePick">
+        <span>ถึงวันที่</span><input type="date" id="rgEnd">
+        <span>ย้อนหลัง</span><select id="rgDays">
+          <option value="2" selected>2 วัน</option><option value="3">3 วัน</option><option value="4">4 วัน</option>
+          <option value="5">5 วัน</option><option value="6">6 วัน</option><option value="7">7 วัน</option>
+          <option value="14">14 วัน</option><option value="30">30 วัน</option></select>
+      </div>
+      <p class="muted-s" id="rgLbl" style="margin-top:8px"></p>
+      <div class="gen2">
+        <button class="btn amber" id="rgPc"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 21h16"/></svg>Process Control</button>
+        <button class="btn" id="rgGmp"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 21h16"/></svg>GMP</button>
+        <button class="btn need-retort" id="rgRt" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 21h16"/></svg>Retort Analysis</button>
+      </div>
+    </div>
+    <div class="card">
+      <h3>สไลด์ย้อนหลัง</h3>
+      <div class="rlist" id="roundList"></div>
+      <div class="olderPick">
+        <span>วันที่เก่ากว่านี้</span>
+        <input type="date" id="olderDate">
+        <button class="btn sm ghost" id="olderPc">Process Control</button>
+        <button class="btn sm ghost" id="olderGmp">GMP</button>
+        <button class="btn sm ghost need-retort" id="olderRt" hidden>Retort Analysis</button>
+      </div>
+    </div>
+    <div class="card">
+      <h3>พื้นที่จัดเก็บ</h3>
+      <p class="muted-s">ดูพื้นที่ดิสก์ของเครื่อง server และย้ายรูปเก่าไปเก็บที่อื่น (ต้องใช้รหัสแก้ไข)</p>
+      <div id="diskInfo"></div>
+      <div class="gen2">
+        <button class="btn sm ghost" id="diskBtn">ตรวจพื้นที่ดิสก์</button>
+        <button class="btn sm ghost" id="archBtn">ย้ายรูปเก่าไปคลัง</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- entry sheet -->
+<div class="sheet-bg" id="sheetBg">
+  <div class="sheet" role="dialog" aria-modal="true" onscroll="this.querySelector('.top').classList.toggle('stuck',this.scrollTop>4)">
+    <div class="top">
+      <div class="t"><small id="shZone"></small><h2 id="shTitle"></h2><button type="button" class="cmjump" id="shCm" hidden></button><details class="sh-guide" id="shGuide" hidden><summary>วิธีตรวจ / จุดที่ต้องดู</summary><div id="shGuideTx"></div></details></div>
+      <button class="x xw" id="shWide" aria-label="ขยายหน้าต่าง" title="ขยาย / ย่อหน้าต่าง"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></button>
+      <button class="x" id="shClose" aria-label="ปิด">×</button>
+    </div>
+    <form id="entryForm">
+      <div class="editing" id="editingBar" hidden><span id="editingTxt"></span><button type="button" id="cancelEdit">ยกเลิกการแก้ไข</button></div>
+      <label class="f" for="inspector">ชื่อผู้ตรวจ</label>
+      <input type="text" id="inspector" placeholder="เช่น Thanat" autocomplete="off" list="inspList" required>
+      <datalist id="inspList"></datalist>
+      <div id="topicWrap" hidden>
+        <label class="f" for="topic">หัวข้อเรื่อง</label>
+        <input type="text" id="topic" maxlength="120" placeholder="เช่น พบน้ำขังหน้าห้องล้าง, ป้ายบ่งชี้หลุด">
+      </div>
+      <label class="f">ผลการตรวจ</label>
+      <div class="status" id="statusSeg">
+        <button type="button" class="ok on" data-s="ปกติ">✓ ปกติ</button>
+        <button type="button" class="ng" data-s="พบปัญหา">! พบปัญหา</button>
+      </div>
+      <div id="qtyWrap" class="qtybox" hidden></div>
+      <label class="f">สไลด์ <span class="note">— 1 กล่อง = 1 สไลด์ (ข้อความ + รูปของสไลด์นั้น) เพิ่มได้ตามต้องการ</span></label>
+      <div id="pagesWrap"></div>
+      <button type="button" class="btn ghost addpage" id="addPage">＋ เพิ่มสไลด์</button>
+      <div id="actionWrap" class="actionbox" style="margin-top:14px" hidden>
+        <div id="qcAns">
+        <label class="f" for="cause">สาเหตุของปัญหา</label>
+        <textarea id="cause" rows="2" placeholder="เกิดจากอะไร เช่น พนักงานไม่ทำตามขั้นตอน, อุปกรณ์ชำรุด"></textarea>
+        <label class="f" for="action">การแก้ไข</label>
+        <textarea id="action" rows="2" placeholder="แก้ไขอย่างไร / แจ้งใคร / ผลหลังแก้ไข"></textarea>
+        </div>
+        <div class="who2">
+          <div><label class="f" for="notifyTo">ผู้รับแจ้ง <span class="note">(แจ้งปัญหานี้ให้ใคร)</span></label>
+            <input type="text" id="notifyTo" maxlength="120" list="inspList" autocomplete="off" placeholder="พิมพ์ชื่อ หรือเลือกจากรายชื่อ"></div>
+          <div><label class="f" for="supervisorIn">Supervisor <span class="note">(ผู้ดูแลพื้นที่)</span></label>
+            <input type="text" id="supervisorIn" maxlength="120" list="inspList" autocomplete="off" placeholder="พิมพ์ชื่อ หรือเลือกจากรายชื่อ"></div>
+        </div>
+      </div>
+      <div class="status nastat" id="naSeg"><button type="button" class="na" data-s="ไม่มีกิจกรรม">– ไม่มีกิจกรรม</button></div>
+      <small class="nahint">เลือกเมื่อไปตรวจแล้วแต่จุดนั้นไม่มีกิจกรรม · ไม่นำไปคิดในกราฟและการวิเคราะห์</small>
+      <label class="f" for="remark">หมายเหตุ <span class="note">(ไม่บังคับ)</span></label>
+      <textarea id="remark" rows="2" style="min-height:56px" placeholder="ข้อมูลเพิ่มเติม (ถ้ามี)"></textarea>
+      <button class="btn submit" id="submitBtn" type="submit">บันทึกผลการตรวจ</button>
+    </form>
+    <div class="norep" id="noRep" hidden><b>บัญชีแผนก <span id="noRepD"></span> ดูผลตรวจได้</b> · การรายงานผลตรวจทำได้เฉพาะ QC<br>ฝ่ายผลิต (PD) ตอบกลับว่าแก้ไขอะไร อย่างไร ได้ที่กล่อง <b>“การตอบกลับของ PD”</b> ใต้ผลตรวจที่พบปัญหา</div>
+    <div class="prev" id="prevWrap"></div>
+    <div class="cmt" id="cmWrap"></div>
+  </div>
+</div>
+
+<div class="gate" id="gate"><form id="gateForm"><h3>เข้าสู่ระบบ</h3><p>ใส่รหัสเข้าใช้งานของทีม (ถามหัวหน้างาน)</p>
+  <input type="text" id="gateCode" inputmode="numeric" autocomplete="off" placeholder="รหัส"><button class="btn" type="submit">เข้าใช้งาน</button></form></div>
+<!-- บัญชีผู้ใช้: เข้าสู่ระบบ / สมัครสมาชิก -->
+<div class="auth" id="auth" hidden><div class="authwrap">
+  <aside class="authside">
+    <div><div class="authlogo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg></div>
+      <div><small>PROCESS CONTROL &amp; GMP</small><h1>ฟอร์มตรวจพื้นที่หน้างาน</h1><p>บันทึกผลตรวจ Process Control และ GMP ติดตามปัญหา และคุยกันในทีมได้ในที่เดียว</p></div></div>
+    <ul class="authfeat"><li><i><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9zM9 12l2 2 4-4"/></svg></i>Checklist ทุกพื้นที่ตามรอบ</li><li><i><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></i>แนบรูปพร้อมเวลาถ่าย</li><li><i><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/></svg></i>แจ้งเตือนเมื่อมีปัญหาหรือมีคนตอบ</li></ul>
+  </aside>
+  <div class="authbox">
+  <div class="authbrand"><small>PROCESS CONTROL &amp; GMP</small><h2>ฟอร์มตรวจพื้นที่หน้างาน</h2></div>
+  <div class="authhead" id="authHead"><h2>ยินดีต้อนรับ</h2><p>เข้าสู่ระบบด้วยรหัสพนักงานของคุณ</p></div>
+  <div class="seg authtabs" id="authTabs"><button type="button" data-at="login" class="on">เข้าสู่ระบบ</button><button type="button" data-at="reg">สมัครสมาชิก</button></div>
+  <form id="loginForm" autocomplete="on">
+    <label class="alab" for="lgEmp">รหัสพนักงาน</label><div class="afld"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="12" r="2.5"/><path d="M14 10h4M14 14h3"/></svg><input type="text" id="lgEmp" autocomplete="username" autocapitalize="off" required placeholder="รหัสพนักงาน"></div>
+    <label class="alab" for="lgPw">รหัสผ่าน</label><div class="afld"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><input type="password" id="lgPw" autocomplete="current-password" required placeholder="รหัสผ่าน"><button type="button" class="aeye" data-aeye aria-label="แสดงรหัสผ่าน"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+    <p class="aerr" id="lgErr"></p>
+    <button class="btn submit" type="submit" id="lgBtn">เข้าสู่ระบบ</button>
+    <button type="button" class="alink" id="lgForgot">ลืมรหัสผ่าน?</button>
+  </form>
+  <form id="regForm" hidden autocomplete="on">
+    <label class="alab" for="rgFac">สังกัดโรงงาน</label><div class="afld"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 20h20M4 20V10l5 3V10l5 3V6l6 3v11"/></svg><select id="rgFac" required><option value="">— เลือกสังกัดโรงงาน —</option><option>ITC-SK</option><option>ITC-SS</option></select></div>
+    <label class="alab" for="rgName">ชื่อ <span>(ใช้แสดงเป็นชื่อผู้ตรวจ)</span></label><div class="afld"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><input type="text" id="rgName" autocomplete="name" maxlength="60" required placeholder="เช่น Thanat"></div>
+    <label class="alab" for="rgEmp">รหัสพนักงาน</label><div class="afld"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="12" r="2.5"/><path d="M14 10h4M14 14h3"/></svg><input type="text" id="rgEmp" autocomplete="username" autocapitalize="off" maxlength="20" required placeholder="รหัสพนักงาน"></div>
+    <label class="alab" for="rgDept">แผนก</label><div class="afld"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6"/></svg><select id="rgDept" required><option value="">— เลือกแผนก —</option><option>QC</option><option>PD</option><option>TP</option><option>QM</option><option>QA</option></select></div>
+    <label class="alab" for="rgPw">รหัสผ่าน <span>(อย่างน้อย 6 ตัว)</span></label><div class="afld"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><input type="password" id="rgPw" autocomplete="new-password" minlength="6" required placeholder="ตั้งรหัสผ่าน"><button type="button" class="aeye" data-aeye aria-label="แสดงรหัสผ่าน"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+    <label class="alab" for="rgPw2">ยืนยันรหัสผ่าน</label><div class="afld"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><input type="password" id="rgPw2" autocomplete="new-password" minlength="6" required placeholder="พิมพ์รหัสผ่านอีกครั้ง"><button type="button" class="aeye" data-aeye aria-label="แสดงรหัสผ่าน"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+    <p class="aerr" id="rgErr"></p>
+    <button class="btn submit" type="submit" id="rgBtn">สมัครสมาชิก</button>
+  </form>
+  <form id="rsForm" hidden>
+    <p class="note" style="margin:0 0 6px">ให้หัวหน้าใส่รหัสหัวหน้า เพื่อตั้งรหัสผ่านใหม่ให้</p>
+    <label class="alab" for="rsEmp">รหัสพนักงาน</label><div class="afld"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="12" r="2.5"/><path d="M14 10h4M14 14h3"/></svg><input type="text" id="rsEmp" autocapitalize="off" required placeholder="รหัสพนักงาน"></div>
+    <label class="alab" for="rsPw">รหัสผ่านใหม่ <span>(อย่างน้อย 6 ตัว)</span></label><div class="afld"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><input type="password" id="rsPw" autocomplete="new-password" minlength="6" required placeholder="รหัสผ่านใหม่"><button type="button" class="aeye" data-aeye aria-label="แสดงรหัสผ่าน"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+    <label class="alab" for="rsPin">รหัสหัวหน้า</label><div class="afld"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="m10.8 12.2 9.2-9.2M17 6l3 3M14 9l2 2"/></svg><input type="password" id="rsPin" inputmode="numeric" required placeholder="รหัสหัวหน้า"></div>
+    <p class="aerr" id="rsErr"></p>
+    <button class="btn submit" type="submit">ตั้งรหัสผ่านใหม่</button>
+    <button type="button" class="alink" id="rsBack">← กลับไปหน้าเข้าสู่ระบบ</button>
+  </form>
+  <div class="aremember"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg>เข้าครั้งเดียว เครื่องนี้จำไว้จนกว่าจะกดออกจากระบบ</div>
+  </div>
+</div></div>
+<!-- ใครออนไลน์ / แท็กชื่อ -->
+<div class="sheet-bg" id="pplBg"><div class="sheet" role="dialog" aria-modal="true" style="max-width:440px">
+  <div class="top"><div class="t"><small>ทีม</small><h2>ใครออนไลน์อยู่</h2></div><button class="x" id="pplX" aria-label="ปิด">×</button></div>
+  <p class="note" style="margin:0 0 8px">กด <b>แท็ก @</b> เพื่อใส่ชื่อในช่องความคิดเห็น/ความคืบหน้าที่พิมพ์อยู่ หรือพิมพ์ <b>@</b> ในช่องพิมพ์เพื่อเลือกชื่อ · คนที่ถูกแท็กจะได้รับแจ้งเตือน</p>
+  <input type="search" class="ppl-q" id="pplQ" placeholder="ค้นหาชื่อ / แผนก" autocomplete="off">
+  <div id="pplList"></div>
+</div></div>
+<!-- บัญชีของฉัน -->
+<div class="sheet-bg" id="acctBg"><div class="sheet" role="dialog" aria-modal="true" style="max-width:420px">
+  <div class="top"><div class="t"><small>บัญชีของฉัน</small><h2 id="acName"></h2></div><button class="x" id="acX" aria-label="ปิด">×</button></div>
+  <div class="acinfo" id="acInfo"></div>
+  <a class="btn ghost acadmin" href="/users.html"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg>จัดการผู้ใช้ (Admin)</a>
+  <button class="btn ghost" id="acLogout" type="button" style="width:100%;margin-top:14px;color:var(--red)">ออกจากระบบ</button>
+</div></div>
+<!-- ชื่อผู้ตรวจของเครื่องนี้ -->
+<div class="sheet-bg" id="nameBg">
+  <div class="sheet" role="dialog" aria-modal="true" style="max-width:460px">
+    <div class="top"><div class="t"><small>เครื่องนี้</small><h2>ชื่อผู้ตรวจ</h2></div><button class="x" id="nameClose" aria-label="ปิด">×</button></div>
+    <p class="note" style="margin:0 0 10px">ตั้งครั้งเดียว เครื่องนี้จะจำไว้และใส่ให้อัตโนมัติทุกครั้งที่กรอกฟอร์ม</p>
+    <input type="text" id="nameInput" list="inspList" placeholder="พิมพ์ชื่อ หรือเลือกจากรายชื่อด้านล่าง" autocomplete="off">
+    <div class="namechips" id="nameChips"></div>
+    <button class="btn submit" id="nameSave" type="button">บันทึกชื่อ</button>
+  </div>
+</div>
+<!-- ค้นหาทุกอย่าง -->
+<div class="sheet-bg" id="srBg"><div class="sheet srs" role="dialog" aria-modal="true" aria-label="ค้นหา">
+  <div class="srtop"><span class="sri"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><input type="search" id="srIn" placeholder="ค้นหา หัวข้อ · สิ่งที่พบ · ผู้ตรวจ · เรื่องติดตาม · ความคิดเห็น" autocomplete="off" enterkeyhint="search"><button class="x" id="srX" aria-label="ปิด">×</button></div>
+  <div class="srf" id="srF"></div>
+  <div id="srOut"></div>
+</div></div>
+<!-- การแจ้งเตือน -->
+<div class="ntbg" id="ntBg"><div class="ntp" id="ntPanel" role="dialog" aria-label="การแจ้งเตือน">
+  <div class="nth"><b>การแจ้งเตือน</b><div class="seg" id="ntTabs"><button type="button" data-nt="mine">ของฉัน</button><button type="button" data-nt="all">ทั้งหมด</button></div><button class="x" id="ntX" aria-label="ปิด">×</button></div>
+  <div id="ntList"></div><div class="ntf" id="ntFoot"></div>
+</div></div>
+<!-- เรื่องที่ต้องติดตาม: เพิ่ม / แก้ไข / อัปเดตความคืบหน้า -->
+<div class="sheet-bg" id="fuBg">
+  <div class="sheet fu-sheet" role="dialog" aria-modal="true">
+    <div class="top"><div class="t"><small>เรื่องที่ต้องติดตาม</small><h2 id="fuH">เพิ่มเรื่องใหม่</h2></div><button class="x" id="fuClose" aria-label="ปิด">×</button></div>
+    <div id="fuBody"></div>
+  </div>
+</div>
+<!-- กราฟแนวโน้มรายหัวข้อ -->
+<div class="sheet-bg" id="trBg">
+  <div class="sheet tr-sheet" role="dialog" aria-modal="true">
+    <div class="top"><div class="t"><small id="trZone"></small><h2 id="trTitle"></h2></div><button class="x" id="trClose" aria-label="ปิด">×</button></div>
+    <div class="seg sm tr-rng" id="trRange"></div>
+    <div id="trBody"></div>
+  </div>
+</div>
+<!-- editor -->
+<div class="sheet-bg" id="editBg">
+  <div class="sheet edit" role="dialog" aria-modal="true">
+    <div class="top"><div class="t"><small>ผู้ดูแลระบบ</small><h2>แก้ไขหัวข้อ Checklist</h2></div><button class="x" id="editClose" aria-label="ปิด">×</button></div>
+    <p class="note" style="margin:0 0 12px">แก้ชื่อ/ลำดับ/เพิ่ม/ลบ รายการได้ · รายการที่ลบจะไม่แสดงในฟอร์ม แต่ข้อมูลย้อนหลังยังอยู่ · มีสำรองไฟล์เดิมให้อัตโนมัติ</p>
+    <div class="edtools" id="edTools"></div>
+    <div id="editZones"></div>
+    <button type="button" class="btn ghost addpage" id="addZone">＋ เพิ่มพื้นที่</button>
+    <div class="editbar"><button class="btn ghost" id="editCancel" type="button">ยกเลิก</button><button class="btn" id="editSave" type="button">บันทึกการแก้ไข</button></div>
+  </div>
+</div>
+<div class="subfull" id="subFull"><div class="box"><button class="x" id="subFullX" aria-label="ปิด">×</button><div id="subFullBody"></div></div></div>
+<div class="lb" id="lb">
+  <div class="lb-stage" id="lbStage"><img id="lbImg" alt="" draggable="false"><video id="lbVid" controls playsinline hidden></video></div>
+  <button class="lb-btn lb-x" id="lbX" aria-label="ปิด">×</button>
+  <button class="lb-btn lb-prev" id="lbPrev" aria-label="รูปก่อนหน้า">‹</button>
+  <button class="lb-btn lb-next" id="lbNext" aria-label="รูปถัดไป">›</button>
+  <div class="lb-bar"><span id="lbCount"></span>
+    <button class="lb-z" id="lbOut" aria-label="ซูมออก">−</button><button class="lb-z" id="lbIn" aria-label="ซูมเข้า">+</button>
+    <span class="lb-hint">ดับเบิลคลิก / แตะสองครั้ง หรือหมุนลูกกลิ้งเพื่อซูม · ลากเพื่อเลื่อน</span></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<div class="prfull" id="prFull" hidden></div>
+<div class="prpop" id="prPop" hidden></div>
+<div class="guide" id="prCols" hidden></div>
+<div class="guide" id="guide" hidden></div>
+<div class="guide" id="pdrCfg" hidden></div>
+<script src="/app/index.js?v={{js:index}}"></script>
+</body>
+</html>

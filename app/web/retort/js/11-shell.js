@@ -1,0 +1,42 @@
+/* ---------- shell ---------- */
+function renderNav() {
+  // พนักงาน: เห็นเฉพาะ บันทึก + รายการ เสมอ · หัวหน้า: ทุกแท็บตามที่ตั้งไว้ในแท็บ ปรับแต่ง
+  let vis = S.role === "sup" ? U.tabs.filter(t => t.show) : U.tabs.filter(t => STAFF_TABS.includes(t.k));
+  // มือถือ (ทั้งหัวหน้าและพนักงาน): เหลือ บันทึก · รายการ (ปัญหา + IR) · รอบหม้อ · Survey ตามลำดับเดิม
+  if (MOBILE_MQ.matches) { const mv = U.tabs.filter(t => MOBILE_TABS.includes(t.k) && (t.show || S.role !== "sup")); if (mv.length) vis = mv; }
+  const home = MY.p.home && vis.some(t => t.k === MY.p.home) ? MY.p.home : U.defaultTab;  // หน้าแรกของฉัน
+  const dflt = vis.some(t => t.k === home) ? home : vis[0].k;
+  // เครื่องที่ยังไม่เคยเลือกแท็บ: เปิดแท็บเริ่มต้นตามการตั้งค่า (เลิกทำทันทีที่ผู้ใช้กดอะไรก็ตาม)
+  if (S.viewAuto) { if (!S.view || S.view === S.autoPick) S.view = S.autoPick = dflt; else S.viewAuto = false; }
+  if (S.view === "irlist") S.view = "list";  // รายการ IR รวมเข้ากับ รายการ แล้ว (บันทึกปัญหา = ออก IR)
+  if (!vis.some(t => t.k === S.view)) S.view = dflt;
+  const cur = S.view;
+  $("#nav").innerHTML = vis.map(t => `<button data-view="${t.k}" class="${cur === t.k ? "on" : ""}">${I(VIEW_ICON[t.k])}${esc(t.label)}</button>`).join("");
+}
+function render() {
+  applyProgOverrides();
+  RANK = RANK_COLOR = null;
+  applyUI();
+  $("#userBtn").textContent = initials(S.user);
+  renderNav();
+  $("#main").classList.toggle("wide", S.view === "pcgmp" || S.view === "analyze" || S.view === "list" || S.view === "survey" || S.view === "irlist" || S.view === "pd");
+  $("#main").classList.toggle("xwide", S.view === "analyze");
+  $("#main").classList.toggle("vset", S.view === "settings" || S.view === "ui");
+  vsetWatch();
+  S.charts = {}; $("#main").classList.remove("split");
+  document.body.classList.remove("svfull");  // ออกจากตาราง Survey แบบเต็มจอ เมื่อไปแท็บอื่น
+  ({ pcgmp: viewPcgmp, log: viewLog, list: viewList, analyze: viewAnalyze, progs: viewProgs, survey: viewSurvey, runs: viewRuns, irlist: viewIRList, pd: viewPD, ai: viewAI, settings: viewSettings, ui: viewUI })[S.view || "log"]();
+  if (S.view !== "log") markAnim(S.view);
+  if (!S.user) askName(true);
+  persistSoon();
+}
+/* เล่นแอนิเมชันเข้าหน้าเฉพาะตอนเปลี่ยนหน้า/ขั้นตอน (ไม่เล่นซ้ำตอนซิงก์ข้อมูลหรือเปลี่ยนตัวกรอง) */
+let animKey = "";
+function markAnim(k) { $("#main").classList.toggle("anim", k !== animKey); animKey = k; }
+$("#nav").onclick = e => { const b = e.target.closest("[data-view]"); if (!b) return; S.navUsed = true; S.view = b.dataset.view; S.viewAuto = false; lsSet("rt_view", S.view); if (S.view === "log" && !S.editingId) S.draft = null; S.justSaved = null; render(); window.scrollTo(0, 0); };
+$("#userBtn").onclick = () => myPanel();
+myLoad();
+document.addEventListener("pointerdown", () => { S.viewAuto = false; }, true);
+// กลับเข้าหน้านี้จากปุ่มย้อนกลับ (เบราว์เซอร์คืนหน้าเดิมจากแคช) ก็ให้กลับมาที่แท็บ บันทึก เหมือนเปิดใหม่
+addEventListener("pageshow", e => { if (e.persisted && S.view !== (MY.p.home || "log")) { S.view = MY.p.home || "log"; S.justSaved = null; render(); window.scrollTo(0, 0); } });
+

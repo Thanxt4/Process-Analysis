@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Retort Analysis · ฟอร์มตรวจพื้นที่</title>
+<meta name="theme-color" content="#0f2a47">
+<link rel="icon" href="/icon-192.png">
+<style>{{inline-css:retort}}</style><!-- CSS ใส่ไว้ในหน้า: หน้า Retort เปลี่ยนสีธีมโดยแก้ข้อความใน <style> ตัวแรก (ดู js/04-ui-customize.js) -->
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="back" href="/" aria-label="กลับหน้าหลัก" title="กลับหน้าหลัก"><svg class="i" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></a>
+  <div class="ttl"><small class="brand">LINE QC / RETORT ANALYSIS</small><h1 id="title">บันทึกปัญหา Retort</h1><div class="s" id="subtitle">หาสาเหตุ · วิเคราะห์แนวโน้ม</div></div>
+  <span class="sync" id="sync"><span class="d"></span><span id="syncTxt">ในเครื่อง</span></span>
+  <button class="tbtn onl hide" id="onBtn" title="ดูว่าใครออนไลน์"><span class="stk" id="onStk"></span><span class="dot"></span><span id="onTxt">ออนไลน์</span></button>
+  <button class="tbtn bell" id="bellBtn" aria-label="การแจ้งเตือน" title="การแจ้งเตือน"><svg class="i" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><em id="bellN" hidden></em></button>
+  <span class="rolepill hide" id="rolePill"></span>
+  <button class="av" id="userBtn" aria-label="ผู้ใช้"></button>
+  <button class="lgout hide" id="logoutBtn" title="ออกจากระบบ" aria-label="ออกจากระบบ"><svg class="i" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg><span>ออก</span></button>
+</div></header>
+<nav class="nav"><div class="sb-brand"><span class="sb-logo"><svg class="i" viewBox="0 0 24 24"><path d="M10 13.5a4 4 0 1 0 4 0V5a2 2 0 0 0-4 0v8.5"/><path d="M10 9h4"/></svg></span><span><b>Retort</b><small>Analysis</small></span></div>
+  <div class="sb-lab">เมนู</div><div class="in" id="nav"></div>
+  <a class="sb-home" href="/"><svg class="i" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>กลับหน้าหลัก</a></nav>
+<div class="wrap sitebn-w" id="siteBannerW" hidden><div class="sitebn" id="siteBanner"></div></div>
+<main class="wrap" id="main"></main>
+<div id="modalRoot"></div>
+<div class="lock hide" id="lock"><form class="lockbox" id="lockForm">
+  <div class="okic" style="background:var(--accbg);color:var(--acc)"><svg class="i" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>
+  <small class="lk-brand">LINE QC</small><h2>Retort Analysis</h2><p class="sub" style="margin:4px 0 12px">เข้าสู่ระบบด้วยรหัสของคุณ · เข้าครั้งเดียว เครื่องนี้จะจำไว้</p>
+  <div class="lk-roles"><span><b>พนักงาน</b>บันทึก · รายการ</span><span><b>หัวหน้า (Supervisor)</b>ทุกเมนู · อนุมัติ</span></div>
+  <input type="password" id="lockPin" inputmode="numeric" autocomplete="current-password" placeholder="รหัสผ่าน" style="text-align:center;font-size:22px;letter-spacing:6px">
+  <p class="sub" id="lockErr" style="color:var(--bad);min-height:20px;margin:8px 0 0"></p>
+  <button class="pri blk savebig" type="submit" style="margin-top:6px">เข้าสู่ระบบ</button>
+  <a href="/" class="sub" style="display:block;margin-top:14px;color:var(--acc)">กลับหน้าหลัก</a>
+</form></div>
+
+<script src="/app/retort.js?v={{js:retort}}"></script>
+</body>
+</html>

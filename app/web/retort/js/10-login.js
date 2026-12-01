@@ -1,0 +1,33 @@
+/* ---------- เข้าสู่ระบบ: หัวหน้า (Supervisor) / พนักงาน ---------- */
+const STAFF_TABS = ["log", "list", "runs", "survey"];  // Process Deviation: เฉพาะรหัสหัวหน้า
+const MOBILE_TABS = ["log", "list", "runs", "survey"];
+const MOBILE_MQ = matchMedia("(max-width:700px), (hover:none) and (pointer:coarse) and (max-height:500px)");
+MOBILE_MQ.addEventListener("change", () => { if (typeof renderNav === "function" && S.loaded !== undefined) { renderNav(); render(); } });
+const ROLE_NAME = { sup: "หัวหน้า", staff: "พนักงาน" };
+function setRole(role) {
+  S.role = role || ""; S.canAdmin = S.role === "sup"; lsSet("rt_role", S.role);
+  const pill = $("#rolePill"); pill.textContent = ROLE_NAME[S.role] || ""; pill.className = "rolepill " + (S.role ? "r-" + S.role : "hide");
+  $("#logoutBtn").classList.toggle("hide", !S.role);
+}
+$("#logoutBtn").onclick = () => confirmBox(`ออกจากระบบ (${ROLE_NAME[S.role] || ""})?`, () => {
+  authEpoch++; jpost("/api/retort/logout", {}).catch(() => {});  // ไม่ต้องรอเซิร์ฟเวอร์ ออกทันที
+  clearTimeout(cacheT); setRole(""); S.pin = ""; S.items = {}; S.loaded = false; lastSync = 0; S.draft = null; S.editingId = null; S.justSaved = null;
+  closeModal(); showLock(true); render();
+});
+function showLock(on) { $("#lock").classList.toggle("hide", !on); if (on) setTimeout(() => $("#lockPin").focus(), 50); }
+$("#lockForm").onsubmit = async e => {
+  e.preventDefault(); const pin = $("#lockPin").value.trim(); if (!pin) return;
+  const btn = $("#lockForm [type=submit]"); if (btn.disabled) return; btn.disabled = true; btn.textContent = "กำลังเข้าสู่ระบบ…"; $("#lockErr").textContent = "";
+  try { const r = await jpost("/api/retort/login", { pin }); authEpoch++; $("#lockPin").value = ""; setRole(r.role); S.viewAuto = false; S.view = MY.p.home || "log";
+    await loadCache();  // ข้อมูลที่จำไว้ในเครื่อง → แสดงได้ทันที
+    showLock(false); render(); toast(`เข้าสู่ระบบแล้ว · ${r.role_name || ""}`); syncAll(!lastSync); }
+  catch (err) { $("#lockErr").textContent = err.message || "รหัสไม่ถูกต้อง"; $("#lockPin").select(); }
+  finally { btn.disabled = false; btn.textContent = "เข้าสู่ระบบ"; }
+};
+async function unlockAdmin() {
+  const pin = prompt("ใส่รหัสแก้ไขหัวข้อ (รหัสเดียวกับหน้าแก้ไข Checklist)"); if (!pin) return false;
+  try { await jpost("/api/admin/check", { pin }); S.pin = pin; S.canAdmin = true; toast("ปลดล็อกการแก้ไขแล้ว"); return true; }
+  catch (e) { toast(e.message || "รหัสไม่ถูกต้อง"); return false; }
+}
+function softRender() { const a = document.activeElement; if (a && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) return; if ($("#modalRoot").innerHTML) return; render(); }
+

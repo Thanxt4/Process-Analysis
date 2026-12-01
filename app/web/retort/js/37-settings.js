@@ -1,0 +1,98 @@
+/* ---------- settings ---------- */
+/* หน้าตั้งค่า (2 คอลัมน์): จัดการ์ดแบบ masonry ให้แต่ละการ์ดต่อจากใบด้านบนทันที ไม่เว้นช่องว่างตามการ์ดที่สูงกว่าในแถว */
+let VSET_RO = null, VSET_MO = null, VSET_T = 0;
+function vsetLayout() {
+  const m = $("#main"); if (!m) return; const on = m.classList.contains("vset") && innerWidth >= 1000;
+  [...m.children].forEach(c => { if (!on) { c.style.gridRowEnd = ""; return; }
+    const cs = getComputedStyle(c), h = c.getBoundingClientRect().height + parseFloat(cs.marginTop || 0) + parseFloat(cs.marginBottom || 0);
+    c.style.gridRowEnd = "span " + Math.max(1, Math.ceil(h / 2)); });
+}
+const vsetQueue = () => { cancelAnimationFrame(VSET_T); VSET_T = requestAnimationFrame(vsetLayout); };
+function vsetWatch() {
+  const m = $("#main"); if (!m || typeof ResizeObserver === "undefined") return;
+  if (!VSET_RO) { VSET_RO = new ResizeObserver(vsetQueue); addEventListener("resize", vsetQueue);
+    VSET_MO = new MutationObserver(() => { VSET_RO.disconnect(); if (m.classList.contains("vset")) [...m.children].forEach(c => VSET_RO.observe(c)); vsetQueue(); });
+    VSET_MO.observe(m, { childList: true }); }
+  VSET_RO.disconnect(); if (m.classList.contains("vset")) [...m.children].forEach(c => VSET_RO.observe(c)); vsetQueue();
+}
+function viewSettings() {
+  const ro = !S.canAdmin;
+  let h = ro ? `<div class="alert a-warn">${I("info")}<div style="flex:1">ดูได้อย่างเดียว · ผู้ดูแลกดปลดล็อกเพื่อแก้หัวข้อ/สาเหตุ/รายชื่อ Retort</div><button class="pri sm" id="unlock">ปลดล็อกแก้ไข</button></div>` : "";
+  h += `<div class="alert a-info">${I("info")}<div>เพิ่มหัวข้อปัญหาและสาเหตุได้ที่นี่ หัวข้อที่ปิดไว้จะไม่ขึ้นในหน้าบันทึก แต่ข้อมูลเก่ายังอยู่ในการวิเคราะห์</div></div>`;
+
+  h += "<!--ADDCAT-->";  // กล่องเพิ่มหัวข้อ: อยู่บนสุดก่อนรายการหัวข้อ (ไม่ลอยตามจอ)
+  S.config.categories.forEach((c, ci) => {
+    if (c.deleted) return;  // หัวข้อที่ลบแล้ว (เก็บไว้ให้ประวัติเก่าแสดงชื่อได้)
+    h += `<div class="card" id="cat-${esc(c.id)}"><div class="sec"><span class="ic" style="background:${grpOf(c).color}1f;color:${grpOf(c).color}">${I(grpOf(c).icon)}</span><div class="t"><input data-cname="${ci}" value="${esc(c.name)}" ${ro ? "disabled" : ""} style="font-weight:600"></div></div>
+      <div class="row sp" style="margin-bottom:6px"><span class="lab" style="margin:0">ใช้งาน</span><div class="seg" style="width:180px"><button data-cact="${ci}" data-v="1" class="${c.active ? "on" : ""}" ${ro ? "disabled" : ""}>เปิด</button><button data-cact="${ci}" data-v="0" class="${!c.active ? "on" : ""}" ${ro ? "disabled" : ""}>ปิด</button></div></div>
+      <div class="row sp" style="margin-bottom:6px"><span class="lab" style="margin:0">กลุ่ม (สี/ไอคอน)</span><select data-cgrp="${ci}" style="width:auto;min-height:42px;font-size:15px;padding:6px 36px 6px 12px" ${ro ? "disabled" : ""}>${Object.keys(GROUPS).map(g => `<option value="${g}" ${(c.grp || "other") === g ? "selected" : ""}>${esc(GROUPS[g].name)}</option>`).join("")}</select></div>
+      <span class="lab" style="margin-top:12px">สาเหตุ (${c.causes.length})</span>
+      ${c.causes.map((x, i) => `<div class="set-row"><input class="grow" data-cause-ed="${ci}.${i}" value="${esc(x)}" ${ro ? "disabled" : ""}>${ro ? "" : `<button class="ghost sm" data-cmv="${ci}.${i}.-1" aria-label="เลื่อนขึ้น">${I("up")}</button><button class="ghost sm danger" data-cdel="${ci}.${i}" aria-label="ลบ">${I("x")}</button>`}</div>`).join("")}
+      ${ro ? "" : `<div class="set-row"><input class="grow" id="newCause${ci}" placeholder="เพิ่มสาเหตุใหม่"><button class="soft sm" data-cadd="${ci}">${I("plus")}เพิ่ม</button></div>`}
+      ${(() => { const others = [...new Set(Object.values(S.items).filter(x => x.category === c.id && x.cause === "__other" && x.causeOther).map(x => x.causeOther.trim()))]; return others.length && !ro ? `<p class="sub" style="margin:10px 0 4px">สาเหตุที่พนักงานพิมพ์เองใน "อื่นๆ" กดเพื่อเพิ่มเป็นสาเหตุมาตรฐาน:</p><div class="chips">${others.slice(0, 15).map(o => `<button class="chip" data-promote="${ci}" data-txt="${esc(o)}">${I("plus")}${esc(o)}</button>`).join("")}</div>` : ""; })()}
+      <span class="lab" style="margin-top:16px">ช่องค่าที่วัด</span>
+      ${(c.fields || []).map((fl, i) => `<div class="set-row"><input class="grow" data-fl="${ci}.${i}.label" value="${esc(fl.label)}" ${ro ? "disabled" : ""}><input style="width:80px" data-fl="${ci}.${i}.unit" value="${esc(fl.unit || "")}" placeholder="หน่วย" ${ro ? "disabled" : ""}>${ro ? "" : `<button class="ghost sm danger" data-fdel="${ci}.${i}" aria-label="ลบ">${I("x")}</button>`}</div>`).join("")}
+      ${ro ? "" : `<button class="dash blk sm" data-fadd="${ci}" style="margin-top:8px">${I("plus")}เพิ่มช่องค่าที่วัด</button>`}
+      <button class="ghost sm danger" data-catdel="${esc(c.id)}" style="margin-top:12px">${I("trash")}ลบหัวข้อนี้ (ต้องใส่รหัสผ่าน)</button>
+    </div>`;
+  });
+  const nDemo = Object.values(S.items).filter(x => x.demo).length;
+  if (nDemo && !ro) h += `<div class="card">${sec("info", "ข้อมูลตัวอย่าง (Demo)", `มีข้อมูลตัวอย่าง ${nDemo} รายการ ลบออกก่อนเริ่มใช้งานจริง`)}<button class="blk danger" id="delDemo">${I("trash")}ลบข้อมูลตัวอย่างทั้งหมด</button></div>`;
+  h += `<div class="card">${sec("spark", "ผู้ช่วย AI", AI.status ? (AI.status.configured ? `ตั้งค่าแล้ว${AI.status.from_env ? " (จาก start_server.bat)" : ""}` : "ยังไม่ได้ตั้งค่า API Key") : "")}
+    <div class="row"><input id="gemKey" type="password" placeholder="วาง API Key (ขึ้นต้นด้วย AIza…)" autocomplete="off" ${ro ? "disabled" : ""}><button class="pri" id="gemSave" style="flex:0 0 auto" ${ro ? "disabled" : ""}>บันทึก</button></div>
+    <small class="hint">สร้าง Key ได้ที่ Google AI Studio (aistudio.google.com) · Key เก็บไว้ที่เครื่อง server เท่านั้น ไม่ส่งไปที่มือถือ · เว้นว่างแล้วกดบันทึก = ลบ Key</small></div>`;
+  h += `<div class="card">${sec("grid", "หม้อของแต่ละพื้นที่", "ใช้แสดงในหน้าบันทึก (เลือกพื้นที่ → หม้อ) คั่นด้วยเครื่องหมายจุลภาค")}
+    ${plantsList().map(pl => `<label class="f" style="margin-top:8px"><span class="lab">${pl}</span><input data-plret="${pl}" value="${esc(plantRetorts(pl).join(", "))}" ${ro ? "disabled" : ""}></label>`).join("")}</div>`;
+  const addBox = ro ? "" : `<div class="card addcat">${sec("plus", "เพิ่มหัวข้อปัญหาใหม่", `ตอนนี้มี ${S.config.categories.filter(c => !c.deleted).length} หัวข้อ · หัวข้อใหม่จะขึ้นในหน้าบันทึกทันที`)}
+    <div class="addcat-r"><input id="newCat" placeholder="ชื่อหัวข้อ เช่น Cooling ผิดปกติ, Flow rate ต่ำ" maxlength="120" autocomplete="off">
+      <select id="newCatGrp" aria-label="กลุ่ม">${Object.keys(GROUPS).map(g => `<option value="${g}" ${g === "other" ? "selected" : ""}>${esc(GROUPS[g].name)}</option>`).join("")}</select>
+      <button class="pri" id="addCat">${I("plus")}เพิ่มหัวข้อ</button></div><div class="addcat-err" id="newCatErr"></div></div>`;
+  h = h.replace("<!--ADDCAT-->", addBox);
+  $("#main").innerHTML = h;
+  if (!AI.status) aiStatus().then(() => { if (S.view === "settings") { const y = window.scrollY; viewSettings(); window.scrollTo(0, y); } });
+  $("#main").querySelectorAll("[data-catdel]").forEach(b => b.onclick = () => askDelete("category", b.dataset.catdel, () => { const y = window.scrollY; viewSettings(); window.scrollTo(0, y); }));
+  if (ro) { $("#unlock").onclick = async () => { if (await unlockAdmin()) viewSettings(); }; return; }
+  $("#gemSave").onclick = async () => {
+    try { const r = await jpost("/api/retort/ai/key", { pin: S.pin, key: $("#gemKey").value.trim() }); AI.status = null; await aiStatus(); toast(r.configured ? "บันทึก API Key แล้ว" : "ลบ API Key แล้ว"); viewSettings(); }
+    catch (e) { toast(e.message); } };
+  const m = $("#main"); let t;
+  const later = () => { clearTimeout(t); t = setTimeout(saveConfig, 700); };
+  m.oninput = e => {
+    const x = e.target, ds = x.dataset;
+    if (ds.cname) { S.config.categories[+ds.cname].name = x.value; later(); }
+    else if (ds.causeEd) { const [ci, i] = ds.causeEd.split(".").map(Number); S.config.categories[ci].causes[i] = x.value; later(); }
+    else if (ds.fl) { const [ci, i, k] = ds.fl.split("."); S.config.categories[+ci].fields[+i][k] = x.value; later(); }
+    else if (ds.cgrp) { S.config.categories[+ds.cgrp].grp = x.value; saveConfig(); const y = window.scrollY; viewSettings(); window.scrollTo(0, y); }
+    else if (ds.plret) { S.config.plantRetorts = { ...(S.config.plantRetorts || {}), [ds.plret]: x.value.split(",").map(v => v.trim().toUpperCase()).filter(Boolean) }; later(); }
+    else if (x.id === "retCfg") { S.config.retorts = x.value.split(",").map(s => s.trim().toUpperCase()).filter(Boolean); later(); }
+  };
+  m.onkeydown = e => { if (e.key !== "Enter") return; const t = e.target;
+    if (t.id === "newCat") { e.preventDefault(); $("#addCat").click(); }
+    else if (/^newCause\d+$/.test(t.id)) { e.preventDefault(); const b = m.querySelector(`[data-cadd="${t.id.slice(8)}"]`); if (b) b.click(); } };
+  m.onclick = e => {
+    const b = e.target.closest("button"); if (!b) return; const ds = b.dataset; const C = S.config.categories;
+    const redo = () => { saveConfig(); const y = window.scrollY; viewSettings(); window.scrollTo(0, y); };
+    if (ds.cact) { C[+ds.cact].active = ds.v === "1"; redo(); }
+    else if (ds.cadd) { const inp = $("#newCause" + ds.cadd); const v = inp.value.trim(); if (v && !C[+ds.cadd].causes.includes(v)) { C[+ds.cadd].causes.push(v); redo(); } }
+    else if (ds.cdel) { const [ci, i] = ds.cdel.split(".").map(Number); confirmBox(`ลบสาเหตุ "${C[ci].causes[i]}"? รายการเก่ายังเก็บชื่อสาเหตุนี้ไว้`, () => { C[ci].causes.splice(i, 1); redo(); }); }
+    else if (ds.cmv) { const [ci, i] = ds.cmv.split(".").map(Number); if (i > 0) { const a = C[ci].causes; [a[i-1], a[i]] = [a[i], a[i-1]]; redo(); } }
+    else if (ds.promote) { const ci = +ds.promote, txt = ds.txt; if (!C[ci].causes.includes(txt)) C[ci].causes.push(txt);
+      Object.values(S.items).filter(x => x.category === C[ci].id && x.cause === "__other" && (x.causeOther || "").trim() === txt).forEach(x => { x.cause = txt; x.causeOther = ""; saveItem(x); }); redo(); toast("เพิ่มเป็นสาเหตุมาตรฐานแล้ว"); }
+    else if (ds.fadd) { const c = C[+ds.fadd]; c.fields = c.fields || []; c.fields.push({ key: uid("f"), label: "ค่าใหม่", unit: "" }); redo(); }
+    else if (ds.fdel) { const [ci, i] = ds.fdel.split(".").map(Number); C[ci].fields.splice(i, 1); redo(); }
+    else if (b.id === "delDemo") { const ids = Object.values(S.items).filter(x => x.demo).map(x => x.id); confirmBox(`ลบข้อมูลตัวอย่าง ${ids.length} รายการ?`, async () => { for (const id of ids) await deleteItem(id); toast("ลบข้อมูลตัวอย่างแล้ว"); render(); }); }
+    else if (b.id === "addCat") {
+      const inp = $("#newCat"), v = inp.value.replace(/\s+/g, " ").trim(), err = $("#newCatErr");
+      if (!v) { err.textContent = "พิมพ์ชื่อหัวข้อก่อน"; inp.focus(); return; }
+      const dup = C.find(c => c.name.trim().toLowerCase() === v.toLowerCase());
+      if (dup && !dup.deleted) { err.textContent = `มีหัวข้อ "${dup.name}" อยู่แล้ว`; inp.select(); return; }
+      let id = dup ? dup.id : uid("c");
+      if (dup) { dup.deleted = false; dup.active = true; dup.grp = $("#newCatGrp").value; }  // เคยลบไปแล้ว → นำกลับมา (ประวัติเก่ายังผูกกับหัวข้อเดิม)
+      else C.push({ id, name: v, active: true, causes: [], fields: [], grp: $("#newCatGrp").value });
+      saveConfig(); viewSettings(); toast(`เพิ่มหัวข้อ "${v}" แล้ว · เพิ่มสาเหตุต่อได้เลย`);
+      const card = document.getElementById("cat-" + id);
+      if (card) { card.scrollIntoView({ behavior: "smooth", block: "center" }); card.classList.add("flashnew"); setTimeout(() => card.classList.remove("flashnew"), 2600);
+        const ci = C.findIndex(c => c.id === id), ni = $("#newCause" + ci); if (ni) setTimeout(() => ni.focus({ preventScroll: true }), 500); } }
+  };
+}
+

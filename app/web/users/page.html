@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1a2e">
+<link rel="icon" href="/icon-192.png">
+<title>Admin · Process Control &amp; GMP</title>
+<link rel="stylesheet" href="/app/users.css?v={{css:users}}">
+</head>
+<body>
+<!-- เข้าสู่ระบบ Admin -->
+<div class="gate" id="gate" hidden><form class="gcard" id="gForm" autocomplete="off">
+  <div class="gbadge"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg></div>
+  <h1>ผู้ดูแลระบบ (Admin)</h1>
+  <p class="sub">สำหรับผู้ดูแลระบบ · เข้าครั้งเดียว เครื่องนี้จำไว้จนกว่าจะออกจากระบบ</p>
+  <div class="fld"><svg class="ic lead" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+    <input type="password" id="gPw" placeholder="รหัส Admin" autocomplete="current-password" required>
+    <button type="button" class="eye" data-eye="gPw" aria-label="แสดงรหัส"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+  <p class="err" id="gErr"></p>
+  <button class="go" id="gGo" type="submit">เข้าสู่ระบบ Admin</button>
+  <a class="back" href="/">← กลับหน้าหลัก</a>
+</form></div>
+
+<!-- หน้าจัดการ -->
+<div id="app" hidden>
+<header><div class="wrap hrow">
+  <div class="t"><small>PROCESS CONTROL &amp; GMP / ADMIN</small><h1 id="vTitle">ภาพรวมระบบ</h1></div>
+  <a class="hbtn" href="/">หน้าหลัก</a><button class="hbtn" id="out" type="button">ออกจากระบบ Admin</button>
+</div>
+<div class="wrap"><nav class="vtabs" id="vtabs"><button data-v="mon" class="on">ภาพรวมระบบ</button><button data-v="users">ผู้ใช้</button><button data-v="site">ตั้งค่าหน้าบ้าน</button></nav></div></header>
+<main class="wrap" id="v-mon"><div id="mon"><div class="empty">กำลังโหลด…</div></div></main>
+<main class="wrap" id="v-site" hidden><div id="site"><div class="empty">กำลังโหลด…</div></div></main>
+<main class="wrap" id="v-users" hidden>
+  <div class="stats" id="stats"></div>
+  <div class="bar">
+    <div class="sx"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" id="q" placeholder="ค้นหา ชื่อ / รหัสพนักงาน" autocomplete="off"></div>
+    <button class="add" id="addBtn" type="button"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>เพิ่มผู้ใช้</button>
+  </div>
+  <div class="list" id="list"></div>
+  <p class="mut" style="margin:12px 2px 40px">เปลี่ยนชื่อแล้ว ผลตรวจที่ส่งไปก่อนหน้ายังแสดงชื่อเดิม · ระงับบัญชี = เข้าสู่ระบบไม่ได้และออกจากทุกเครื่องทันที</p>
+</main>
+</div>
+<div id="modal"></div>
+<div class="toast" id="toast"></div>
+<script src="/app/users.js?v={{js:users}}"></script>
+</body>
+</html>

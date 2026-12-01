@@ -1,0 +1,71 @@
+/* ===== วงกลมสีส้มเลื่อนตามแท็บ (ทุกขนาดจอ) ===== */
+nav.tabs .tab-ind{position:absolute;left:0;bottom:-38px;transform:translateX(-50%);box-sizing:border-box;width:78px;height:78px;border-radius:50%;display:grid;place-items:center;
+  background:linear-gradient(135deg,var(--orange-500),var(--orange-400));color:#fff;border:7px solid #f2f6fc;box-shadow:0 12px 22px rgba(249,115,22,.38);pointer-events:none;z-index:2;opacity:0;
+  transition:left .5s cubic-bezier(.34,1.45,.5,1),opacity .2s}
+nav.tabs .tab-ind svg{width:26px;height:26px;position:static!important;transform:none!important;padding:0!important;border:0!important;background:none!important;box-shadow:none!important;animation:tindpop .45s ease}
+@keyframes tindpop{0%{transform:scale(.4) rotate(-30deg);opacity:0}100%{transform:none;opacity:1}}
+nav.tabs button.on svg{display:none!important}
+@media(min-width:700px){nav.tabs button.on{padding-top:26px!important}}
+/* ===== Checklist: ปุ่มเมนูย่อย / การ์ดพื้นที่ที่เลือก = สีน้ำเงิน ===== */
+.cknav button.on{background:linear-gradient(135deg,var(--blue-700),var(--blue-500))!important;color:#fff!important;box-shadow:0 6px 14px rgba(37,99,235,.35)!important}
+.ckp-z.on{border-color:var(--blue-600)!important;background:#f5f9ff!important;box-shadow:0 8px 20px -12px rgba(37,99,235,.8)!important}
+.ckp-bar i{background:linear-gradient(90deg,var(--blue-700),var(--blue-500))!important}
+.ckp-deck.on .ckp-bar i{background:#fff!important}
+/* ===== รวมผลตรวจ: การ์ดแนวนอน รูปซ้าย รายละเอียดขวา ===== */
+.pb-grid{grid-template-columns:repeat(auto-fill,minmax(400px,1fr))!important;gap:12px!important}
+.pb-t.pbc{display:grid!important;grid-template-columns:128px minmax(0,1fr);gap:14px;align-items:stretch;aspect-ratio:auto!important;max-height:none!important;min-height:176px;padding:10px!important;
+  background:#fff!important;border:1.5px solid var(--bd)!important;border-radius:18px!important;box-shadow:0 6px 18px rgba(30,64,175,.08)}
+.pb-t.pbc:hover{border-color:var(--bdh)!important}
+.pb-t.pbc.on{outline:3px solid var(--blue-600)!important}
+.pb-t.pbc .pb-ph{position:relative;display:block;margin:0!important;height:100%;min-height:156px;border-radius:12px;overflow:hidden;background:var(--slate-200)}
+.pb-t.pbc .pb-ph>div{width:100%;height:100%;margin:0;border-radius:0;aspect-ratio:auto}.pb-t.pbc .pb-ph>div.more{display:none}
+.pb-t.pbc .pb-ph img{width:100%;height:100%;object-fit:cover}
+.pb-t.pbc .pb-ph.none{display:grid;place-items:center;color:var(--slate-400);font-size:13px;font-weight:700;background:repeating-linear-gradient(45deg,var(--slate-100) 0 10px,#e9eef5 10px 20px)}
+.pb-t.pbc.okt .pb-ph.none{color:var(--green-600);font-size:30px;background:var(--green-100)}
+.pb-t.pbc .pb-phn{position:absolute;left:7px;bottom:7px;font-style:normal;font-size:12px;font-weight:800;color:#fff;background:rgba(15,23,42,.72);border-radius:8px;padding:2px 8px;pointer-events:none}
+.pb-t.pbc .pb-bd{display:flex;flex-direction:column;gap:4px;min-width:0;padding:4px 2px 2px 0;white-space:normal;overflow:visible;margin:0;max-width:none;font-size:inherit}
+.pb-t.pbc .pb-loc{font-size:12.5px;font-weight:700;color:var(--blue-600)!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0!important}
+.pb-t.pbc .pb-loc::before{content:"";display:inline-block;width:11px;height:11px;margin-right:5px;vertical-align:-1px;border:2px solid currentColor;border-radius:50% 50% 50% 0;transform:rotate(-45deg);box-sizing:border-box}
+.pb-t.pbc b{font-size:16px!important;line-height:1.35;color:var(--slate-900)!important;-webkit-line-clamp:2}
+.pb-t.pbc .pb-meta{font-size:12.5px;color:var(--slate-500)!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0!important}
+.pb-t.pbc .pb-meta .dpt{display:none}
+.pb-t.pbc .okn{color:var(--green-600)!important;font-weight:800}
+.pb-t.pbc .pb-ft{display:flex!important;align-items:center;gap:10px;margin-top:auto!important;white-space:normal;overflow:visible}
+.pb-t.pbc .pb-fl{display:flex;flex-direction:column;font-size:13.5px;font-weight:800;color:var(--slate-900)!important;line-height:1.2;margin:0}
+.pb-t.pbc .pb-fl small{font-size:11.5px;font-weight:600;color:var(--slate-400)}
+.pb-t.pbc .pb-fl.g{color:var(--green-700)!important}
+.pb-t.pbc .pb-ft em{display:grid;place-items:center;min-width:46px;height:46px;padding:0 8px;border-radius:13px;background:linear-gradient(135deg,#ef4444,var(--red-600));color:#fff!important;font-size:22px;font-weight:800;font-style:normal;box-shadow:0 6px 14px rgba(220,38,38,.35)}
+.pb-t.pbc.lv1 .pb-ft em{background:linear-gradient(135deg,#f87171,#ef4444)}
+.pb-t.pbc .pb-ft em.g{background:linear-gradient(135deg,#22c55e,var(--green-600));box-shadow:0 6px 14px rgba(22,163,74,.3)}
+.pb-t.pbc .pb-ft u{margin-left:auto;text-decoration:none;font-size:13.5px;font-weight:800;color:var(--blue-600);white-space:nowrap}
+.pb-t.pbc .pb-cust{margin:0}
+@media(max-width:600px){.pb-grid{grid-template-columns:1fr!important}.pb-t.pbc{grid-template-columns:112px minmax(0,1fr);min-height:168px}.pb-t.pbc b{font-size:15px!important}}
+/* ===== โทรศัพท์: แถบเมนูหลักอยู่ด้านบน + หัวแบบ 2 แถว ===== */
+@media(max-width:699px){
+  nav.tabs{position:relative!important;top:auto!important;left:auto;right:auto;bottom:auto;display:flex;margin:14px 0 36px!important;padding:0 4px!important;border:0!important;border-radius:26px!important;min-height:74px;
+    background:linear-gradient(90deg,var(--blue-700) 0%,var(--blue-600) 45%,#3b9cff 100%)!important;box-shadow:0 10px 22px rgba(37,99,235,.28)!important;z-index:5}
+  nav.tabs button{flex-direction:column;gap:5px!important;color:#fff!important;font-size:13.5px!important;font-weight:800!important;background:transparent!important;box-shadow:none!important;padding:12px 4px!important;border-radius:22px!important}
+  nav.tabs button svg{width:22px!important;height:22px!important}
+  nav.tabs button.on{background:transparent!important;color:#fff!important;justify-content:flex-start;padding-top:16px!important}
+  nav.tabs .tl{display:inline!important}nav.tabs .ts{display:none!important}
+  nav.tabs .tab-ind{width:58px;height:58px;bottom:-29px;border-width:5px}
+  nav.tabs .tab-ind svg{width:20px;height:20px}
+  main.wrap{padding-bottom:calc(24px + env(safe-area-inset-bottom))!important}
+  .toast{bottom:calc(24px + env(safe-area-inset-bottom))!important}
+  header{padding:10px 0 8px!important;padding-top:calc(10px + env(safe-area-inset-top))!important}
+  header .hrow{flex-wrap:wrap;column-gap:6px!important;row-gap:10px!important}
+  header .hrow::before{display:block!important;width:38px!important;height:38px!important;border-radius:11px!important;background-size:19px,auto,auto!important}
+  header .brand small{order:1!important;flex:1 1 0!important;min-width:0;font-size:16px!important;overflow:hidden;text-overflow:ellipsis;margin-right:0!important}
+  header #helpBtn,header .merow .bell{display:inline-flex!important;width:36px!important;height:36px!important;border:0!important;background:transparent!important;box-shadow:none!important;border-radius:10px!important}
+  header #helpBtn{order:2!important}header #srchBtn{order:3!important}header #bellBtn{order:4!important}
+  header .me{order:5!important;flex:none!important;width:40px!important;height:40px!important;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;justify-content:center}
+  header .me>span,header .me>em{display:none!important}
+  header .me>svg{width:40px!important;height:40px!important;padding:10px!important;border-radius:12px!important}
+  header .overall{order:9!important;flex:1 1 auto!important;justify-content:flex-start!important;margin:0!important;padding:7px 14px!important;font-size:13.5px!important;border-radius:14px!important}
+  header .overall .ovl{font-size:13.5px!important}header #ovIssue{margin-left:10px;padding-left:10px}
+  header .onl{order:10!important;height:auto!important;padding:0 2px!important;border:0!important;background:transparent!important;box-shadow:none!important}
+  header .onl #onTxt,header .onl .olw{display:none!important}
+  header .onl .stk i{width:26px;height:26px}
+  header .clock{display:none!important}
+}
+

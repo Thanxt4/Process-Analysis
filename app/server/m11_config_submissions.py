@@ -1,0 +1,339 @@
+@app.post("/api/login")
+async def api_login(request: Request):
+    form = await request.form()
+    if not ACCESS_CODE or str(form.get("code") or "") == ACCESS_CODE:
+        resp = JSONResponse({"ok": True})
+        resp.set_cookie("pc_access", ACCESS_TOKEN, max_age=365 * 24 * 3600, httponly=True, samesite="lax")
+        return resp
+    raise HTTPException(403, "รหัสไม่ถูกต้อง")
+
+
+@app.get("/api/config")
+def api_config():
+    n = now()
+    rd = round_of(n)
+    start, end = round_window(rd)
+    return {
+        "title": AREAS["title"],
+        "factory": cur_fac(),
+        "zones": visible_zones(),
+        "cutoff": CUTOFF.strftime("%H:%M"),
+        "server_time": n.isoformat(),
+        "current_round": rd.isoformat(),
+        "round_end": end.isoformat(),
+        "pin_required": bool(ADMIN_PIN),
+        "max_images": MAX_IMAGES,
+        "max_pages": MAX_PAGES,
+        "max_video_sec": MAX_VIDEO_SEC,
+        "max_video_mb": MAX_VIDEO_MB,
+        "backdate_days": BACKDATE_DAYS,
+        "process_tags": process_tags(),
+    }
+
+
+@app.get("/api/status")
+def api_status(round: Optional[str] = Query(None)):
+    return status_for(parse_round(round))
+
+
+@app.get("/api/submissions")
+def api_submissions(round: Optional[str] = None, area: Optional[str] = None):
+    return fetch_submissions(parse_round(round), area)
+
+
+def _clean(t: str) -> str:
+    return (t or "").replace("\r\n", "\n").replace("\r", "\n").strip()
+
+
+def pick_round(value) -> date:
+    """รอบที่จะบันทึก: ไม่ระบุ = รอบปัจจุบัน / ระบุได้ย้อนหลังไม่เกิน BACKDATE_DAYS วัน"""
+    cur = round_of(now())
+    if not value:
+        return cur
+    try:
+        rd = date.fromisoformat(str(value))
+    except ValueError:
+        raise HTTPException(400, "รูปแบบวันที่ไม่ถูกต้อง")
+    if rd > cur:
+        raise HTTPException(400, "ส่งล่วงหน้าไม่ได้")
+    if (cur - rd).days > BACKDATE_DAYS:
+        raise HTTPException(400, f"ส่ง/แก้ไขย้อนหลังได้ไม่เกิน {BACKDATE_DAYS} วัน")
+    return rd
+
+
+def regen_if_closed(rd: date):
+    """ถ้ารอบนั้นปิดไปแล้ว (มีไฟล์สไลด์) ให้สร้างสไลด์ใหม่เบื้องหลัง เพื่อให้มีข้อมูลที่ส่งย้อนหลัง"""
+    if rd < round_of(now()) and any(slide_path(rd, dk).exists() for dk in DECKS):
+        threading.Thread(target=lambda: _safe_archive(rd), daemon=True).start()
+
+
+def _safe_archive(rd: date):
+    try:
+        archive_round(rd)
+    except Exception as e:  # noqa
+        print("[regen] error:", e, flush=True)
+
+
+async def save_media(form, i: int, rd: date, prefix: str, start_seq: int = 0):
+    """บันทึกรูป (images_i) และวิดีโอ (videos_i + vposters_i) ของสไลด์ที่ i คืนรายชื่อไฟล์ตามลำดับ"""
+    out = []
+    day = rd.isoformat()
+    (UPLOAD_DIR / day).mkdir(parents=True, exist_ok=True)
+    seq = start_seq
+    for f in [f for f in form.getlist(f"images_{i}") if getattr(f, "filename", None)]:
+        raw = await f.read()
+        seq += 1
+        rel = f"{day}/{prefix}_{i + 1}_{seq}.jpg"
+        # ย่อ/บันทึกรูปในเธรดแยก เพื่อไม่ให้คนอื่นที่ใช้งานอยู่ค้าง
+        if not await run_in_threadpool(_store_image, raw, rel):
+            raise HTTPException(400, f"ไฟล์ {f.filename} ไม่ใช่รูปภาพที่รองรับ")
+        out.append(rel)
+    videos = [f for f in form.getlist(f"videos_{i}") if getattr(f, "filename", None)]
+    posters = [f for f in form.getlist(f"vposters_{i}") if getattr(f, "filename", None)]
+    for k, f in enumerate(videos):
+        ext = Path(f.filename).suffix.lower()
+        if ext not in VIDEO_EXT:
+            ext = ".mp4" if "mp4" in (f.content_type or "") else (".webm" if "webm" in (f.content_type or "") else ".mov")
+        raw = await f.read()
+        if len(raw) > MAX_VIDEO_MB * 1024 * 1024:
+            raise HTTPException(400, f"วิดีโอ {f.filename} ใหญ่เกิน {int(MAX_VIDEO_MB)} MB")
+        seq += 1
+        rel = f"{day}/{prefix}_{i + 1}_{seq}{ext}"
+        praw = await posters[k].read() if k < len(posters) else b""
+        await run_in_threadpool(_store_video, raw, praw, rel)
+        out.append(rel)
+    return out
+
+
+def _store_image(raw: bytes, rel: str) -> bool:
+    try:
+        im = Image.open(io.BytesIO(raw))
+        im = ImageOps.exif_transpose(im).convert("RGB")
+        im.thumbnail((MAX_SIDE, MAX_SIDE))
+    except Exception:
+        return False
+    im.save(UPLOAD_DIR / rel, "JPEG", quality=82, optimize=True)
+    make_thumb(rel, im)
+    return True
+
+
+def _store_video(raw: bytes, praw: bytes, rel: str):
+    (UPLOAD_DIR / rel).write_bytes(raw)
+    # ภาพหน้าปกวิดีโอ (ใช้แสดงในเว็บและสไลด์)
+    try:
+        pim = Image.open(io.BytesIO(praw)).convert("RGB")
+        pim.thumbnail((MAX_SIDE, MAX_SIDE))
+    except Exception:
+        pim = Image.new("RGB", (1280, 720), (30, 41, 59))
+    pim.save(UPLOAD_DIR / (rel + ".jpg"), "JPEG", quality=82)
+    make_thumb(rel, pim)
+
+
+def _remove_media(fn: str):
+    for f in ((fn, fn + ".jpg") if is_video(fn) else (fn,)) + (fn + ".t.jpg",):
+        try:
+            (UPLOAD_DIR / f).unlink()
+        except FileNotFoundError:
+            pass
+
+
+REPORT_DEPTS = ("QC",)  # แผนกที่ส่ง/แก้ผลตรวจได้ · แผนกอื่น (เช่น PD) ดูผลและคุยในความคิดเห็นได้
+
+
+def _qc_only(request: Request):
+    u = _me(request)
+    if u and u.get("dept") not in REPORT_DEPTS:
+        raise HTTPException(403, "การรายงานผลตรวจทำได้เฉพาะแผนก QC · แผนกอื่นดูผลและตอบในความคิดเห็นได้")
+
+
+@app.post("/api/submissions")
+async def api_create(request: Request):
+    """รับข้อมูลแบบหลายสไลด์: page_count, note_i, images_i, videos_i, vposters_i
+    + status, topic, remark (หมายเหตุ), action (การแก้ไขเมื่อพบปัญหา)"""
+    _qc_only(request)
+    form = await request.form()
+    area_id = str(form.get("area_id") or "")
+    inspector = _me_name(request, str(form.get("inspector") or "").strip()[:60])
+    status = str(form.get("status") or "ปกติ")
+    topic = _clean(str(form.get("topic") or ""))[:120]
+    remark = _clean(str(form.get("remark") or ""))[:1000]
+    action = _clean(str(form.get("action") or ""))[:2000]
+    cause = _clean(str(form.get("cause") or ""))[:2000]
+    if area_id not in ITEM_MAP or ITEM_MAP[area_id].get("hidden") or not item_in_fac(area_id):
+        raise HTTPException(400, "ไม่พบพื้นที่นี้")
+    if status not in STATUSES:
+        status = "ปกติ"
+    qcfg = ITEM_MAP[area_id].get("qty")
+    qty = None if status == NO_ACT else parse_qty(form.get("qty"), qcfg)  # ไม่มีกิจกรรม = ไม่ต้องนับจำนวน
+    if qcfg and qty is None and status != NO_ACT:
+        raise HTTPException(400, f"กรุณากรอกจำนวน{qcfg.get('label', '')}")
+    if not inspector:
+        raise HTTPException(400, "กรุณาใส่ชื่อผู้ตรวจ")
+    notify_to = _clean(str(form.get("notify_to") or ""))[:120] if status == "พบปัญหา" else ""
+    supervisor = _clean(str(form.get("supervisor") or ""))[:120]
+    resp = "QC" if status == "พบปัญหา" else ""  # ผู้ตรวจตอบเอง · ฝ่ายผลิต (PD) ตอบเพิ่มได้ตามสมัครใจ (ไม่มีสถานะรอ)
+    if status != "พบปัญหา":
+        action = cause = ""
+
+    try:
+        page_count = int(form.get("page_count") or 0)
+    except ValueError:
+        page_count = 0
+    if page_count <= 0:
+        page_count = 1
+    if page_count > MAX_PAGES:
+        raise HTTPException(400, f"ทำได้ไม่เกิน {MAX_PAGES} สไลด์ต่อครั้ง")
+
+    n = now()
+    rd = pick_round(form.get("round"))  # ค่าเริ่มต้น = รอบปัจจุบัน (ตัดรอบที่ฝั่ง server)
+    late = 1 if rd < round_of(n) else 0
+    sid = uuid.uuid4().hex[:12]
+    pages, saved = [], []  # saved: (page, seq, filename)
+    for i in range(page_count):
+        note = _clean(str(form.get(f"note_{i}") or (form.get("note") if i == 0 else "") or ""))[:4000]
+        nfiles = len([f for f in form.getlist(f"images_{i}") + form.getlist(f"videos_{i}") if getattr(f, "filename", None)])
+        if nfiles > MAX_IMAGES:
+            raise HTTPException(400, f"แนบรูป/วิดีโอได้ไม่เกิน {MAX_IMAGES} ไฟล์ต่อสไลด์")
+        if not note and not nfiles:
+            continue  # ข้ามสไลด์ว่าง
+        pi = len(pages)
+        files = await save_media(form, i, rd, sid)
+        saved += [(pi, k, fn) for k, fn in enumerate(files)]
+        pages.append(note)
+    if not pages:
+        pages = [""]
+
+    with db() as con:
+        con.execute(
+            "INSERT INTO submissions(id, round_date, area_id, inspector, status, note, created_at, pages, topic, remark, action, late, cause, qty, resp, notify_to, supervisor) "
+            "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            (sid, rd.isoformat(), area_id, inspector, status, "\n\n".join(x for x in pages if x),
+             n.isoformat(timespec="seconds"), json.dumps(pages, ensure_ascii=False), topic, remark, action, late, cause,
+             json.dumps(qty, ensure_ascii=False) if qty else None, resp, notify_to, supervisor),
+        )
+        con.executemany(
+            "INSERT INTO images(submission_id, filename, seq, page) VALUES(?,?,?,?)",
+            [(sid, fn, seq, pg) for pg, seq, fn in saved],
+        )
+        fid = _fu_for_resp(con, sid) if resp and resp != "QC" else None
+    regen_if_closed(rd)
+    return {"ok": True, "id": sid, "round": rd.isoformat(), "pages": len(pages), "late": bool(late), "resp": resp, "fu": fid}
+
+
+@app.put("/api/submissions/{sid}")
+async def api_update(sid: str, request: Request):
+    """แก้ไขรายการที่บันทึกแล้ว (เฉพาะรอบปัจจุบัน): ข้อความ, ผลตรวจ, หัวข้อ, รูป (ลบรูปเดิม/เพิ่มรูปใหม่), จำนวนสไลด์
+    ฟิลด์: status, topic, inspector, page_count, note_i, keep_i (JSON รายชื่อรูปเดิมที่เก็บไว้), images_i (รูปใหม่)"""
+    _qc_only(request)
+    with db() as con:
+        row = con.execute("SELECT * FROM submissions WHERE id=?", (sid,)).fetchone()
+        if not row:
+            raise HTTPException(404, "ไม่พบรายการ")
+        old_files = {r["filename"] for r in con.execute("SELECT filename FROM images WHERE submission_id=?", (sid,))}
+    rd = date.fromisoformat(row["round_date"])
+    pick_round(rd.isoformat())  # แก้ไขย้อนหลังได้ไม่เกิน BACKDATE_DAYS วัน
+
+    form = await request.form()
+    status = str(form.get("status") or row["status"])
+    if status not in STATUSES:
+        status = row["status"]
+    topic = _clean(str(form.get("topic") if form.get("topic") is not None else (row["topic"] or "")))[:120]
+    inspector = row["inspector"] if _me(request) else (str(form.get("inspector") or row["inspector"]).strip()[:60] or row["inspector"])  # แก้ไขแล้วผู้ตรวจคงเดิม
+    try:
+        page_count = int(form.get("page_count") or 0)
+    except ValueError:
+        page_count = 0
+    if page_count < 1 or page_count > MAX_PAGES:
+        raise HTTPException(400, "จำนวนสไลด์ไม่ถูกต้อง")
+
+    remark = _clean(str(form.get("remark") if form.get("remark") is not None else (row["remark"] or "")))[:1000]
+    action = _clean(str(form.get("action") if form.get("action") is not None else (row["action"] or "")))[:2000]
+    cause = _clean(str(form.get("cause") if form.get("cause") is not None else (row["cause"] or "")))[:2000]
+    resp = "QC" if status == "พบปัญหา" else ""
+    notify_to = _clean(str(form.get("notify_to") if form.get("notify_to") is not None else (row["notify_to"] or "")))[:120] if status == "พบปัญหา" else ""
+    supervisor = _clean(str(form.get("supervisor") if form.get("supervisor") is not None else (row["supervisor"] or "")))[:120]
+    if status != "พบปัญหา":
+        action = cause = ""
+    qcfg = ITEM_MAP.get(row["area_id"], {}).get("qty")
+    if form.get("qty") is not None:
+        qty = parse_qty(form.get("qty"), qcfg)
+        qty_s = json.dumps(qty, ensure_ascii=False) if qty else None
+    else:
+        qty_s = row["qty"]
+    if status == NO_ACT:
+        qty_s = None
+
+    pages, saved = [], []
+    stamp = uuid.uuid4().hex[:4]
+    for i in range(page_count):
+        note = _clean(str(form.get(f"note_{i}") or ""))[:4000]
+        try:
+            keep = [f for f in json.loads(str(form.get(f"keep_{i}") or "[]")) if f in old_files]
+        except ValueError:
+            keep = []
+        nnew = len([f for f in form.getlist(f"images_{i}") + form.getlist(f"videos_{i}") if getattr(f, "filename", None)])
+        if len(keep) + nnew > MAX_IMAGES:
+            raise HTTPException(400, f"แนบรูป/วิดีโอได้ไม่เกิน {MAX_IMAGES} ไฟล์ต่อสไลด์")
+        if not (note or keep or nnew):
+            continue
+        pi = len(pages)
+        new = await save_media(form, i, rd, f"{sid}_e{stamp}")
+        saved += [(pi, k, fn) for k, fn in enumerate(keep + new)]
+        pages.append(note)
+    if not pages:
+        pages = [""]
+
+    with db() as con:
+        con.execute("UPDATE submissions SET status=?, topic=?, inspector=?, note=?, pages=?, edited_at=?, remark=?, action=?, cause=?, qty=?, resp=?, notify_to=?, supervisor=? WHERE id=?",
+                    (status, topic, inspector, "\n\n".join(x for x in pages if x),
+                     json.dumps(pages, ensure_ascii=False), now().isoformat(timespec="seconds"), remark, action, cause, qty_s, resp, notify_to, supervisor, sid))
+        con.execute("DELETE FROM images WHERE submission_id=?", (sid,))
+        con.executemany("INSERT INTO images(submission_id, filename, seq, page) VALUES(?,?,?,?)",
+                        [(sid, fn, seq, pg) for pg, seq, fn in saved])
+    kept = {fn for _, _, fn in saved}
+    for fn in old_files - kept:  # ลบไฟล์ที่เอาออก
+        _remove_media(fn)
+    regen_if_closed(rd)
+    return {"ok": True, "id": sid}
+
+
+RESP_DEPTS = ("QC", "PD")  # ฝ่ายที่ตอบสาเหตุ/การแก้ไขเมื่อพบปัญหา
+
+
+PDR_KEYS = ("containment", "rca", "corrective", "preventive", "noti_no", "due")
+
+
+def pdr_of(r) -> dict:
+    """คำตอบกลับของ PD (ปัญหาที่พบ): หัวข้อมาตรฐาน + หัวข้อที่ผู้ใช้เพิ่มเอง · ข้อมูลเก่า (pd_cause / pd_action) แปลงให้อัตโนมัติ"""
+    try:
+        d = json.loads(r.get("pd_reply") or "null")
+    except (ValueError, TypeError):
+        d = None
+    if isinstance(d, dict) and d:
+        return d
+    if r.get("pd_cause") or r.get("pd_action"):
+        return {"rca": r.get("pd_cause") or "", "corrective": r.get("pd_action") or "", "extra": [], "by": r.get("pd_by") or "", "at": r.get("pd_at") or ""}
+    return {}
+
+
+@app.post("/api/submissions/{sid}/who")
+async def api_sub_who(sid: str, request: Request):
+    """แก้เฉพาะ ผู้รับแจ้ง / Supervisor ของผลตรวจที่พบปัญหา (กรอกจากหน้า Present บนมือถือ) · เฉพาะ QC"""
+    _qc_only(request)
+    if not _me(request):
+        raise HTTPException(401, "LOGIN_REQUIRED")
+    d = await request.json()
+    nt, sv = _clean(str(d.get("notify_to") or ""))[:120], _clean(str(d.get("supervisor") or ""))[:120]
+    with db() as con:
+        row = con.execute("SELECT status, area_id, round_date FROM submissions WHERE id=?", (sid,)).fetchone()
+        if not row:
+            raise HTTPException(404, "ไม่พบผลตรวจนี้")
+        if row["status"] != "พบปัญหา":
+            raise HTTPException(400, "ระบุได้เฉพาะผลตรวจที่พบปัญหา")
+        if not item_in_fac(row["area_id"]):
+            raise HTTPException(403, "ผลตรวจนี้อยู่คนละโรงงาน")
+        con.execute("UPDATE submissions SET notify_to=?, supervisor=? WHERE id=?", (nt, sv, sid))
+    regen_if_closed(date.fromisoformat(row["round_date"]))
+    return {"ok": True, "notify_to": nt, "supervisor": sv}
+
+

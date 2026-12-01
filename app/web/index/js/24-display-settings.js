@@ -1,0 +1,44 @@
+/* ---------- ตั้งค่าการแสดงผล (เฉพาะบนคอม): ฟอนต์ · ขนาดตัวอักษร · ความหนา ----------
+   เข้าสู่ระบบอยู่ = เก็บที่เซิร์ฟเวอร์ตามบัญชี (ใช้ได้ทุกเครื่อง) · มีผลเฉพาะจอกว้างเกิน 820px (มือถือไม่เปลี่ยน) */
+const LOOK = { p: (() => { try{ return JSON.parse(store.get("pc_look", "{}")) || {}; }catch(e){ return {}; } })(), t: 0 };
+const LOOK_FONT = [["", "IBM Plex Sans Thai", "ค่าเริ่มต้น · ทันสมัย อ่านง่าย", "'IBM Plex Sans Thai'"], ["sarabun", "Sarabun", "สารบรรณ · เป็นทางการ", "Sarabun"],
+  ["th", "TH Sarabun New", "แบบเอกสารราชการ", "THSN"], ["sys", "ฟอนต์ของเครื่อง", "Leelawadee UI / Tahoma", "'Leelawadee UI',Tahoma"]];
+const LOOK_SIZE = [[90, "เล็ก"], [100, "ปกติ"], [110, "ใหญ่"], [120, "ใหญ่มาก"], [135, "ใหญ่พิเศษ"]];
+const LOOK_W = [["", "ปกติ"], ["bold", "หนาขึ้น"]];
+function lookCss(){
+  const P = LOOK.p, f = LOOK_FONT.find(x => x[0] === (P.font || "")) || LOOK_FONT[0];
+  let c = `@font-face{font-family:'THSN';src:url(/fonts/THSarabunNew.woff) format('woff');font-weight:400}@font-face{font-family:'THSN';src:url(/fonts/THSarabunNew-Bold.woff) format('woff');font-weight:500 900}`, m = "";
+  if(P.font) m += `html,body,button,input,select,textarea{font-family:${f[3]},Sarabun,sans-serif!important}` + (P.font === "th" ? `html,body,button,input,select,textarea{font-size-adjust:.56}` : "");
+  if(P.font) m += `header,header *{font-family:'IBM Plex Sans Thai',Sarabun,sans-serif!important;font-size-adjust:none!important}`;  // หัวใช้ฟอนต์เดิม ไม่ล้น
+  if(P.size && P.size !== 100) m += `html{zoom:${P.size / 100}}header{zoom:${(100 / P.size).toFixed(4)}}`;  // หัวคงขนาดเดิม ไม่ล้น
+  if(P.w === "bold") m += `body{font-weight:500}p,span,small,td,label,input,select,textarea,.muted-s,.sub{font-weight:500}b,strong,h1,h2,h3,h4,th{font-weight:800!important}`;
+  if(m) c += `@media(min-width:821px){${m}}`;
+  let st = document.getElementById("lookCss"); if(!st){ st = document.createElement("style"); st.id = "lookCss"; document.head.appendChild(st); }
+  if(st.textContent !== c) st.textContent = c;
+  setTimeout(() => { if(typeof stickVars === "function") stickVars(); if(typeof tabInd === "function") tabInd(); }, 60);
+}
+function lookSet(k, v){
+  if(v === "" || v == null || (k === "size" && v === 100)) delete LOOK.p[k]; else LOOK.p[k] = v;
+  store.set("pc_look", JSON.stringify(LOOK.p)); lookCss(); lookDraw();
+  clearTimeout(LOOK.t); LOOK.t = setTimeout(() => fetch("/api/me/prefs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ app: "main", prefs: LOOK.p }) }).catch(() => {}), 500);
+}
+async function lookLoad(){
+  try{ const r = await fetch("/api/me/prefs?app=main"); if(r.ok){ const j = await r.json(); LOOK.p = j.prefs || {}; store.set("pc_look", JSON.stringify(LOOK.p)); lookCss(); } }catch(e){}
+}
+function lookDraw(){
+  const box = $("#lookBody"); if(!box) return; const P = LOOK.p, sz = P.size || 100;
+  box.innerHTML = `<div class="lk-sec"><h4>ฟอนต์</h4><div class="lk-fonts">${LOOK_FONT.map(f => `<button type="button" class="lk-f ${(P.font || "") === f[0] ? "on" : ""}" data-lk="font" data-v="${f[0]}" style="font-family:${f[3]},sans-serif"><b>${f[1]}</b><span>กขค ตรวจพื้นที่ 123</span><small>${f[2]}</small></button>`).join("")}</div></div>
+    <div class="lk-sec"><h4>ขนาดตัวอักษร <em>${sz}%</em></h4><div class="lk-seg">${LOOK_SIZE.map(s => `<button type="button" class="${sz === s[0] ? "on" : ""}" data-lk="size" data-v="${s[0]}"><span style="font-size:${Math.round(s[0] / 100 * 15)}px">ก</span>${s[1]}</button>`).join("")}</div></div>
+    <div class="lk-sec"><h4>ความหนาตัวอักษร</h4><div class="lk-seg">${LOOK_W.map(s => `<button type="button" class="${(P.w || "") === s[0] ? "on" : ""}" data-lk="w" data-v="${s[0]}" style="font-weight:${s[0] ? 700 : 400}">${s[1]}</button>`).join("")}</div></div>
+    <div class="lk-foot"><button type="button" class="btn ghost" data-lkreset>คืนค่าเริ่มต้น</button><span>${ME ? "บันทึกตามบัญชี " + esc(ME.name || "") + " · ใช้ได้ทุกเครื่อง" : "บันทึกไว้ในเครื่องนี้"} · มีผลเฉพาะบนคอม</span></div>`;
+}
+function lookOpen(){ lookDraw(); $("#lookBg").classList.add("on"); }
+$("#lookBtn").onclick = lookOpen;
+$("#lookBg").addEventListener("click", e => {
+  if(e.target === $("#lookBg") || e.target.closest("[data-lkx]")) { $("#lookBg").classList.remove("on"); return; }
+  const b = e.target.closest("[data-lk]"); if(b){ lookSet(b.dataset.lk, b.dataset.lk === "size" ? +b.dataset.v : b.dataset.v); return; }
+  if(e.target.closest("[data-lkreset]")){ LOOK.p = {}; lookSet("font", ""); }
+});
+document.addEventListener("keydown", e => { if(e.key === "Escape") $("#lookBg").classList.remove("on"); });
+lookCss(); lookLoad();
+
