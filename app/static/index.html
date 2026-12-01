@@ -1704,6 +1704,12 @@ body{background:
   radial-gradient(700px 500px at 100% 0%,rgba(147,197,253,.18),transparent 65%),
   linear-gradient(135deg,#e2edff 0%,#f1f6ff 45%,#ffeadb 100%)!important;background-attachment:fixed!important;min-height:100vh}
 nav.tabs .tab-ind{border-color:#eaf1fd}
+
+/* Present: หัวข้อ Checklist เป็นแถวยาวด้านบน พื้นหลังเด่น */
+.pc-ckh{display:flex;flex-direction:column;gap:2px;margin:0 0 8px;padding:12px 16px;border-radius:14px;background:linear-gradient(120deg,#1d4ed8,#2563eb 55%,#3b82f6);color:#fff;box-shadow:0 8px 20px -10px rgba(29,78,216,.7);border-left:6px solid #f97316}
+.pc-ckh>span{font-size:12px;font-weight:700;letter-spacing:.02em;color:#bfdbfe}
+.pc-ckh>b{font-size:19px;font-weight:800;line-height:1.4}
+.pc-ckh>em{font-style:normal;font-size:14px;font-weight:600;color:#fed7aa}
 </style>
 </head>
 <body>
@@ -5238,10 +5244,11 @@ function prCaseBody(x, big){
       ${rest.length ? `<div class="pc-strip"><small>อีก ${rest.length} รูป</small>${rest.map((m, k) => `<img src="${m.thumb}" data-pcbig="${k + 9}" alt="" title="กดเพื่อขยาย">`).join("")}</div>` : ""}
       ${im.length ? `<small class="pc-hint">${im.length} รูป · กดที่รูปเพื่อขยายเต็มจอ</small>` : ""}</div>
     <div class="pc-info">
+      <div class="pc-ckh"><span>หัวข้อ Checklist</span><b>${esc(`${x.no ? x.no + ". " : ""}${x.name}`)}</b>${x.topic ? `<em>เรื่อง: ${esc(x.topic)}</em>` : ""}</div>
       <div class="pc-grid">
         ${kv("วันที่ / เวลา", prDate(x))}${kv("กะ", x.shift)}${kv("Plant", x.plant)}${kv("พื้นที่", x.zone)}
         ${kv("ประเภท", x.deck === "gmp" ? "GMP" : x.deck === "retort" ? "Retort" : "Process Control")}${kv("กระบวนการ", x.proc)}
-        ${kv("หัวข้อ Checklist", `${x.no ? x.no + ". " : ""}${x.name}`)}${x.topic ? kv("เรื่อง", x.topic) : ""}${kv("ลูกค้า", x.cust)}
+        ${kv("ลูกค้า", x.cust)}
         ${kv("ผลการตรวจ", `<span class="pill ng">${esc(x.status || "พบปัญหา")}</span>`, 1)}${x.qty != null ? kv("จำนวน", `${x.qty} ${x.qty_unit || ""}`) : ""}
         ${kv("ผู้ตรวจ", nmd(x.inspector), 1)}${kv("ผู้รับแจ้ง", x.notify_to ? nmd(x.notify_to) : "", 1)}${kv("Supervisor", x.supervisor ? nmd(x.supervisor) : "", 1)}
         ${x.edited_at ? kv("แก้ไขล่าสุด", `${thDate(bizISO(x.edited_at))} ${hm(x.edited_at)} น.`) : ""}${x.late ? kv("หมายเหตุการส่ง", "ส่งย้อนหลัง") : ""}
