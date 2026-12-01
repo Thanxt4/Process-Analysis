@@ -12,8 +12,16 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ตรวจพื้นที่ PC">
 <title>Process Control · ฟอร์มตรวจพื้นที่</title>
-<link rel="preload" href="/fonts/sarabun-thai-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/ibm-plex-sans-thai-thai-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <style>/* ฟอนต์ Sarabun เก็บในเครื่อง server (ไม่ต้องโหลดจาก Google ทุกครั้ง) */
+@font-face{font-family:'IBM Plex Sans Thai';font-style:normal;font-display:swap;font-weight:400;src:url(/fonts/ibm-plex-sans-thai-thai-400-normal.woff2) format('woff2');unicode-range:U+0E01-0E5B,U+200C-200D,U+25CC}
+@font-face{font-family:'IBM Plex Sans Thai';font-style:normal;font-display:swap;font-weight:400;src:url(/fonts/ibm-plex-sans-thai-latin-400-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'IBM Plex Sans Thai';font-style:normal;font-display:swap;font-weight:500;src:url(/fonts/ibm-plex-sans-thai-thai-500-normal.woff2) format('woff2');unicode-range:U+0E01-0E5B,U+200C-200D,U+25CC}
+@font-face{font-family:'IBM Plex Sans Thai';font-style:normal;font-display:swap;font-weight:500;src:url(/fonts/ibm-plex-sans-thai-latin-500-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'IBM Plex Sans Thai';font-style:normal;font-display:swap;font-weight:600;src:url(/fonts/ibm-plex-sans-thai-thai-600-normal.woff2) format('woff2');unicode-range:U+0E01-0E5B,U+200C-200D,U+25CC}
+@font-face{font-family:'IBM Plex Sans Thai';font-style:normal;font-display:swap;font-weight:600;src:url(/fonts/ibm-plex-sans-thai-latin-600-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'IBM Plex Sans Thai';font-style:normal;font-display:swap;font-weight:700;src:url(/fonts/ibm-plex-sans-thai-thai-700-normal.woff2) format('woff2');unicode-range:U+0E01-0E5B,U+200C-200D,U+25CC}
+@font-face{font-family:'IBM Plex Sans Thai';font-style:normal;font-display:swap;font-weight:700;src:url(/fonts/ibm-plex-sans-thai-latin-700-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 @font-face{font-family:'Sarabun';font-style:normal;font-display:swap;font-weight:400;src:url(/fonts/sarabun-thai-400-normal.woff2) format('woff2');unicode-range:U+0E01-0E5B,U+200C-200D,U+25CC}
 @font-face{font-family:'Sarabun';font-style:normal;font-display:swap;font-weight:500;src:url(/fonts/sarabun-thai-500-normal.woff2) format('woff2');unicode-range:U+0E01-0E5B,U+200C-200D,U+25CC}
 @font-face{font-family:'Sarabun';font-style:normal;font-display:swap;font-weight:600;src:url(/fonts/sarabun-thai-600-normal.woff2) format('woff2');unicode-range:U+0E01-0E5B,U+200C-200D,U+25CC}
@@ -80,7 +88,7 @@ details.pb{margin-top:12px}
   --radius:14px;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:var(--bg);color:var(--text);font-family:Sarabun,"Leelawadee UI",Tahoma,sans-serif;font-size:16px}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:"IBM Plex Sans Thai",Sarabun,"Leelawadee UI",Tahoma,sans-serif;font-size:16px}
 button,input,textarea,select{font:inherit;color:inherit}
 button{cursor:pointer}
 .wrap{max-width:980px;margin:0 auto;padding:0 16px}
@@ -1346,6 +1354,41 @@ nav.tabs em.tcount{background:#f97316}
 .pcf-add{margin:10px 18px 0}.pcf-f{display:flex;justify-content:flex-end;gap:8px;margin:14px 18px 0}.pcf-go{background:#f97316;border-color:#f97316;color:#fff;min-width:110px}
 .pcf.pcf-pin .pcf-go{display:block;width:calc(100% - 36px);margin:14px 18px 4px}
 @media(max-width:620px){.pcf-r{grid-template-columns:26px 1fr auto;}.pcf-r input[data-pcfh],.pcf-r select{grid-column:2/4}}
+
+/* ===== Modern polish: ฟอนต์ IBM Plex Sans Thai · ขอบมน เงานุ่ม · ช่องกรอกชัด ===== */
+:root{--line:#e3eaf5;--text:#0f172a;--muted:#64748b;--radius:16px;--ring:0 0 0 4px rgba(59,130,246,.16);
+  --sh1:0 1px 2px rgba(16,24,40,.04),0 2px 10px rgba(30,64,175,.05);--sh2:0 4px 8px rgba(16,24,40,.05),0 14px 34px -12px rgba(30,64,175,.22)}
+html,body{font-size:15.5px;line-height:1.55;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility}
+body{background:radial-gradient(1200px 420px at 50% -120px,#dfeafe 0%,rgba(223,234,254,0) 70%),#f4f7fc;background-attachment:fixed}
+h1,h2,h3,h4{letter-spacing:-.01em}
+.card,.zcard,.dash,.sub,.pr-box{border-color:var(--line)!important;box-shadow:var(--sh1);border-radius:var(--radius)}
+.item,.zbtn{border-color:var(--line)!important;box-shadow:var(--sh1);border-radius:14px;transition:transform .15s ease,box-shadow .15s ease,border-color .15s ease}
+.item:hover,.zbtn:hover{transform:translateY(-1px);box-shadow:var(--sh2);border-color:#c7d7f2!important}
+.item:active,.zbtn:active{transform:translateY(0) scale(.995)}
+.crow{transition:background .12s}.crow:hover{background:#f6f9ff}
+.btn{border-radius:12px;font-weight:600;letter-spacing:.005em;transition:filter .15s,transform .1s,box-shadow .15s;box-shadow:0 1px 2px rgba(16,24,40,.08)}
+.btn:not(.ghost):not(.amber){background:linear-gradient(135deg,#1d4ed8,#2563eb)}
+.btn:hover{filter:brightness(1.06)}.btn:active{transform:scale(.98)}
+.btn.ghost{background:#fff!important;border:1.5px solid #d6e2f3!important;color:#1d4ed8!important;box-shadow:none}
+.btn.ghost:hover{background:#f3f7ff!important;border-color:#93c5fd!important}
+.btn.submit{min-height:52px;font-size:16.5px;background:linear-gradient(135deg,#f97316,#fb923c)!important;box-shadow:0 10px 22px -10px rgba(249,115,22,.7)}
+input[type=text],input[type=search],input[type=date],input[type=password],input[type=number],textarea,select{border:1.5px solid #d6e2f3;border-radius:12px;background:#fff;transition:border-color .15s,box-shadow .15s}
+input[type=text]:focus,input[type=search]:focus,input[type=date]:focus,input[type=password]:focus,input[type=number]:focus,textarea:focus,select:focus{outline:none;border-color:#3b82f6;box-shadow:var(--ring)}
+::placeholder{color:#94a3b8}
+label.f{color:#1e293b;font-weight:600;font-size:14px}
+.seg{background:#eef3fb;border-radius:12px;padding:3px}
+.seg button{border-radius:9px;font-weight:600;transition:background .15s,color .15s}
+.seg button.on{background:#fff;color:#1d4ed8;box-shadow:0 1px 3px rgba(16,24,40,.1)}
+.status button{border-radius:12px;border-color:#d6e2f3;transition:all .15s}
+.status button:hover{border-color:#93c5fd}
+.sheet{border-radius:24px 24px 0 0;box-shadow:0 -10px 40px rgba(15,23,42,.18)}
+@media(min-width:700px){.sheet{border-radius:24px}}
+.sheet .top{border-bottom:1px solid var(--line)}
+.pill{font-weight:600;letter-spacing:.01em}
+.toast{border-radius:14px;box-shadow:0 12px 30px -8px rgba(15,23,42,.45)}
+.empty{color:var(--muted)}
+*{scrollbar-width:thin;scrollbar-color:#c3d2ea transparent}
+::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:#c3d2ea;border-radius:99px;border:2px solid transparent;background-clip:padding-box}
 </style>
 </head>
 <body>
@@ -4794,7 +4837,7 @@ function prPdf(list, mode){
   const {start, end} = prRangeOf(), rng = start === end ? thDate(start) : `${thDate(start)} – ${thDate(end)}`;
   const pdrTxt = d => pdrEmpty(d) ? `<i style="color:#64748b">ยังไม่มีการตอบกลับ</i>` : [...PDR_F.map(([k, l]) => d[k] ? `<div><b>${l}:</b> ${esc(d[k])}</div>` : ""), ...(d.extra || []).map(e => `<div><b>${esc(e.k)}:</b> ${esc(e.v)}</div>`),
     d.noti_no ? `<div><b>Noti No:</b> ${esc(d.noti_no)}</div>` : "", d.due ? `<div><b>Due date:</b> ${thDate(d.due)}</div>` : "", d.by ? `<div style="color:#64748b">ตอบโดย ${esc(d.by)}</div>` : ""].join("");
-  const css = `@page{size:A4 landscape;margin:10mm}body{font-family:Sarabun,"Leelawadee UI",Tahoma,sans-serif;color:#1e293b;margin:0;font-size:11.5px}h1{font-size:18px;color:#1e40af;margin:0 0 2px}.s{color:#64748b;margin-bottom:8px}
+  const css = `@page{size:A4 landscape;margin:10mm}body{font-family:"IBM Plex Sans Thai",Sarabun,"Leelawadee UI",Tahoma,sans-serif;color:#1e293b;margin:0;font-size:11.5px}h1{font-size:18px;color:#1e40af;margin:0 0 2px}.s{color:#64748b;margin-bottom:8px}
     table{width:100%;border-collapse:collapse}th{background:#1d4ed8;color:#fff;padding:5px;font-size:11px;-webkit-print-color-adjust:exact;print-color-adjust:exact}td{border:1px solid #cbd5e1;padding:5px;vertical-align:top}tr{break-inside:avoid}
     td img{width:70px;height:70px;object-fit:cover;border-radius:4px;margin:0 3px 3px 0}.pg{page-break-after:always;break-after:page;display:grid;grid-template-columns:52% 1fr;gap:12px;height:180mm}
     .pg:last-child{page-break-after:auto}.pg .ph{display:grid;grid-template-columns:1fr 1fr;gap:6px;align-content:start}.pg .ph img{width:100%;height:84mm;object-fit:cover;border-radius:6px}.pg .ph img:only-child{grid-column:1/-1;height:170mm;object-fit:contain;background:#f1f5f9}

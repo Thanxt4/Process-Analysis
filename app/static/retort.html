@@ -7,6 +7,14 @@
 <meta name="theme-color" content="#0f2a47">
 <link rel="icon" href="/icon-192.png">
 <style>
+@font-face{font-family:'IBM Plex Sans Thai';font-style:normal;font-display:swap;font-weight:400;src:url(/fonts/ibm-plex-sans-thai-thai-400-normal.woff2) format('woff2');unicode-range:U+0E01-0E5B,U+200C-200D,U+25CC}
+@font-face{font-family:'IBM Plex Sans Thai';font-style:normal;font-display:swap;font-weight:400;src:url(/fonts/ibm-plex-sans-thai-latin-400-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'IBM Plex Sans Thai';font-style:normal;font-display:swap;font-weight:500;src:url(/fonts/ibm-plex-sans-thai-thai-500-normal.woff2) format('woff2');unicode-range:U+0E01-0E5B,U+200C-200D,U+25CC}
+@font-face{font-family:'IBM Plex Sans Thai';font-style:normal;font-display:swap;font-weight:500;src:url(/fonts/ibm-plex-sans-thai-latin-500-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'IBM Plex Sans Thai';font-style:normal;font-display:swap;font-weight:600;src:url(/fonts/ibm-plex-sans-thai-thai-600-normal.woff2) format('woff2');unicode-range:U+0E01-0E5B,U+200C-200D,U+25CC}
+@font-face{font-family:'IBM Plex Sans Thai';font-style:normal;font-display:swap;font-weight:600;src:url(/fonts/ibm-plex-sans-thai-latin-600-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'IBM Plex Sans Thai';font-style:normal;font-display:swap;font-weight:700;src:url(/fonts/ibm-plex-sans-thai-thai-700-normal.woff2) format('woff2');unicode-range:U+0E01-0E5B,U+200C-200D,U+25CC}
+@font-face{font-family:'IBM Plex Sans Thai';font-style:normal;font-display:swap;font-weight:700;src:url(/fonts/ibm-plex-sans-thai-latin-700-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 @font-face{font-family:'Sarabun';font-style:normal;font-display:swap;font-weight:400;src:url(/fonts/sarabun-thai-400-normal.woff2) format('woff2');unicode-range:U+0E01-0E5B,U+200C-200D,U+25CC}
 @font-face{font-family:'Sarabun';font-style:normal;font-display:swap;font-weight:500;src:url(/fonts/sarabun-thai-500-normal.woff2) format('woff2');unicode-range:U+0E01-0E5B,U+200C-200D,U+25CC}
 @font-face{font-family:'Sarabun';font-style:normal;font-display:swap;font-weight:600;src:url(/fonts/sarabun-thai-600-normal.woff2) format('woff2');unicode-range:U+0E01-0E5B,U+200C-200D,U+25CC}
@@ -23,7 +31,7 @@
   --r:16px;--sh:0 1px 2px rgba(15,23,42,.06),0 2px 8px rgba(15,23,42,.04)
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:var(--bg);color:var(--ink);font-family:Sarabun,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:16px;line-height:1.45}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"IBM Plex Sans Thai",Sarabun,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:16px;line-height:1.45}
 body{padding:0 env(safe-area-inset-right) calc(env(safe-area-inset-bottom) + 78px) env(safe-area-inset-left)}
 svg.i{width:18px;height:18px;flex:0 0 auto;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-3px}
 .wrap{max-width:640px;margin:0 auto;padding:14px}
@@ -1993,7 +2001,7 @@ function applyUI() {
 }
 /* ---------- ตกแต่งของฉัน: แยกตามบัญชี (เข้าสู่ระบบหน้าหลักไว้ = เก็บที่เซิร์ฟเวอร์ ใช้ได้ทุกเครื่อง · ไม่ได้เข้า = เก็บในเครื่องนี้) ---------- */
 const MY = { p: lsGet("rt_my", {}) || {}, acct: null, t: 0 };
-const MY_FONT = [["", "Sarabun"], ["th", "TH Sarabun New"], ["sys", "ตัวอักษรของเครื่อง"]];
+const MY_FONT = [["", "IBM Plex Sans Thai (ค่าเริ่มต้น)"], ["th", "TH Sarabun New"], ["sys", "ตัวอักษรของเครื่อง"]];
 const MY_RADIUS = [["sharp", "เหลี่ยม"], ["", "ปกติ"], ["round", "โค้งมน"]];
 const MY_DENSE = [["compact", "กระชับ"], ["", "ปกติ"], ["comfy", "โปร่ง"]];
 const MY_BG = [["", "ปกติ", "#eef2f7"], ["white", "ขาวล้วน", "#ffffff"], ["soft", "ไล่สีนุ่ม", "linear-gradient(135deg,#fef3c7,#dbeafe)"], ["dots", "ลายจุด", "radial-gradient(#cbd5e1 1.5px,#f8fafc 1.5px) 0 0/10px 10px"], ["cream", "ครีม", "#fdf8ef"], ["mint", "เขียวอ่อน", "#ecfdf5"]];
