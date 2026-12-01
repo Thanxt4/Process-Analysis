@@ -2175,11 +2175,24 @@ async def api_present_xlsx_post(request: Request):
     """ส่งออกตามที่เห็นบนจอ (หลังกรอง/เรียงตามหัวคอลัมน์): ส่ง sids เรียงตามลำดับ"""
     d = await request.json()
     sids = [str(x) for x in (d.get("sids") or [])][:3000]
-    return api_present_xlsx(d.get("start"), d.get("end"), "", "", sids)
+    return api_present_xlsx(request, d.get("start"), d.get("end"), "", "", sids)
+
+
+def _xl_img(path: Path, maxw: int = 900):
+    """รูปสำหรับใส่ใน Excel: ย่อให้กว้างไม่เกิน maxw (ไฟล์ไม่ใหญ่เกิน) · คืน (bytes, กว้าง, สูง)"""
+    try:
+        with Image.open(path) as im:
+            im = ImageOps.exif_transpose(im).convert("RGB")
+            im.thumbnail((maxw, maxw * 2))
+            b = io.BytesIO()
+            im.save(b, "JPEG", quality=82, optimize=True)
+            return b, im.width, im.height
+    except Exception:  # noqa
+        return None
 
 
 @app.get("/api/present/export.xlsx")
-def api_present_xlsx(start: Optional[str] = None, end: Optional[str] = None, deck: str = "", q: str = "", sids: Optional[list] = None):
+def api_present_xlsx(request: Request, start: Optional[str] = None, end: Optional[str] = None, deck: str = "", q: str = "", sids: Optional[list] = None):
     """ส่งออก Excel: ปัญหาแต่ละ case พร้อมข้อมูลตอบกลับของ PD และรูปแรก (รูปย่อ) · ใช้ในหน้า Checklist → Present ปัญหา"""
     import xlsxwriter
     L = _present_rows(start, end, deck, q)
@@ -2209,6 +2222,7 @@ def api_present_xlsx(start: Optional[str] = None, end: Optional[str] = None, dec
     ws.freeze_panes(1, 0)
     ws.autofilter(0, 0, max(1, len(L)), len(cols) - 1)
     pd0, pd1 = 21, 26 + len(xlabs) + 2
+    links = []  # (แถว, คอลัมน์จำนวนรูป, case) → ลิงก์ไปชีตรูปภาพ
     for r, x in enumerate(L, start=1):
         d = x.get("pdr") or {}
         exd = {e.get("k"): e.get("v", "") for e in d.get("extra") or []}
@@ -2222,6 +2236,9 @@ def api_present_xlsx(start: Optional[str] = None, end: Optional[str] = None, dec
             ws.write(r, c, v, O if pd0 <= c < pd1 else C)
         ws.write(r, len(vals), "", C)
         ws.set_row(r, 95)
+        nimg = len([m for m in x["media"] if m["kind"] == "image"])
+        if nimg:
+            links.append((r, len(vals) - 1, x))
         img = next((m for m in x["media"] if m["kind"] == "image"), None)
         if img:
             tp = thumb_path(img["file"])
@@ -2232,6 +2249,42 @@ def api_present_xlsx(start: Optional[str] = None, end: Optional[str] = None, dec
                     ws.insert_image(r, len(vals), str(tp), {"x_scale": 0.62, "y_scale": 0.62, "object_position": 1, "x_offset": 3, "y_offset": 3})
                 except Exception:  # noqa
                     pass
+    # ---- ชีต "รูปภาพ": ทุกรูปของแต่ละ case ขนาดใหญ่ 3 รูปต่อแถว · กดรูป = เปิดรูปเต็มในเบราว์เซอร์ · ตารางหลักมีลิงก์ "ดูรูป ›" มาที่นี่
+    if links:
+        base = str(request.base_url).rstrip("/")
+        wp = wb.add_worksheet("รูปภาพ")
+        HH = wb.add_format({"bold": True, "font_size": 13, "font_color": "#FFFFFF", "bg_color": "#1D4ED8", "valign": "vcenter", "text_wrap": True})
+        BK = wb.add_format({"font_color": "#1D4ED8", "underline": 1, "bg_color": "#DBEAFE", "valign": "vcenter"})
+        LK = wb.add_format({"font_color": "#C2410C", "underline": 1, "border": 1, "text_wrap": True, "valign": "top", "bold": True})
+        CAP = wb.add_format({"font_color": "#64748B", "font_size": 9, "valign": "top"})
+        for c in range(3):
+            wp.set_column(c, c, 54)
+        DW = 370  # ความกว้างรูปที่แสดง (px) ≈ ความกว้างคอลัมน์
+        pr = 0
+        for (row, col, x) in links:
+            ims = [m for m in x["media"] if m["kind"] == "image"]
+            title = f'{x["round"]} {(x["at"] or "")[11:16]} · {x.get("plant", "")} {x["zone"]} · {x["no"]} {x["name"]}' + (f' · {x["topic"]}' if x["topic"] else "") + f'  ({len(ims)} รูป)'
+            wp.merge_range(pr, 0, pr, 1, title, HH)
+            wp.write_url(pr, 2, f"internal:'Present ปัญหา'!A{row + 1}", BK, string="‹ กลับไปแถวในตาราง")
+            wp.set_row(pr, 30)
+            ws.write_url(row, col, f"internal:'รูปภาพ'!A{pr + 1}", LK, string=f"{len(ims)} รูป · ดูรูปทั้งหมด ›")
+            pr += 1
+            for k in range(0, len(ims), 3):
+                hmax = 0
+                for j, m in enumerate(ims[k:k + 3]):
+                    got = _xl_img(UPLOAD_DIR / m["file"])
+                    if not got:
+                        continue
+                    b, w, h = got
+                    sc = DW / w
+                    hmax = max(hmax, h * sc)
+                    wp.insert_image(pr, j, m["file"], {"image_data": b, "x_scale": sc, "y_scale": sc, "x_offset": 4, "y_offset": 4,
+                                                      "url": f'{base}/uploads/{m["file"]}', "tip": "กดเพื่อเปิดรูปเต็ม", "object_position": 1})
+                wp.set_row(pr, hmax * 0.75 + 8 if hmax else 20)
+                for j in range(len(ims[k:k + 3])):
+                    wp.write(pr + 1, j, f"รูปที่ {k + j + 1} · กดที่รูปเพื่อเปิดขนาดเต็ม", CAP)
+                pr += 2
+            pr += 1
     wb.close()
     fn = f"present_{(start or '')}_{(end or '')}.xlsx".replace(" ", "")
     return Response(bio.getvalue(), media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
