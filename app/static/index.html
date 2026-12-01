@@ -1666,6 +1666,28 @@ nav.tabs button.on svg{display:none!important}
   header .onl .stk i{width:26px;height:26px}
   header .clock{display:none!important}
 }
+
+/* ===== ปุ่มตั้งค่าการแสดงผล (เฉพาะบนคอม) ===== */
+header #lookBtn{order:5}header #helpBtn{order:6!important}header #srchBtn{order:7!important}header #bellBtn{order:8!important}header .me{order:9!important}
+@media(max-width:820px){header #lookBtn{display:none!important}}
+header .me .mefac{white-space:nowrap}
+#lookBg{position:fixed;inset:0;z-index:90;background:rgba(15,23,42,.45);backdrop-filter:blur(3px);display:none;align-items:flex-start;justify-content:center;padding:70px 16px}
+#lookBg.on{display:flex}
+.lk-box{width:min(640px,100%);background:#fff;border-radius:22px;box-shadow:0 24px 60px rgba(15,23,42,.3);overflow:hidden;animation:lkin .2s ease}
+@keyframes lkin{from{transform:translateY(12px);opacity:0}to{transform:none;opacity:1}}
+.lk-h{display:flex;align-items:center;gap:10px;padding:16px 20px;background:linear-gradient(90deg,#1d4ed8,#3b82f6);color:#fff}
+.lk-h b{font-size:18px;flex:1}.lk-h button{border:0;background:rgba(255,255,255,.18);color:#fff;width:34px;height:34px;border-radius:10px;font-size:20px;cursor:pointer}
+#lookBody{padding:16px 20px 18px;max-height:calc(100vh - 200px);overflow:auto}
+.lk-sec{margin-bottom:16px}.lk-sec h4{margin:0 0 8px;font-size:15px;color:#1e3a8a}.lk-sec h4 em{font-style:normal;color:#f97316;margin-left:6px}
+.lk-fonts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.lk-f{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;border:1.5px solid var(--bd);background:#fff;border-radius:14px;padding:10px 12px;cursor:pointer}
+.lk-f b{font-size:15px;color:#0f172a}.lk-f span{font-size:18px;color:#334155}.lk-f small{font-size:12px;color:#64748b}
+.lk-f:hover{border-color:var(--bdh)}.lk-f.on{border-color:#2563eb;background:#eff6ff;box-shadow:0 0 0 3px rgba(37,99,235,.15)}
+.lk-seg{display:flex;flex-wrap:wrap;gap:6px}
+.lk-seg button{display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--bd);background:#fff;border-radius:12px;padding:8px 14px;font-size:14px;color:#1e293b;cursor:pointer}
+.lk-seg button span{font-weight:700;color:#2563eb}
+.lk-seg button.on{background:linear-gradient(135deg,#1d4ed8,#3b82f6);border-color:#1d4ed8;color:#fff}.lk-seg button.on span{color:#fff}
+.lk-foot{display:flex;align-items:center;gap:12px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:12px}.lk-foot span{font-size:12.5px;color:#64748b}
 </style>
 </head>
 <body>
@@ -1673,13 +1695,14 @@ nav.tabs button.on svg{display:none!important}
   <div class="wrap">
     <div class="hrow">
       <div class="brand"><small id="appTitle">PROCESS CONTROL &amp; GMP</small><h1>ฟอร์มตรวจพื้นที่หน้างาน</h1>
-        <span class="merow"><button class="me" id="meBtn" type="button"><svg class="ic" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg> <span id="meName">ตั้งชื่อผู้ตรวจ</span> <em id="meDept">เปลี่ยน</em><em class="mefac" id="meFac" hidden></em></button><button class="bell" id="helpBtn" type="button" aria-label="วิธีใช้" title="วิธีใช้งาน">?</button><button class="bell" id="srchBtn" type="button" aria-label="ค้นหา" title="ค้นหาทุกอย่าง"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button><button class="bell" id="bellBtn" type="button" aria-label="การแจ้งเตือน" title="การแจ้งเตือน"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><em id="bellN" hidden></em></button></span></div>
+        <span class="merow"><button class="me" id="meBtn" type="button"><svg class="ic" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg> <span id="meName">ตั้งชื่อผู้ตรวจ</span> <em id="meDept">เปลี่ยน</em><em class="mefac" id="meFac" hidden></em></button><button class="bell" id="lookBtn" type="button" aria-label="ตั้งค่าการแสดงผล" title="ตั้งค่าการแสดงผล (ฟอนต์ · ขนาดตัวอักษร)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button><button class="bell" id="helpBtn" type="button" aria-label="วิธีใช้" title="วิธีใช้งาน">?</button><button class="bell" id="srchBtn" type="button" aria-label="ค้นหา" title="ค้นหาทุกอย่าง"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button><button class="bell" id="bellBtn" type="button" aria-label="การแจ้งเตือน" title="การแจ้งเตือน"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><em id="bellN" hidden></em></button></span></div>
       <div class="overall"><span class="ovl">ตรวจแล้ว <b id="ovNum">0/0</b></span><div class="bar"><i id="ovBar" style="width:0"></i></div><span id="ovIssue"></span></div>
       <div class="hright"><button class="onl" id="onBtn" type="button" title="ดูว่าใครออนไลน์ · แท็กชื่อ" hidden><span class="stk" id="onStk"></span><span class="dot"></span><span id="onTxt">ออนไลน์</span></button>      <div class="clock"><b id="roundLbl">–</b><span class="sep"> · </span><span class="cdl">ตัดรอบ</span> <span class="cd" id="countdown">--:--:--</span> <button class="install" id="installBtn"><svg class="ic" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M12 8v7m0 0-3-3m3 3 3-3"/></svg> ติดตั้งแอป</button></div></div>
     </div>
   </div>
 </header>
 
+<div id="lookBg" role="dialog" aria-label="ตั้งค่าการแสดงผล"><div class="lk-box"><div class="lk-h"><b>ตั้งค่าการแสดงผล</b><button type="button" data-lkx aria-label="ปิด">×</button></div><div id="lookBody"></div></div></div>
 <main class="wrap">
   <div class="ios-tip" id="iosTip"><button id="iosTipX" aria-label="ปิด">×</button>ติดตั้งเป็นแอปบน iPhone: กดปุ่ม <b>แชร์</b> (สี่เหลี่ยมมีลูกศรขึ้น) ใน Safari → เลือก <b>"เพิ่มไปยังหน้าจอโฮม"</b></div>
   <div class="sitebn" id="siteBanner" hidden></div>
@@ -5021,7 +5044,8 @@ addEventListener("resize", tabInd); setTimeout(tabInd, 0);
 if(typeof ResizeObserver !== "undefined") new ResizeObserver(tabInd).observe(document.querySelector("nav.tabs"));
 function stickVars(){
   const h = document.querySelector("header"), t = document.querySelector("nav.tabs"), mob = innerWidth < 700;
-  document.documentElement.style.setProperty("--hh", (h ? h.offsetHeight : 64) + "px");
+  const hz = h ? (parseFloat(getComputedStyle(h).zoom) || 1) : 1;  // ตั้งค่าขนาดตัวอักษร: หัวไม่ขยาย → แปลงความสูงให้ตรง
+  document.documentElement.style.setProperty("--hh", (h ? h.offsetHeight * hz : 64) + "px");
   document.documentElement.style.setProperty("--th", mob || !t ? "0px" : (t.offsetHeight + (t.offsetHeight > 80 ? 46 : 8)) + "px");
 }
 if(typeof ResizeObserver !== "undefined"){ const ro = new ResizeObserver(stickVars); ro.observe(document.querySelector("header")); ro.observe(document.querySelector("nav.tabs")); }
@@ -5474,6 +5498,50 @@ $("#prBody").addEventListener("click", async e => {
   }catch(err){ toast(err.message, true); b.disabled = false; b.textContent = t0; }
 });
 { let wasCard = null; addEventListener("resize", () => { const m = prCardMode(); if(wasCard !== null && m !== wasCard && PR.data && $("#tab-check").dataset.pg === "present") prDraw(); wasCard = m; }); }
+
+/* ---------- ตั้งค่าการแสดงผล (เฉพาะบนคอม): ฟอนต์ · ขนาดตัวอักษร · ความหนา ----------
+   เข้าสู่ระบบอยู่ = เก็บที่เซิร์ฟเวอร์ตามบัญชี (ใช้ได้ทุกเครื่อง) · มีผลเฉพาะจอกว้างเกิน 820px (มือถือไม่เปลี่ยน) */
+const LOOK = { p: (() => { try{ return JSON.parse(store.get("pc_look", "{}")) || {}; }catch(e){ return {}; } })(), t: 0 };
+const LOOK_FONT = [["", "IBM Plex Sans Thai", "ค่าเริ่มต้น · ทันสมัย อ่านง่าย", "'IBM Plex Sans Thai'"], ["sarabun", "Sarabun", "สารบรรณ · เป็นทางการ", "Sarabun"],
+  ["th", "TH Sarabun New", "แบบเอกสารราชการ", "THSN"], ["sys", "ฟอนต์ของเครื่อง", "Leelawadee UI / Tahoma", "'Leelawadee UI',Tahoma"]];
+const LOOK_SIZE = [[90, "เล็ก"], [100, "ปกติ"], [110, "ใหญ่"], [120, "ใหญ่มาก"], [135, "ใหญ่พิเศษ"]];
+const LOOK_W = [["", "ปกติ"], ["bold", "หนาขึ้น"]];
+function lookCss(){
+  const P = LOOK.p, f = LOOK_FONT.find(x => x[0] === (P.font || "")) || LOOK_FONT[0];
+  let c = `@font-face{font-family:'THSN';src:url(/fonts/THSarabunNew.woff) format('woff');font-weight:400}@font-face{font-family:'THSN';src:url(/fonts/THSarabunNew-Bold.woff) format('woff');font-weight:500 900}`, m = "";
+  if(P.font) m += `html,body,button,input,select,textarea{font-family:${f[3]},Sarabun,sans-serif!important}` + (P.font === "th" ? `html,body,button,input,select,textarea{font-size-adjust:.56}` : "");
+  if(P.font) m += `header,header *{font-family:'IBM Plex Sans Thai',Sarabun,sans-serif!important;font-size-adjust:none!important}`;  // หัวใช้ฟอนต์เดิม ไม่ล้น
+  if(P.size && P.size !== 100) m += `html{zoom:${P.size / 100}}header{zoom:${(100 / P.size).toFixed(4)}}`;  // หัวคงขนาดเดิม ไม่ล้น
+  if(P.w === "bold") m += `body{font-weight:500}p,span,small,td,label,input,select,textarea,.muted-s,.sub{font-weight:500}b,strong,h1,h2,h3,h4,th{font-weight:800!important}`;
+  if(m) c += `@media(min-width:821px){${m}}`;
+  let st = document.getElementById("lookCss"); if(!st){ st = document.createElement("style"); st.id = "lookCss"; document.head.appendChild(st); }
+  if(st.textContent !== c) st.textContent = c;
+  setTimeout(() => { if(typeof stickVars === "function") stickVars(); if(typeof tabInd === "function") tabInd(); }, 60);
+}
+function lookSet(k, v){
+  if(v === "" || v == null || (k === "size" && v === 100)) delete LOOK.p[k]; else LOOK.p[k] = v;
+  store.set("pc_look", JSON.stringify(LOOK.p)); lookCss(); lookDraw();
+  clearTimeout(LOOK.t); LOOK.t = setTimeout(() => fetch("/api/me/prefs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ app: "main", prefs: LOOK.p }) }).catch(() => {}), 500);
+}
+async function lookLoad(){
+  try{ const r = await fetch("/api/me/prefs?app=main"); if(r.ok){ const j = await r.json(); LOOK.p = j.prefs || {}; store.set("pc_look", JSON.stringify(LOOK.p)); lookCss(); } }catch(e){}
+}
+function lookDraw(){
+  const box = $("#lookBody"); if(!box) return; const P = LOOK.p, sz = P.size || 100;
+  box.innerHTML = `<div class="lk-sec"><h4>ฟอนต์</h4><div class="lk-fonts">${LOOK_FONT.map(f => `<button type="button" class="lk-f ${(P.font || "") === f[0] ? "on" : ""}" data-lk="font" data-v="${f[0]}" style="font-family:${f[3]},sans-serif"><b>${f[1]}</b><span>กขค ตรวจพื้นที่ 123</span><small>${f[2]}</small></button>`).join("")}</div></div>
+    <div class="lk-sec"><h4>ขนาดตัวอักษร <em>${sz}%</em></h4><div class="lk-seg">${LOOK_SIZE.map(s => `<button type="button" class="${sz === s[0] ? "on" : ""}" data-lk="size" data-v="${s[0]}"><span style="font-size:${Math.round(s[0] / 100 * 15)}px">ก</span>${s[1]}</button>`).join("")}</div></div>
+    <div class="lk-sec"><h4>ความหนาตัวอักษร</h4><div class="lk-seg">${LOOK_W.map(s => `<button type="button" class="${(P.w || "") === s[0] ? "on" : ""}" data-lk="w" data-v="${s[0]}" style="font-weight:${s[0] ? 700 : 400}">${s[1]}</button>`).join("")}</div></div>
+    <div class="lk-foot"><button type="button" class="btn ghost" data-lkreset>คืนค่าเริ่มต้น</button><span>${ME ? "บันทึกตามบัญชี " + esc(ME.name || "") + " · ใช้ได้ทุกเครื่อง" : "บันทึกไว้ในเครื่องนี้"} · มีผลเฉพาะบนคอม</span></div>`;
+}
+function lookOpen(){ lookDraw(); $("#lookBg").classList.add("on"); }
+$("#lookBtn").onclick = lookOpen;
+$("#lookBg").addEventListener("click", e => {
+  if(e.target === $("#lookBg") || e.target.closest("[data-lkx]")) { $("#lookBg").classList.remove("on"); return; }
+  const b = e.target.closest("[data-lk]"); if(b){ lookSet(b.dataset.lk, b.dataset.lk === "size" ? +b.dataset.v : b.dataset.v); return; }
+  if(e.target.closest("[data-lkreset]")){ LOOK.p = {}; lookSet("font", ""); }
+});
+document.addEventListener("keydown", e => { if(e.key === "Escape") $("#lookBg").classList.remove("on"); });
+lookCss(); lookLoad();
 </script>
 </body>
 </html>
