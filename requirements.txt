@@ -6,3 +6,4 @@ pillow>=10.0
 tzdata
 pdfplumber>=0.10
 websockets>=12
+XlsxWriter>=3.0

@@ -747,7 +747,7 @@ with db() as con:
         con.execute("ALTER TABLE submissions ADD COLUMN late INTEGER NOT NULL DEFAULT 0")
     if "qty" not in cols:  # จำนวนที่นับ เช่น วัตถุดิบ Delay แยกห้อง (JSON)
         con.execute("ALTER TABLE submissions ADD COLUMN qty TEXT")
-    for c in ("remark", "action", "cause", "resp", "resp_by", "resp_at", "pd_cause", "pd_action", "pd_by", "pd_at"):  # หมายเหตุ / การแก้ไข / สาเหตุ / ฝ่ายที่ตอบ (QC/PD) และผู้ตอบ
+    for c in ("remark", "action", "cause", "resp", "resp_by", "resp_at", "pd_cause", "pd_action", "pd_by", "pd_at", "notify_to", "supervisor", "pd_reply"):  # หมายเหตุ / การแก้ไข / สาเหตุ / ฝ่ายที่ตอบ (QC/PD) และผู้ตอบ
         if c not in cols:
             con.execute(f"ALTER TABLE submissions ADD COLUMN {c} TEXT")
     ucols = {r[1] for r in con.execute("PRAGMA table_info(users)")}
@@ -815,6 +815,7 @@ def fetch_submissions(rd: date, area_id: Optional[str] = None):
         s["zone_id"] = it.get("zone_id", "")
         s["proc"] = it.get("proc", "")  # ป้ายกระบวนการ (Rawmat / จุดเตรียม / ...)
         s["cust"] = it.get("cust", "")  # ลูกค้า: Weruva / Smucker / both (ว่าง = ไม่มีลูกค้า)
+        s["pdr"] = pdr_of(s)
         try:
             s["qty"] = json.loads(s.get("qty") or "null")
         except ValueError:
@@ -1731,6 +1732,8 @@ async def api_create(request: Request):
         raise HTTPException(400, f"กรุณากรอกจำนวน{qcfg.get('label', '')}")
     if not inspector:
         raise HTTPException(400, "กรุณาใส่ชื่อผู้ตรวจ")
+    notify_to = _clean(str(form.get("notify_to") or ""))[:120] if status == "พบปัญหา" else ""
+    supervisor = _clean(str(form.get("supervisor") or ""))[:120]
     resp = "QC" if status == "พบปัญหา" else ""  # ผู้ตรวจตอบเอง · ฝ่ายผลิต (PD) ตอบเพิ่มได้ตามสมัครใจ (ไม่มีสถานะรอ)
     if status != "พบปัญหา":
         action = cause = ""
@@ -1765,11 +1768,11 @@ async def api_create(request: Request):
 
     with db() as con:
         con.execute(
-            "INSERT INTO submissions(id, round_date, area_id, inspector, status, note, created_at, pages, topic, remark, action, late, cause, qty, resp) "
-            "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            "INSERT INTO submissions(id, round_date, area_id, inspector, status, note, created_at, pages, topic, remark, action, late, cause, qty, resp, notify_to, supervisor) "
+            "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (sid, rd.isoformat(), area_id, inspector, status, "\n\n".join(x for x in pages if x),
              n.isoformat(timespec="seconds"), json.dumps(pages, ensure_ascii=False), topic, remark, action, late, cause,
-             json.dumps(qty, ensure_ascii=False) if qty else None, resp),
+             json.dumps(qty, ensure_ascii=False) if qty else None, resp, notify_to, supervisor),
         )
         con.executemany(
             "INSERT INTO images(submission_id, filename, seq, page) VALUES(?,?,?,?)",
@@ -1810,6 +1813,8 @@ async def api_update(sid: str, request: Request):
     action = _clean(str(form.get("action") if form.get("action") is not None else (row["action"] or "")))[:2000]
     cause = _clean(str(form.get("cause") if form.get("cause") is not None else (row["cause"] or "")))[:2000]
     resp = "QC" if status == "พบปัญหา" else ""
+    notify_to = _clean(str(form.get("notify_to") if form.get("notify_to") is not None else (row["notify_to"] or "")))[:120] if status == "พบปัญหา" else ""
+    supervisor = _clean(str(form.get("supervisor") if form.get("supervisor") is not None else (row["supervisor"] or "")))[:120]
     if status != "พบปัญหา":
         action = cause = ""
     qcfg = ITEM_MAP.get(row["area_id"], {}).get("qty")
@@ -1842,9 +1847,9 @@ async def api_update(sid: str, request: Request):
         pages = [""]
 
     with db() as con:
-        con.execute("UPDATE submissions SET status=?, topic=?, inspector=?, note=?, pages=?, edited_at=?, remark=?, action=?, cause=?, qty=?, resp=? WHERE id=?",
+        con.execute("UPDATE submissions SET status=?, topic=?, inspector=?, note=?, pages=?, edited_at=?, remark=?, action=?, cause=?, qty=?, resp=?, notify_to=?, supervisor=? WHERE id=?",
                     (status, topic, inspector, "\n\n".join(x for x in pages if x),
-                     json.dumps(pages, ensure_ascii=False), now().isoformat(timespec="seconds"), remark, action, cause, qty_s, resp, sid))
+                     json.dumps(pages, ensure_ascii=False), now().isoformat(timespec="seconds"), remark, action, cause, qty_s, resp, notify_to, supervisor, sid))
         con.execute("DELETE FROM images WHERE submission_id=?", (sid,))
         con.executemany("INSERT INTO images(submission_id, filename, seq, page) VALUES(?,?,?,?)",
                         [(sid, fn, seq, pg) for pg, seq, fn in saved])
@@ -1856,6 +1861,61 @@ async def api_update(sid: str, request: Request):
 
 
 RESP_DEPTS = ("QC", "PD")  # ฝ่ายที่ตอบสาเหตุ/การแก้ไขเมื่อพบปัญหา
+
+
+PDR_KEYS = ("containment", "rca", "corrective", "preventive", "noti_no", "due")
+
+
+def pdr_of(r) -> dict:
+    """คำตอบกลับของ PD (ปัญหาที่พบ): หัวข้อมาตรฐาน + หัวข้อที่ผู้ใช้เพิ่มเอง · ข้อมูลเก่า (pd_cause / pd_action) แปลงให้อัตโนมัติ"""
+    try:
+        d = json.loads(r.get("pd_reply") or "null")
+    except (ValueError, TypeError):
+        d = None
+    if isinstance(d, dict) and d:
+        return d
+    if r.get("pd_cause") or r.get("pd_action"):
+        return {"rca": r.get("pd_cause") or "", "corrective": r.get("pd_action") or "", "extra": [], "by": r.get("pd_by") or "", "at": r.get("pd_at") or ""}
+    return {}
+
+
+@app.post("/api/submissions/{sid}/pdreply")
+async def api_pdreply(sid: str, request: Request):
+    """ฝ่ายผลิต (PD) ตอบกลับปัญหา: Containment / Root Cause / Corrective / Preventive / Noti No / Due date + หัวข้อเพิ่มเอง
+    ตอบหรือไม่ก็ได้ (ไม่บังคับ) · ส่งว่างทั้งหมด = ลบคำตอบ"""
+    u = _me(request)
+    if not u:
+        raise HTTPException(401, "LOGIN_REQUIRED")
+    if u.get("dept") != "PD":
+        raise HTTPException(403, "เฉพาะแผนกผลิต (PD) ตอบกลับได้")
+    d = await request.json()
+    out = {k: _clean(str(d.get(k) or ""))[:2000] for k in PDR_KEYS}
+    if out["due"] and not re.match(r"^\d{4}-\d{2}-\d{2}$", out["due"]):
+        raise HTTPException(400, "วันที่ Due date ไม่ถูกต้อง")
+    ex = []
+    for e in (d.get("extra") or [])[:12]:
+        k, v = _clean(str((e or {}).get("k") or ""))[:60], _clean(str((e or {}).get("v") or ""))[:2000]
+        if k and v:
+            ex.append({"k": k, "v": v})
+    out["extra"] = ex
+    empty = not any(out[k] for k in PDR_KEYS) and not ex
+    with db() as con:
+        row = con.execute("SELECT * FROM submissions WHERE id=?", (sid,)).fetchone()
+        if not row:
+            raise HTTPException(404, "ไม่พบผลตรวจนี้")
+        if row["status"] != "พบปัญหา":
+            raise HTTPException(400, "ตอบกลับได้เฉพาะผลตรวจที่พบปัญหา")
+        if not item_in_fac(row["area_id"]):
+            raise HTTPException(403, "ผลตรวจนี้อยู่คนละโรงงาน")
+        ts = now().isoformat(timespec="seconds")
+        if empty:
+            out = {}
+        else:
+            out.update({"by": u["name"], "at": ts})
+        con.execute("UPDATE submissions SET pd_reply=?, pd_cause=?, pd_action=?, pd_by=?, pd_at=? WHERE id=?",
+                    (json.dumps(out, ensure_ascii=False) if out else "", out.get("rca", ""), out.get("corrective", ""), out.get("by", ""), out.get("at", ""), sid))
+    regen_if_closed(date.fromisoformat(row["round_date"]))
+    return {"ok": True, "pdr": out}
 
 
 @app.post("/api/submissions/{sid}/answer")
@@ -1987,13 +2047,91 @@ def api_heatmap(days: int = Query(14, ge=3, le=62), start: Optional[str] = None,
     if xids:
         with db() as con:
             q = ",".join("?" * len(xids))
-            for r in con.execute(f"SELECT id, round_date, area_id, topic, status, inspector, created_at, note, cause, action FROM submissions "
+            for r in con.execute(f"SELECT id, round_date, area_id, topic, status, inspector, created_at, note, cause, action, notify_to, supervisor, pd_reply, pd_cause, pd_action, pd_by, pd_at FROM submissions "
                                  f"WHERE area_id IN ({q}) AND status<>? AND round_date BETWEEN ? AND ? ORDER BY created_at DESC LIMIT 500",
                                  (*xids, NO_ACT, rounds[0], rounds[-1])):
                 extras.append({"sid": r["id"], "round": r["round_date"], "area_id": r["area_id"], "zone_id": xids[r["area_id"]],
                                "topic": r["topic"] or "", "status": r["status"], "inspector": r["inspector"], "at": r["created_at"],
-                               "note": (r["note"] or "")[:200], "cause": (r["cause"] or "")[:200], "action": (r["action"] or "")[:200]})
-    return {"rounds": rounds, "current": cur.isoformat(), "zones": zones, "extras": extras, "cust": cust if cust in CUST_FILTERS else ""}
+                               "note": (r["note"] or "")[:200], "cause": (r["cause"] or "")[:200], "action": (r["action"] or "")[:200],
+                               "notify_to": r["notify_to"] or "", "supervisor": r["supervisor"] or "", "pdr": pdr_of(dict(r))})
+    # สรุปปัญหา (พบปัญหา) ในช่วง: ตอบกลับโดย PD แล้ว / รอ / เกินกำหนด Due date
+    pdstat = {"ng": 0, "replied": 0, "overdue": 0, "soon": 0}
+    today_s = cur.isoformat()
+    with db() as con:
+        for r in con.execute("SELECT area_id, pd_reply, pd_cause, pd_action, pd_by, pd_at FROM submissions WHERE status='พบปัญหา' AND round_date BETWEEN ? AND ?", (rounds[0], rounds[-1])):
+            if not item_in_fac(r["area_id"]):
+                continue
+            pdstat["ng"] += 1
+            d = pdr_of(dict(r))
+            if d:
+                pdstat["replied"] += 1
+                due = d.get("due") or ""
+                if due and due < today_s:
+                    pdstat["overdue"] += 1
+                elif due and due <= (cur + timedelta(days=3)).isoformat():
+                    pdstat["soon"] += 1
+    return {"rounds": rounds, "current": cur.isoformat(), "zones": zones, "extras": extras, "pdstat": pdstat, "cust": cust if cust in CUST_FILTERS else ""}
+
+
+def _present_rows(start, end, deck="", q=""):
+    L = api_problems(start, end)["items"]
+    if deck in ("pc", "gmp", "retort"):
+        L = [x for x in L if x.get("deck") == deck]
+    q = " ".join(str(q or "").lower().split())
+    if q:
+        def hay(x):
+            d = x.get("pdr") or {}
+            return " ".join(str(v) for v in [x["name"], x["zone"], x["topic"], x["note"], x["cause"], x["action"], x["inspector"], x.get("notify_to"), x.get("supervisor"),
+                                              d.get("noti_no"), d.get("containment"), d.get("rca"), d.get("corrective"), d.get("preventive")]).lower()
+        L = [x for x in L if q in hay(x)]
+    return sorted(L, key=lambda x: (x["round"], x["at"]))
+
+
+@app.get("/api/present/export.xlsx")
+def api_present_xlsx(start: Optional[str] = None, end: Optional[str] = None, deck: str = "", q: str = ""):
+    """ส่งออก Excel: ปัญหาแต่ละ case พร้อมข้อมูลตอบกลับของ PD และรูปแรก (รูปย่อ) · ใช้ในหน้า Checklist → Present ปัญหา"""
+    import xlsxwriter
+    L = _present_rows(start, end, deck, q)
+    bio = io.BytesIO()
+    wb = xlsxwriter.Workbook(bio, {"in_memory": True})
+    ws = wb.add_worksheet("Present ปัญหา")
+    H = wb.add_format({"bold": True, "bg_color": "#1D4ED8", "font_color": "#FFFFFF", "border": 1, "text_wrap": True, "valign": "vcenter", "align": "center"})
+    C = wb.add_format({"text_wrap": True, "valign": "top", "border": 1})
+    O = wb.add_format({"text_wrap": True, "valign": "top", "border": 1, "bg_color": "#FFF7ED"})
+    cols = [("วันที่", 11), ("เวลา", 7), ("พื้นที่", 16), ("หัวข้อ", 30), ("เรื่อง (หัวข้อเพิ่มเติม)", 22), ("รายละเอียดที่พบ", 40), ("ผู้ตรวจ", 14),
+            ("ผู้รับแจ้ง", 14), ("Supervisor", 14), ("สาเหตุ (QC)", 26), ("การแก้ไข (QC)", 26),
+            ("Containment Action", 30), ("Root Cause Analysis", 30), ("Corrective Action", 30), ("Preventive Action", 30), ("Noti No", 12), ("Due date", 11),
+            ("หัวข้ออื่นที่ PD เพิ่ม", 30), ("PD ผู้ตอบ", 14), ("จำนวนรูป", 8), ("รูป", 22)]
+    for i, (t, w) in enumerate(cols):
+        ws.write(0, i, t, H)
+        ws.set_column(i, i, w)
+    ws.set_row(0, 30)
+    ws.freeze_panes(1, 0)
+    for r, x in enumerate(L, start=1):
+        d = x.get("pdr") or {}
+        ex = "\n".join(f'{e["k"]}: {e["v"]}' for e in d.get("extra") or [])
+        vals = [x["round"], (x["at"] or "")[11:16], x["zone"], f'{x["no"]} {x["name"]}'.strip(), x["topic"], x["note"], x["inspector"],
+                x.get("notify_to", ""), x.get("supervisor", ""), x["cause"], x["action"],
+                d.get("containment", ""), d.get("rca", ""), d.get("corrective", ""), d.get("preventive", ""), d.get("noti_no", ""), d.get("due", ""),
+                ex, d.get("by", ""), len([m for m in x["media"] if m["kind"] == "image"])]
+        for c, v in enumerate(vals):
+            ws.write(r, c, v, O if 11 <= c <= 18 else C)
+        ws.write(r, len(vals), "", C)
+        ws.set_row(r, 95)
+        img = next((m for m in x["media"] if m["kind"] == "image"), None)
+        if img:
+            tp = thumb_path(img["file"])
+            if (not tp.exists()) and not make_thumb(img["file"]):
+                tp = None
+            if tp and tp.exists():
+                try:
+                    ws.insert_image(r, len(vals), str(tp), {"x_scale": 0.62, "y_scale": 0.62, "object_position": 1, "x_offset": 3, "y_offset": 3})
+                except Exception:  # noqa
+                    pass
+    wb.close()
+    fn = f"present_{(start or '')}_{(end or '')}.xlsx".replace(" ", "")
+    return Response(bio.getvalue(), media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    headers={"Content-Disposition": f'attachment; filename="{fn}"'})
 
 
 @app.get("/api/problems")
@@ -2024,13 +2162,15 @@ def api_problems(start: Optional[str] = None, end: Optional[str] = None):
             except ValueError:
                 pages = []
             notes = [p if isinstance(p, str) else str((p or {}).get("note", "")) for p in pages]
-            imgs = [x["filename"] for x in con.execute("SELECT filename FROM images WHERE submission_id=? ORDER BY page, seq LIMIT 6", (r["id"],))]
+            imgs = [x["filename"] for x in con.execute("SELECT filename FROM images WHERE submission_id=? ORDER BY page, seq LIMIT 24", (r["id"],))]
             out.append({"sid": r["id"], "round": r["round_date"], "at": r["created_at"], "area_id": r["area_id"],
                         "no": it.get("no", ""), "name": it.get("name", r["area_id"]), "zone": it.get("zone", ""),
                         "deck": zdeck.get(it.get("zone_id"), "pc"), "proc": it.get("proc", ""), "cust": _cust_norm(it.get("cust")), "inspector": r["inspector"],
                         "topic": r.get("topic") or "", "note": "\n".join(n for n in notes if n.strip()) or (r.get("note") or ""),
                         "cause": r.get("cause") or "", "action": r.get("action") or "", "remark": r.get("remark") or "",
-                        "resp": r.get("resp") or "", "pd_cause": r.get("pd_cause") or "", "pd_action": r.get("pd_action") or "", "pd_by": r.get("pd_by") or "", "pd_at": r.get("pd_at") or "", "media": [media_info(f) for f in imgs]})
+                        "resp": r.get("resp") or "", "pd_cause": r.get("pd_cause") or "", "pd_action": r.get("pd_action") or "", "pd_by": r.get("pd_by") or "", "pd_at": r.get("pd_at") or "",
+                        "pdr": pdr_of(r), "notify_to": r.get("notify_to") or "", "supervisor": r.get("supervisor") or "",
+                        "media": [media_info(f) for f in imgs]})
         # ผลตรวจ "ปกติ" ในช่วงเดียวกัน: รวมเป็นจำนวนครั้งต่อหัวข้อ (+ ครั้งล่าสุด ไว้เปิดดูผลตรวจ)
         oks = {}
         for r in con.execute(
@@ -4269,7 +4409,7 @@ def api_notifications(request: Request, name: str = "", days: int = Query(14, ge
             if r:
                 insp[sid] = (r["inspector"], r["round_date"], r["status"])
         fus = [x for x in (json.loads(r["data"]) for r in con.execute("SELECT data FROM followups WHERE updated_at>=?", (since,))) if fu_in_fac(x)]
-    for x in cms:
+    for x in []:  # เลิกใช้ความคิดเห็นในหน้ากรอกแล้ว (เปลี่ยนเป็นตอบกลับของ PD) → ไม่แจ้งเตือนความคิดเห็นเก่า
         if x.get("deleted") or not item_in_fac(x.get("area_id")):
             continue
         top = tops.get(x.get("parent")) if x.get("parent") else x
@@ -4330,6 +4470,27 @@ def api_notifications(request: Request, name: str = "", days: int = Query(14, ge
                    "area_id": r["area_id"], "sid": r["id"], "round": r["round_date"],
                    "title": f'{it.get("no", "")} {it.get("name", r["area_id"])}'.strip(), "zone": it.get("zone", ""),
                    "mine": mine, "reason": "ฝ่ายผลิต (PD) ตอบในผลตรวจของคุณ" if mine else "ฝ่ายผลิต (PD) ตอบปัญหา", "ng": True})
+    # แจ้งผู้รับแจ้ง / Supervisor ที่ผู้ตรวจระบุไว้ในผลตรวจที่พบปัญหา (เฉพาะที่ชื่อตรงกับบัญชีของฉัน)
+    if me:
+        with db() as con:
+            nrows = [dict(r) for r in con.execute(
+                "SELECT id, area_id, round_date, inspector, notify_to, supervisor, created_at, note FROM submissions "
+                "WHERE status='พบปัญหา' AND created_at>=? AND (notify_to<>'' OR supervisor<>'') ORDER BY created_at DESC LIMIT 200", (since_iso,))]
+        for r in nrows:
+            if not item_in_fac(r["area_id"]):
+                continue
+            role = "ผู้รับแจ้ง" if same(r["notify_to"]) else "Supervisor" if same(r["supervisor"]) else ""
+            if not role or same(r["inspector"]):
+                continue
+            try:
+                at = int(datetime.fromisoformat(r["created_at"]).timestamp() * 1000)
+            except ValueError:
+                continue
+            it = ITEM_MAP.get(r["area_id"], {})
+            ev.append({"id": f'nt:{r["id"]}', "type": "notify", "at": at, "by": r["inspector"], "text": (r["note"] or "พบปัญหา")[:160],
+                       "area_id": r["area_id"], "sid": r["id"], "round": r["round_date"],
+                       "title": f'{it.get("no", "")} {it.get("name", r["area_id"])}'.strip(), "zone": it.get("zone", ""),
+                       "mine": True, "reason": f"คุณเป็น{role}ของปัญหานี้", "ng": True})
     ev += _remind_events(_me(request))
     ev.sort(key=lambda e: -e["at"])
     return {"items": ev[:150], "now": _fu_ms()}
