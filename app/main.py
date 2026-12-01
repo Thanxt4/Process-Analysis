@@ -2871,6 +2871,22 @@ def api_retort_pcgmp(request: Request, start: Optional[str] = None, end: Optiona
     return {"start": d["start"], "end": d["end"], "procs": RT_PC_PROC, "items": items}
 
 
+@app.get("/api/retort/pcgmp/heat")
+def api_retort_pcgmp_heat(request: Request, start: Optional[str] = None, end: Optional[str] = None):
+    """หน้า Retort: สถานะรายวันของหัวข้อ PC/GMP กระบวนการ Retort&Store (เหมือนตารางจุดที่พบปัญหาบ่อยในหน้า Checklist)"""
+    _rt_auth(request)
+    hm = api_heatmap(14, start, end, "")
+    zones = []
+    for z in hm["zones"]:
+        if z.get("deck") == "retort":
+            continue
+        its = [it for it in z["items"] if not it.get("extra") and ITEM_MAP.get(it["id"], {}).get("proc") in RT_PC_PROC]
+        if its:
+            zones.append({"id": z["id"], "name": z["name"], "deck": z["deck"], "plant": plant_of_zone(z["id"]),
+                          "items": [dict(it, proc=ITEM_MAP.get(it["id"], {}).get("proc", ""), cust=ITEM_MAP.get(it["id"], {}).get("cust", "")) for it in its]})
+    return {"rounds": hm["rounds"], "current": hm["current"], "zones": zones}
+
+
 def _rt_auth(request: Request):
     if not _rt_role(request):
         raise HTTPException(401, "RETORT_LOCKED")
