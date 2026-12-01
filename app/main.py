@@ -1879,6 +1879,27 @@ def pdr_of(r) -> dict:
     return {}
 
 
+@app.post("/api/submissions/{sid}/who")
+async def api_sub_who(sid: str, request: Request):
+    """แก้เฉพาะ ผู้รับแจ้ง / Supervisor ของผลตรวจที่พบปัญหา (กรอกจากหน้า Present บนมือถือ) · เฉพาะ QC"""
+    _qc_only(request)
+    if not _me(request):
+        raise HTTPException(401, "LOGIN_REQUIRED")
+    d = await request.json()
+    nt, sv = _clean(str(d.get("notify_to") or ""))[:120], _clean(str(d.get("supervisor") or ""))[:120]
+    with db() as con:
+        row = con.execute("SELECT status, area_id, round_date FROM submissions WHERE id=?", (sid,)).fetchone()
+        if not row:
+            raise HTTPException(404, "ไม่พบผลตรวจนี้")
+        if row["status"] != "พบปัญหา":
+            raise HTTPException(400, "ระบุได้เฉพาะผลตรวจที่พบปัญหา")
+        if not item_in_fac(row["area_id"]):
+            raise HTTPException(403, "ผลตรวจนี้อยู่คนละโรงงาน")
+        con.execute("UPDATE submissions SET notify_to=?, supervisor=? WHERE id=?", (nt, sv, sid))
+    regen_if_closed(date.fromisoformat(row["round_date"]))
+    return {"ok": True, "notify_to": nt, "supervisor": sv}
+
+
 # หัวข้อเพิ่มเติมในการตอบกลับของ PD: ตั้งที่หน้า "ตั้งค่าหัวข้อตอบกลับ" (ใส่รหัส) · ทุกคนเห็นชุดเดียวกัน
 PDR_PIN = (os.environ.get("PDR_PIN") or "0000").strip()
 PDR_FIELDS_PATH = DATA_DIR / "pdr_fields.json"

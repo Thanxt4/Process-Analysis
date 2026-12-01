@@ -1476,6 +1476,24 @@ html.prlock #tab-check{padding-bottom:0}
 .pc-strip img{width:64px;height:64px;object-fit:cover;border-radius:8px;cursor:zoom-in;flex:none;border:2px solid #dbe6f7}
 .pc-hint{color:var(--muted);font-size:12px;flex:none}
 @media(max-width:820px){.pc-main{grid-template-columns:1fr!important;height:auto!important}.pc-grid9{height:62vh;flex:none}.pf-body{padding:10px 10px 40px!important}}
+
+/* ===== Present บนมือถือ: การ์ด + ช่องกรอก ===== */
+.pcd-list{display:flex;flex-direction:column;gap:12px}
+.pcd{background:#fff;border:1px solid var(--line);border-left:5px solid #ef4444;border-radius:16px;padding:12px 13px;box-shadow:var(--sh1)}
+.pcd.ok{border-left-color:#22c55e}
+.pcd-h{display:flex;align-items:center;gap:8px}.pcd-m{flex:1;font-size:13px;color:var(--muted);font-weight:600}
+.pcd-t{display:block;margin-top:8px;font-size:16px;line-height:1.4}.pcd-z{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
+.pcd-n{margin:8px 0 0;white-space:pre-wrap;font-size:15px;font-weight:600}
+.pcd-ph{display:flex;gap:6px;overflow-x:auto;margin-top:8px}.pcd-ph>div{flex:none;width:72px;height:72px;border-radius:10px;overflow:hidden}.pcd-ph img{width:100%;height:100%;object-fit:cover}
+.pcd-qc{margin-top:8px;background:#fdf2f8;border:1px solid #fbcfe8;border-radius:12px;padding:8px 10px}.pcd-qc p{margin:2px 0;font-size:14px}.pcd-qc b{color:#be185d}
+.pcd-who{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px;font-size:13.5px;color:#475569}
+.pcd-f{margin-top:10px;border-radius:14px;padding:10px 11px}.pcd-f.qc{background:#fdf2f8;border:1.5px solid #f9a8d4}.pcd-f.pd{background:#eff6ff;border:1.5px solid #93c5fd}
+.pcd-pdr{margin-top:10px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:14px;padding:10px 11px}
+.pcd-ft{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-weight:800;color:#1e3a8a;margin-bottom:4px}.pcd-f.qc .pcd-ft{color:#9d174d}
+.pcd-l{display:block;font-weight:700;font-size:13.5px;color:#1e293b;margin-top:8px}.pcd-l small{font-weight:500;color:var(--muted)}
+.pcd-l input,.pcd-l textarea{display:block;width:100%;margin-top:4px;font-size:16px;font-weight:500;min-height:46px;padding:10px 12px;border-radius:12px;border:1.5px solid #d6e2f3;background:#fff}
+.pcd-l textarea{min-height:70px;resize:vertical}
+.pcd-save{width:100%;margin-top:12px;min-height:48px;font-size:16px;background:linear-gradient(135deg,#f97316,#fb923c)!important;border:0;color:#fff}
 </style>
 </head>
 <body>
@@ -4905,6 +4923,7 @@ function prDraw(){
     + `<span class="ok">PD ตอบกลับแล้ว <b>${done}</b></span><span>ยังไม่ตอบกลับ <b>${n - done}</b></span>${over ? `<span class="bad">เกินกำหนด <b>${over}</b></span>` : ""}`;
   if(!L.length){ $("#prBody").innerHTML = `<div class="pr-empty">ไม่พบรายการในช่วง/ตัวกรองที่เลือก</div>`; prFit(); return; }
   if(PR.view === "slide") return prDrawPick(L);
+  if(prCardMode()) return prDrawCards(L);
   const C = prColsView(), cf = PR.cf || {}, CA = prCols(), lim = PR.lim || 400, LV = L.slice(0, lim);
   const cls = c => [c.pd ? "pdc" : "qcc", c.fz ? "fz" : ""].join(" ");
   $("#prBody").innerHTML = `${Object.keys(cf).length || PR.cs ? `<div class="pr-act">ตัวกรองคอลัมน์: ${Object.keys(cf).map(k => `<span>${esc((CA.find(c => c.k === k) || {}).l || k)} (${cf[k].size})</span>`).join("")}${PR.cs ? `<span>เรียง: ${esc((CA.find(c => c.k === PR.cs.k) || {}).l || "")} ${PR.cs.dir > 0 ? "↑" : "↓"}</span>` : ""}<button type="button" class="linkb" data-prclr="1">ล้างทั้งหมด</button></div>` : ""}
@@ -5210,7 +5229,7 @@ addEventListener("keydown", e => { if(e.key === "Escape" && !$("#prPop").hidden)
 
 /* ----- หน้า Present แบบตาราง: ล็อกหน้า ให้เลื่อนเฉพาะในตาราง (หัวตารางค้างไว้) ----- */
 function prFit(){
-  const on = curTab() === "check" && $("#tab-check").dataset.pg === "present" && PR.view !== "slide", tw = $("#prBody .pr-tw");
+  const on = curTab() === "check" && $("#tab-check").dataset.pg === "present" && PR.view !== "slide" && !prCardMode(), tw = $("#prBody .pr-tw");
   if(!on || !tw){ document.documentElement.classList.remove("prlock"); if(tw) tw.style.height = ""; return; }
   const navH = innerWidth < 700 ? (document.querySelector("nav.tabs") || {}).offsetHeight || 0 : 0;
   scrollTo(0, 0); document.documentElement.classList.add("prlock");
@@ -5220,6 +5239,52 @@ function prFit(){
 }
 addEventListener("resize", () => { clearTimeout(prFit.t); prFit.t = setTimeout(prFit, 120); });
 document.querySelectorAll("nav.tabs button").forEach(b => b.addEventListener("click", () => setTimeout(prFit, 0)));
+
+/* ----- มือถือ: แสดงเป็นการ์ด มีช่องกรอก (QC: ผู้รับแจ้ง / Supervisor · PD: ตอบกลับ) แทนตาราง ----- */
+const prCardMode = () => innerWidth < 820;
+function prCardHtml(x, i){
+  const d = x.pdr || {}, ng = isNG(x), im = prImgs(x), isPD = ME && ME.dept === "PD", isQC = ME && ME.dept === "QC";
+  const f = (k, l, sub, type) => { const v = k.startsWith("x:") ? (((d.extra || []).find(e => e.k === k.slice(2))) || {}).v || "" : d[k] || "";
+    return `<label class="pcd-l">${esc(l)}${sub ? ` <small>${esc(sub)}</small>` : ""}${type === "date" ? `<input type="date" data-pcdk="${esc(k)}" value="${esc(v)}">` : type === "line" ? `<input type="text" data-pcdk="${esc(k)}" maxlength="300" value="${esc(v)}">` : `<textarea rows="2" data-pcdk="${esc(k)}">${esc(v)}</textarea>`}</label>`; };
+  return `<div class="pcd ${ng ? "ng" : "ok"}" data-pcd="${i}">
+    <div class="pcd-h"><span class="pill ${ng ? "ng" : x.status === NO_ACT ? "na" : "ok"}">${esc(x.status || "พบปัญหา")}</span><span class="pcd-m">${thDate(x.round)} ${hm(x.at)} น.${x.shift ? ` · ${esc(x.shift)}` : ""}</span>
+      <button type="button" class="pr-eye" data-pri="${i}" aria-label="ดูแบบขยาย"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+    <b class="pcd-t">${esc(prTitle(x))}</b><small class="pcd-z">${esc([x.plant, x.zone, x.proc].filter(Boolean).join(" · "))} · ผู้ตรวจ ${esc(x.inspector)}</small>
+    ${x.note ? `<p class="pcd-n">${esc(x.note)}</p>` : ""}
+    ${im.length ? `<div class="thumbs pcd-ph">${im.map(m => `<div><img src="${m.thumb}" data-full="${m.url}" loading="lazy" alt=""></div>`).join("")}</div>` : ""}
+    ${x.cause || x.action ? `<div class="pcd-qc">${x.cause ? `<p><b>สาเหตุ:</b> ${esc(x.cause)}</p>` : ""}${x.action ? `<p><b>การแก้ไข:</b> ${esc(x.action)}</p>` : ""}</div>` : ""}
+    ${ng ? (isQC ? `<div class="pcd-f qc"><div class="pcd-ft">ผู้รับแจ้ง / Supervisor</div>
+        <label class="pcd-l">ผู้รับแจ้ง <small>แจ้งปัญหานี้ให้ใคร</small><input type="text" list="inspList" data-pcdw="notify_to" maxlength="120" value="${esc(x.notify_to || "")}" placeholder="พิมพ์ชื่อ หรือเลือก"></label>
+        <label class="pcd-l">Supervisor <small>ผู้ดูแลพื้นที่</small><input type="text" list="inspList" data-pcdw="supervisor" maxlength="120" value="${esc(x.supervisor || "")}" placeholder="พิมพ์ชื่อ หรือเลือก"></label>
+        <button type="button" class="btn pcd-save" data-pcdwho="${i}">บันทึก</button></div>`
+      : `<div class="pcd-who"><span>ผู้รับแจ้ง: <b>${esc(x.notify_to || "–")}</b></span><span>Supervisor: <b>${esc(x.supervisor || "–")}</b></span></div>`) : ""}
+    ${ng ? (isPD ? `<div class="pcd-f pd"><div class="pcd-ft">การตอบกลับของ PD ${prStateTag(x)}</div>
+        ${PDR_F.map(([k, l, sub]) => f(k, l, sub)).join("")}${f("noti_no", "Noti No", "", "line")}${f("due", "Due date", "", "date")}
+        ${pdrExtraDefs(d).map(e => f("x:" + e.label, e.label, e.hint, e.type)).join("")}
+        <button type="button" class="btn pcd-save" data-pcdpd="${i}">บันทึกคำตอบ</button></div>`
+      : `<div class="pcd-pdr"><div class="pcd-ft">การตอบกลับของ PD ${prStateTag(x)}</div>${pdrEmpty(d) ? `<p class="muted-s">ยังไม่มีการตอบกลับ</p>` : pdrReadHtml(d, true)}</div>`) : ""}
+  </div>`;
+}
+function prDrawCards(L){
+  const lim = PR.lim || 400, LV = L.slice(0, lim);
+  $("#prBody").innerHTML = `<div class="pcd-list">${LV.map((x, i) => prCardHtml(x, i)).join("")}</div>${L.length > lim ? `<div class="pr-more"><button type="button" class="btn ghost sm" data-prmore="1">แสดงเพิ่ม (แสดง ${lim} จาก ${L.length})</button></div>` : ""}`;
+  document.documentElement.classList.remove("prlock");
+}
+$("#prBody").addEventListener("click", async e => {
+  const bw = e.target.closest("[data-pcdwho]"), bp = e.target.closest("[data-pcdpd]"); if(!bw && !bp) return;
+  const b = bw || bp, i = +(bw ? bw.dataset.pcdwho : bp.dataset.pcdpd), x = PR.rows[i], card = b.closest(".pcd"); if(!x) return;
+  b.disabled = true; const t0 = b.textContent; b.textContent = "กำลังบันทึก…";
+  try{
+    if(bw){ const body = {}; card.querySelectorAll("[data-pcdw]").forEach(inp => { body[inp.dataset.pcdw] = inp.value.trim(); });
+      const r = await api(`/api/submissions/${x.sid}/who`, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+      x.notify_to = r.notify_to; x.supervisor = r.supervisor; }
+    else { const body = {extra: []}; card.querySelectorAll("[data-pcdk]").forEach(inp => { const k = inp.dataset.pcdk, v = inp.value.trim(); if(k.startsWith("x:")){ if(v) body.extra.push({k: k.slice(2), v}); } else body[k] = v; });
+      const r = await api(`/api/submissions/${x.sid}/pdreply`, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+      x.pdr = r.pdr || {}; }
+    toast("บันทึกแล้ว ✓"); card.outerHTML = prCardHtml(x, i); setTimeout(loadNotif, 300);
+  }catch(err){ toast(err.message, true); b.disabled = false; b.textContent = t0; }
+});
+{ let wasCard = null; addEventListener("resize", () => { const m = prCardMode(); if(wasCard !== null && m !== wasCard && PR.data && $("#tab-check").dataset.pg === "present") prDraw(); wasCard = m; }); }
 </script>
 </body>
 </html>
