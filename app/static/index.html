@@ -804,6 +804,7 @@ details.hmz .hm-wrap{border:0;border-radius:0}
 .pdr-read.cp .pdr-r{margin-top:5px}.pdr-read.cp .pdr-r p{font-size:13.5px}
 .pdr-m{display:flex;flex-wrap:wrap;gap:8px;margin-top:9px}.pdr-m span{background:#fff;border:1px solid #bfdbfe;border-radius:99px;padding:3px 11px;font-size:13px}.pdr-m b{color:#1e3a8a;margin-right:4px}
 .pdr-m .over{background:#fef2f2;border-color:#fca5a5;color:#b91c1c}.pdr-m .soon{background:#fff7ed;border-color:#fdba74;color:#c2410c}
+.who-c .na,.pc-sec .na{font-style:normal;color:#94a3b8}
 .who-c{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 0}.who-c span{background:#fff7ed;border:1px solid #fdba74;border-radius:99px;padding:2px 10px;font-size:12.5px;color:#9a3412}.who-c b{margin-right:4px}
 .pdr.pdr-sm{padding:8px 10px;margin-top:8px}
 .pdr-by{display:block;margin-top:8px;color:var(--muted);font-size:12.5px}
@@ -4585,8 +4586,8 @@ function drawProb(){
         ${(x.media || []).length ? `<div class="thumbs">${x.media.map(m => `<div><img src="${m.thumb || m.poster}" data-full="${m.poster}" loading="lazy" decoding="async" alt="" ${m.kind === "video" ? `data-video="${m.url}"` : ""}></div>`).join("")}</div>` : ""}</div>`).join("")}</div>`; }).join("");
 }
 // คำตอบฝ่ายผลิต (PD) ในหน้ารวมปัญหา + ช่องตอบสำหรับคนแผนก PD (ตอบหรือไม่ก็ได้)
-function whoChips(x){ const c = [x.notify_to ? `<span><b>ผู้รับแจ้ง</b> ${nmd(x.notify_to)}</span>` : "", x.supervisor ? `<span><b>Supervisor</b> ${nmd(x.supervisor)}</span>` : ""].filter(Boolean);
-  return c.length ? `<div class="who-c">${c.join("")}</div>` : ""; }
+function whoChips(x){ const v = n => n ? nmd(n) : `<i class="na">ยังไม่ระบุ</i>`;
+  return `<div class="who-c"><span><b>ผู้รับแจ้ง</b> ${v(x.notify_to)}</span><span><b>Supervisor</b> ${v(x.supervisor)}</span></div>`; }
 function pbPD(x){ const h = whoChips(x) + (pdrEmpty(x.pdr) ? "" : `<div class="pdr pdr-sm"><div class="pdr-h"><span class="pdr-t">${I_PD}การตอบกลับของ PD</span></div>${pdrReadHtml(x.pdr, true)}</div>`); return h; }
 // เปิดผลตรวจแบบขยายเต็มจอ (หน้าต่างเดียวกับปุ่ม ขยาย ในฟอร์ม) · ปิดแล้วกลับมาหน้ารวมปัญหา
 var pbFull = false;
@@ -4732,10 +4733,11 @@ function prCaseBody(x, big){
     <div class="pc-ph">${cur ? `<img class="pc-big" src="${cur.url}" data-pcbig="1" alt="">` : `<div class="pc-noph">ไม่มีรูป</div>`}
       ${im.length > 1 ? `<div class="pc-strip">${im.map((m, k) => `<img src="${m.thumb}" data-pcph="${k}" class="${k === PF.ph ? "on" : ""}" alt="">`).join("")}</div>` : ""}</div>
     <div class="pc-info">
-      <div class="pc-chips"><span>📅 ${prDate(x)}</span><span>📍 ${esc(x.zone)}</span><span>👤 ผู้ตรวจ ${nmd(x.inspector)}</span>${x.notify_to ? `<span>📣 ผู้รับแจ้ง ${nmd(x.notify_to)}</span>` : ""}${x.supervisor ? `<span>🧑‍💼 Supervisor ${nmd(x.supervisor)}</span>` : ""}</div>
+      <div class="pc-chips"><span>📅 ${prDate(x)}</span><span>📍 ${esc(x.zone)}</span><span>👤 ผู้ตรวจ ${nmd(x.inspector)}</span></div>
       ${x.topic ? `<div class="pc-sub">${esc(x.no)} ${esc(x.name)}</div>` : ""}
       ${x.note ? `<div class="pc-sec"><b>รายละเอียดที่พบ</b><p>${esc(x.note)}</p></div>` : ""}
-      ${x.cause || x.action ? `<div class="pc-sec qc"><b>QC</b>${x.cause ? `<p><i>สาเหตุ:</i> ${esc(x.cause)}</p>` : ""}${x.action ? `<p><i>การแก้ไข:</i> ${esc(x.action)}</p>` : ""}</div>` : ""}
+      <div class="pc-sec qc"><b>QC</b>${x.cause ? `<p><i>สาเหตุ:</i> ${esc(x.cause)}</p>` : ""}${x.action ? `<p><i>การแก้ไข:</i> ${esc(x.action)}</p>` : ""}
+        <p><i>ผู้รับแจ้ง:</i> ${x.notify_to ? nmd(x.notify_to) : `<span class="na">ยังไม่ระบุ</span>`}</p><p><i>Supervisor ผู้ดูแลพื้นที่:</i> ${x.supervisor ? nmd(x.supervisor) : `<span class="na">ยังไม่ระบุ</span>`}</p></div>
       ${x.remark ? `<div class="pc-sec"><b>หมายเหตุ</b><p>${esc(x.remark)}</p></div>` : ""}
       <div class="pc-sec pd"><b>การตอบกลับของ PD ${prStateTag(x)}${ME && ME.dept === "PD" ? `<button type="button" class="pc-rep" data-pf="reply">✎ ${pdrEmpty(d) ? "ตอบกลับ" : "แก้ไขคำตอบ"}</button>` : ""}</b>${pdrEmpty(d) ? `<p class="muted-s">ยังไม่มีการตอบกลับ</p>` : pdrReadHtml(d, !big)}</div>
     </div></div>`;
@@ -4804,7 +4806,7 @@ function prPdf(list, mode){
     : list.map(x => { const im = prImgs(x).slice(0, 4);
       return `<div class="pg"><div class="hd"><b>${esc(prTitle(x))}</b><span>${esc(x.zone)} · ${prDate(x)} · ผู้ตรวจ ${esc(x.inspector)}${x.notify_to ? " · ผู้รับแจ้ง " + esc(x.notify_to) : ""}${x.supervisor ? " · Supervisor " + esc(x.supervisor) : ""}</span></div>
         <div class="ph">${im.length ? im.map(m => `<img src="${m.url}">`).join("") : `<div style="color:#94a3b8">ไม่มีรูป</div>`}</div>
-        <div>${x.note ? `<div class="bx"><b>รายละเอียดที่พบ</b>${esc(x.note)}</div>` : ""}${x.cause || x.action ? `<div class="bx qc"><b>QC</b>${x.cause ? `<div>สาเหตุ: ${esc(x.cause)}</div>` : ""}${x.action ? `<div>การแก้ไข: ${esc(x.action)}</div>` : ""}</div>` : ""}<div class="bx"><b>การตอบกลับของ PD</b>${pdrTxt(x.pdr || {})}</div></div></div>`; }).join("");
+        <div>${x.note ? `<div class="bx"><b>รายละเอียดที่พบ</b>${esc(x.note)}</div>` : ""}<div class="bx qc"><b>QC</b>${x.cause ? `<div>สาเหตุ: ${esc(x.cause)}</div>` : ""}${x.action ? `<div>การแก้ไข: ${esc(x.action)}</div>` : ""}<div>ผู้รับแจ้ง: ${esc(x.notify_to || "ยังไม่ระบุ")}</div><div>Supervisor: ${esc(x.supervisor || "ยังไม่ระบุ")}</div></div><div class="bx"><b>การตอบกลับของ PD</b>${pdrTxt(x.pdr || {})}</div></div></div>`; }).join("");
   const html = `<!doctype html><html><head><meta charset="utf-8"><title>Present ปัญหา ${rng}</title><style>${css}</style></head><body>${rows}</body></html>`;
   const f = document.createElement("iframe"); f.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden"; document.body.appendChild(f);
   const w = f.contentWindow; w.document.open(); w.document.write(html); w.document.close();
