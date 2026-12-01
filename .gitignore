@@ -1,5 +1,34 @@
+# ---- ไฟล์ที่ git ไม่ต้องเก็บ / ไม่แตะตอน git pull ----
+
+# ข้อมูลจริงของโรงงาน (ฐานข้อมูล รูป ลายเซ็น API Key หัวข้อ Checklist ใน data\areas.json)
+data/
+archive_uploads/
+
+# ไลบรารี Python ในเครื่อง (สร้างใหม่ได้ด้วย pip install -r requirements.txt)
+.venv/
+venv/
+
+# ไฟล์ชั่วคราวของ Python (เปลี่ยนทุกครั้งที่เปิดเซิร์ฟเวอร์)
 __pycache__/
 *.pyc
-data/
-.venv/
+*.pyo
+
+# ค่าตั้งเฉพาะเครื่อง (รหัส/PIN) · ใส่บรรทัด set "..." ในไฟล์นี้แทนการแก้ start_server.bat
 settings_local.bat
+.env
+
+# ไฟล์ที่เซิร์ฟเวอร์เขียนเองระหว่างทำงาน
+app/areas.tmp
+*.tmp
+*.log
+
+# ZIP ที่โหลดจาก GitHub และโฟลเดอร์ที่แตกไว้ (ใช้ git pull แทนแล้ว)
+*.zip
+Process-Analysis--main/
+
+# ไฟล์ระบบ Windows / macOS / โปรแกรมแก้โค้ด
+Thumbs.db
+desktop.ini
+.DS_Store
+.vscode/
+.idea/
