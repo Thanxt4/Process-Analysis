@@ -183,7 +183,16 @@ $("#editZones").addEventListener("click", e => {
 });
 $("#addZone").hidden = true;  // ปุ่มเพิ่มพื้นที่อยู่ในแต่ละกลุ่มแล้ว
 $("#editSave").onclick = async () => {
-  if(editZones.some(z=>!z.name.trim())){ toast("กรุณาใส่ชื่อพื้นที่ให้ครบ", true); return; }
+  // พื้นที่ที่ยังไม่ตั้งชื่อและไม่มีหัวข้อ (เช่น กด "เพิ่มพื้นที่" แล้วไม่ได้ใช้) → ตัดทิ้งให้อัตโนมัติ
+  editZones = editZones.filter(z => z.name.trim() || z.items.some(it => (it.name || "").trim()));
+  const bad = editZones.findIndex(z => !z.name.trim());
+  if(bad >= 0){  // พื้นที่ที่ยังไม่มีชื่อแต่มีหัวข้อ: พาไปที่พื้นที่นั้น (อาจถูกซ่อนอยู่เพราะกรองหมวด/พื้นที่/คำค้นไว้)
+    const z = editZones[bad], n = z.items.filter(it => (it.name || "").trim()).length;
+    ED.deck = z.deck || "pc"; ED.zone = String(bad); ED.q = ""; renderEditor();
+    const inp = document.querySelector(`#editList .ez[data-z="${bad}"] .e-zname`) || document.querySelector(`.ez[data-z="${bad}"] .e-zname`);
+    if(inp){ inp.scrollIntoView({block: "center", behavior: "smooth"}); inp.classList.add("e-need"); setTimeout(() => inp.focus(), 350); }
+    toast(`มีพื้นที่ใน ${z.deck === "gmp" ? "GMP" : z.deck === "retort" ? "Retort" : "Process Control"} ที่ยังไม่ตั้งชื่อ (มี ${n} หัวข้อ) · ใส่ชื่อ หรือกดลบพื้นที่นั้น`, true); return;
+  }
   const btn = $("#editSave"); btn.disabled = true; btn.textContent = "กำลังบันทึก…";
   try{
     await api("/api/admin/areas", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({pin:editPin, zones:editZones})});
