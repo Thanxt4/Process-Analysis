@@ -1330,6 +1330,21 @@ nav.tabs em.tcount{background:#f97316}
 .gd-l b{color:#1e40af;font-size:16px}.gd-l p{margin:3px 0 0;font-size:14.5px;color:#334155}
 .gd-ok{display:block;width:calc(100% - 36px);margin:4px 18px 8px;min-height:50px;font-size:16.5px;background:linear-gradient(135deg,#f97316,#fb923c);border:0;color:#fff;border-radius:14px}
 .gd-f{display:block;text-align:center;color:var(--muted)}
+
+.pdr-cfg{margin-top:8px;text-align:right}.linkb{border:0;background:none;color:#1d4ed8;font-weight:700;font-size:13px;cursor:pointer;text-decoration:underline}
+.pr-cfg{border-color:#bfdbfe;color:#1d4ed8}
+.pcf{width:min(760px,100%);max-height:92vh;overflow:auto;background:#fff;border-radius:20px;box-shadow:0 30px 60px -20px rgba(15,23,42,.5);padding:0 0 14px}
+.pcf.pcf-pin{width:min(380px,100%)}.pcf.pcf-pin p,.pcf.pcf-pin input{margin:12px 18px 0}.pcf.pcf-pin input{display:block;width:calc(100% - 36px);border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;font-size:18px;letter-spacing:.3em}
+.pcf-h{display:flex;align-items:center;gap:10px;background:linear-gradient(135deg,#1e40af,#2563eb);color:#fff;padding:14px 18px;border-bottom:4px solid #f97316}.pcf-h b{flex:1;font-size:17px}
+.pcf-x{width:32px;height:32px;border-radius:50%;border:0;background:rgba(255,255,255,.2);color:#fff;cursor:pointer}
+.pcf-s{margin:10px 18px 0;font-size:13.5px;color:var(--muted)}.pcf-err{color:#b91c1c!important;font-weight:700}
+.pcf-l{margin:10px 18px 0}.pcf-r{display:grid;grid-template-columns:26px 1.2fr 1.4fr 120px auto;gap:6px;align-items:center;padding:7px 0;border-bottom:1px dashed #dbe6f7}
+.pcf-r input,.pcf-r select{width:100%;min-width:0;border:1.5px solid var(--line);border-radius:10px;padding:7px 9px;font-size:14.5px;background:#fff}
+.pcf-n{width:24px;height:24px;border-radius:50%;background:#fff7ed;color:#c2410c;font-weight:800;font-size:12px;display:grid;place-items:center}
+.pcf-a{display:flex;gap:3px}.pcf-a button{width:30px;height:32px;border:1px solid var(--line);background:#fff;border-radius:8px;cursor:pointer;padding:0}.pcf-a button:disabled{opacity:.3}.pcf-a .del{color:#b91c1c;border-color:#fca5a5;background:#fef2f2}
+.pcf-add{margin:10px 18px 0}.pcf-f{display:flex;justify-content:flex-end;gap:8px;margin:14px 18px 0}.pcf-go{background:#f97316;border-color:#f97316;color:#fff;min-width:110px}
+.pcf.pcf-pin .pcf-go{display:block;width:calc(100% - 36px);margin:14px 18px 4px}
+@media(max-width:620px){.pcf-r{grid-template-columns:26px 1fr auto;}.pcf-r input[data-pcfh],.pcf-r select{grid-column:2/4}}
 </style>
 </head>
 <body>
@@ -1466,6 +1481,7 @@ nav.tabs em.tcount{background:#f97316}
     <div class="card pr-box" id="presentBox">
       <div class="pr-top">
         <div><b class="pr-h">Present ปัญหาแต่ละ case</b><span class="pr-s">ดูเป็นตาราง หรือเปิดเป็นสไลด์เพื่อนำเสนอ · ส่งออก Excel / PDF ได้</span></div>
+        <button type="button" class="btn ghost sm pr-cfg" data-pdrcfg="1" title="ตั้งค่าหัวข้อตอบกลับของ PD (ใช้รหัส)">⚙ ตั้งค่าหัวข้อตอบกลับ</button>
         <div class="seg pr-view" id="prView"><button data-v="table" class="on">▦ ตาราง</button><button data-v="slide">▶ Present สไลด์</button></div>
       </div>
       <div class="pb-bar pr-bar">
@@ -1742,6 +1758,7 @@ nav.tabs em.tcount{background:#f97316}
 
 <div class="prfull" id="prFull" hidden></div>
 <div class="guide" id="guide" hidden></div>
+<div class="guide" id="pdrCfg" hidden></div>
 <script>
 const $ = s => document.querySelector(s);
 const TH_M = ["ม.ค.","ก.พ.","มี.ค.","เม.ย.","พ.ค.","มิ.ย.","ก.ค.","ส.ค.","ก.ย.","ต.ค.","พ.ย.","ธ.ค."];
@@ -2181,12 +2198,11 @@ function pdrReadHtml(d, compact){
   const dueTag = pdrDue(d), row = (l, v, sub) => v ? `<div class="pdr-r"><b>${l}${sub ? ` <small>${sub}</small>` : ""}</b><p>${esc(v)}</p></div>` : "";
   return `<div class="pdr-read ${compact ? "cp" : ""}">
     ${PDR_F.map(([k, l, sub]) => row(l, d[k], compact ? "" : sub)).join("")}
-    ${(d.extra || []).map(e => row(e.k, e.v)).join("")}
+    ${(d.extra || []).map(e => row(e.k, /^\d{4}-\d{2}-\d{2}$/.test(e.v || "") ? thDate(e.v) : e.v)).join("")}
     ${d.noti_no || d.due ? `<div class="pdr-m">${d.noti_no ? `<span><b>Noti No</b> ${esc(d.noti_no)}</span>` : ""}${d.due ? `<span class="${dueTag}"><b>Due date</b> ${thDate(d.due)}${dueTag === "over" ? " · เกินกำหนด" : dueTag === "soon" ? " · ใกล้ครบกำหนด" : ""}</span>` : ""}</div>` : ""}
     ${d.by ? `<small class="pdr-by">ตอบโดย ${nmd(d.by)}${d.at ? ` · ${thDate(bizISO(d.at))} ${hm(d.at)} น.` : ""}</small>` : ""}</div>`;
 }
 const PDR_UI = {};  // sid → {open, draft}
-const pdrLabels = () => { try{ return JSON.parse(localStorage.getItem("pc_pdr_labels") || "[]"); }catch{ return []; } };
 function pdPanel(s){
   if(s.status !== "พบปัญหา") return "";
   const d = s.pdr || {}, canPD = ME && ME.dept === "PD", ui = PDR_UI[s.id];
@@ -2196,9 +2212,10 @@ function pdPanel(s){
       ${PDR_F.map(([k, l, sub]) => `<label class="pdr-l">${l} <small>(${sub})</small><textarea rows="2" data-pdrk="${k}" placeholder="พิมพ์รายละเอียด (ไม่บังคับ)">${esc(x[k] || "")}</textarea></label>`).join("")}
       <div class="pdr-2"><label class="pdr-l">Noti No<input type="text" data-pdrk="noti_no" maxlength="60" value="${esc(x.noti_no || "")}" placeholder="เช่น N-69-123"></label>
         <label class="pdr-l">Due date<input type="date" data-pdrk="due" value="${esc(x.due || "")}"></label></div>
-      ${(x.extra || []).map((e, i) => `<div class="pdr-x"><label class="pdr-l">${esc(e.k)}<textarea rows="2" data-pdrx="${i}">${esc(e.v || "")}</textarea></label><button type="button" class="pdr-xd" data-pdrxd="${i}" aria-label="ลบหัวข้อนี้">×</button></div>`).join("")}
-      <div class="pdr-add"><input type="text" id="pdrNew-${s.id}" list="pdrLabels" maxlength="60" placeholder="เพิ่มหัวข้อ เช่น Noti, ผู้รับผิดชอบ, หมายเหตุ"><button type="button" class="btn ghost sm" data-pdradd="${s.id}">＋ เพิ่มหัวข้อ</button></div>
-      <datalist id="pdrLabels">${pdrLabels().map(l => `<option value="${esc(l)}">`).join("")}</datalist>
+      ${pdrExtraDefs(x).map((f, i) => { const v = ((x.extra || []).find(e => e.k === f.label) || {}).v || "";
+        return `<label class="pdr-l">${esc(f.label)}${f.hint ? ` <small>(${esc(f.hint)})</small>` : ""}${f.type === "date" ? `<input type="date" data-pdrf="${i}" value="${esc(v)}">`
+          : f.type === "line" ? `<input type="text" data-pdrf="${i}" maxlength="300" value="${esc(v)}">` : `<textarea rows="2" data-pdrf="${i}">${esc(v)}</textarea>`}</label>`; }).join("")}
+      <div class="pdr-cfg"><button type="button" class="linkb" data-pdrcfg="1">⚙ ตั้งค่าหัวข้อเพิ่มเติม (ใช้รหัส)</button></div>
       <div class="pdr-acts"><button type="button" class="btn" data-pdrsave="${s.id}">บันทึกคำตอบ</button><button type="button" class="btn ghost" data-pdrcancel="${s.id}">ยกเลิก</button>${pdrEmpty(d) ? "" : `<button type="button" class="btn ghost danger" data-pdrdel="${s.id}">ลบคำตอบ</button>`}</div></div></div>`; }
   return `<div class="pdr" data-pdr="${s.id}">${head}${pdrEmpty(d) ? `<p class="pdr-none">${canPD ? "ยังไม่มีการตอบกลับ · กด “ตอบกลับ” เพื่อบันทึกว่าแก้ไขอะไร อย่างไร" : "ยังไม่มีการตอบกลับจาก PD"}</p>` : pdrReadHtml(d)}</div>`;
 }
@@ -2206,20 +2223,23 @@ const I_PD = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke
 function pdrRedraw(sid){ const el = document.querySelector(`[data-pdr="${sid}"]`), s = prevSubs[sid]; if(!el || !s) return; el.outerHTML = pdPanel(s); }
 function pdrGrab(sid){ const el = document.querySelector(`[data-pdr="${sid}"]`), ui = PDR_UI[sid]; if(!el || !ui) return;
   el.querySelectorAll("[data-pdrk]").forEach(i => { ui.draft[i.dataset.pdrk] = i.value; });
-  el.querySelectorAll("[data-pdrx]").forEach(i => { if(ui.draft.extra[+i.dataset.pdrx]) ui.draft.extra[+i.dataset.pdrx].v = i.value; }); }
+  const defs = pdrExtraDefs(ui.draft), ex = [];
+  el.querySelectorAll("[data-pdrf]").forEach(i => { const f = defs[+i.dataset.pdrf]; if(f) ex.push({k: f.label, v: i.value}); });
+  ui.draft.extra = ex; }
+// หัวข้อเพิ่มเติม = ที่ตั้งไว้ในหน้าตั้งค่า + หัวข้อเก่าที่เคยตอบไว้ (ไม่ให้ข้อมูลเดิมหาย)
+let PDRF = [];
+async function loadPdrFields(){ try{ PDRF = (await api("/api/pdr/fields")).fields || []; }catch{} }
+function pdrExtraDefs(d){ const L = PDRF.map(f => ({...f})), have = new Set(L.map(f => f.label));
+  ((d && d.extra) || []).forEach(e => { if(e.k && !have.has(e.k)){ have.add(e.k); L.push({label: e.k, hint: "", type: "text"}); } }); return L; }
 document.addEventListener("click", async e => {
-  const b = e.target.closest("[data-pdropen],[data-pdradd],[data-pdrsave],[data-pdrcancel],[data-pdrdel],[data-pdrxd]"); if(!b) return;
-  const d0 = b.dataset, sid = d0.pdropen || d0.pdradd || d0.pdrsave || d0.pdrcancel || d0.pdrdel || b.closest("[data-pdr]").dataset.pdr, s = prevSubs[sid];
+  if(e.target.closest("[data-pdrcfg]")){ pdrCfgOpen(); return; }
+  const b = e.target.closest("[data-pdropen],[data-pdrsave],[data-pdrcancel],[data-pdrdel]"); if(!b) return;
+  const d0 = b.dataset, sid = d0.pdropen || d0.pdrsave || d0.pdrcancel || d0.pdrdel, s = prevSubs[sid];
   if(d0.pdropen){ PDR_UI[sid] = {open: true, draft: JSON.parse(JSON.stringify({extra: [], ...(s.pdr || {})}))}; pdrRedraw(sid); return; }
   if(d0.pdrcancel){ delete PDR_UI[sid]; pdrRedraw(sid); return; }
   const ui = PDR_UI[sid]; if(!ui) return; pdrGrab(sid);
-  if(d0.pdrxd != null){ ui.draft.extra.splice(+d0.pdrxd, 1); pdrRedraw(sid); return; }
-  if(d0.pdradd){ const inp = document.getElementById("pdrNew-" + sid), k = inp.value.trim(); if(!k){ inp.focus(); return; }
-    if(ui.draft.extra.length >= 12){ toast("เพิ่มหัวข้อได้สูงสุด 12 หัวข้อ", true); return; }
-    ui.draft.extra.push({k, v: ""}); const L = [k, ...pdrLabels().filter(x => x !== k)].slice(0, 30); try{ localStorage.setItem("pc_pdr_labels", JSON.stringify(L)); }catch{}
-    pdrRedraw(sid); const ta = document.querySelector(`[data-pdr="${sid}"] [data-pdrx="${ui.draft.extra.length - 1}"]`); if(ta) ta.focus(); return; }
   const clear = !!d0.pdrdel; if(clear && !confirm("ลบคำตอบกลับของ PD ในผลตรวจนี้?")) return;
-  const body = clear ? {} : ui.draft; b.disabled = true;
+  const body = clear ? {} : {...ui.draft, extra: (ui.draft.extra || []).filter(e => String(e.v || "").trim())}; b.disabled = true;
   try{ const r = await api(`/api/submissions/${sid}/pdreply`, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
     s.pdr = r.pdr || {}; delete PDR_UI[sid]; toast(clear ? "ลบคำตอบแล้ว" : "บันทึกคำตอบแล้ว ✓"); pdrRedraw(sid);
     if(typeof loadHeatmap === "function") loadHeatmap(); if(typeof loadProb === "function") loadProb(); setTimeout(loadNotif, 300);
@@ -4479,7 +4499,7 @@ const bootPre = Promise.all(["/api/config", "/api/status"].map(u => fetch(u).the
   if(!b || !b.cfg || !b.st || b.st.round !== b.cfg.current_round || new Date(b.cfg.round_end) <= Date.now()) return;
   loadConfig(Object.assign({}, b.cfg, {server_time: new Date().toISOString()})).then(() => loadStatus(b.st)).catch(() => {});
 }catch{} })();
-ensureLogin().then(async () => { const [c, s] = await bootPre; refreshAll(c && s && s.round === c.current_round ? {cfg: c, st: s} : null); loadPpl(); setTimeout(() => { if(typeof pcLive === "function") pcLive(); }, 0); });  // เข้าสู่ระบบก่อน แล้วค่อยโหลดข้อมูล  // เข้าสู่ระบบก่อน แล้วค่อยโหลดข้อมูล
+ensureLogin().then(async () => { const [c, s] = await bootPre; refreshAll(c && s && s.round === c.current_round ? {cfg: c, st: s} : null); loadPpl(); loadPdrFields(); setTimeout(() => { if(typeof pcLive === "function") pcLive(); }, 0); });  // เข้าสู่ระบบก่อน แล้วค่อยโหลดข้อมูล  // เข้าสู่ระบบก่อน แล้วค่อยโหลดข้อมูล
 
 /* PWA: ติดตั้งเป็นแอปบนมือถือ */
 if("serviceWorker" in navigator){
@@ -4831,6 +4851,58 @@ function guideOpen(){
 $("#guide").addEventListener("click", e => { if(e.target.closest("[data-gdx]") || e.target.id === "guide"){ $("#guide").hidden = true; store.set("pc_guide1", "1"); } });
 $("#helpBtn").onclick = guideOpen;
 (function guideFirst(n){ if(store.get("pc_guide1", "") === "1") return; if(typeof ME === "undefined" || !ME){ if(n < 60) setTimeout(() => guideFirst(n + 1), 500); return; } setTimeout(guideOpen, 600); })(0);
+
+/* ================= ตั้งค่าหัวข้อเพิ่มเติมของการตอบกลับ PD (ต้องใส่รหัส) ================= */
+const PCFG = { pin: "", rows: [] };
+function pdrCfgOpen(){
+  $("#pdrCfg").hidden = false; document.body.style.overflow = "hidden";
+  if(!PCFG.pin) return pdrCfgPin();
+  PCFG.rows = PDRF.map(f => ({...f})); pdrCfgDraw();
+}
+function pdrCfgClose(){ $("#pdrCfg").hidden = true; if(!document.querySelector(".sheet-bg.on")) document.body.style.overflow = ""; }
+function pdrCfgPin(err){
+  $("#pdrCfg").innerHTML = `<div class="pcf pcf-pin"><div class="pcf-h"><b>⚙ ตั้งค่าหัวข้อตอบกลับของ PD</b><button type="button" class="pcf-x" data-pcf="x" aria-label="ปิด">✕</button></div>
+    <p>ใส่รหัสเพื่อแก้ไขหัวข้อ</p><input type="password" id="pcfPin" inputmode="numeric" autocomplete="off" placeholder="รหัส">${err ? `<p class="pcf-err">${esc(err)}</p>` : ""}
+    <button type="button" class="btn pcf-go" data-pcf="pin">ยืนยัน</button></div>`;
+  setTimeout(() => $("#pcfPin").focus(), 50);
+}
+const PCF_T = [["text", "ข้อความยาว"], ["line", "ข้อความสั้น"], ["date", "วันที่"]];
+function pdrCfgDraw(){
+  const R = PCFG.rows;
+  $("#pdrCfg").innerHTML = `<div class="pcf"><div class="pcf-h"><b>⚙ ตั้งค่าหัวข้อตอบกลับของ PD</b><button type="button" class="pcf-x" data-pcf="x" aria-label="ปิด">✕</button></div>
+    <p class="pcf-s">หัวข้อหลัก (Containment · Root Cause · Corrective · Preventive · Noti No · Due date) มีให้เสมอ · ตั้งหัวข้อเพิ่มเติมได้ที่นี่ ทุกคนจะเห็นชุดเดียวกันในฟอร์มตอบกลับ</p>
+    <div class="pcf-l">${R.length ? R.map((f, i) => `<div class="pcf-r"><span class="pcf-n">${i + 1}</span>
+      <input type="text" data-pcfl="${i}" maxlength="60" value="${esc(f.label)}" placeholder="ชื่อหัวข้อ เช่น ผู้รับผิดชอบ">
+      <input type="text" data-pcfh="${i}" maxlength="120" value="${esc(f.hint || "")}" placeholder="คำอธิบาย (ไม่บังคับ)">
+      <select data-pcft="${i}">${PCF_T.map(([v, l]) => `<option value="${v}" ${(f.type || "text") === v ? "selected" : ""}>${l}</option>`).join("")}</select>
+      <span class="pcf-a"><button type="button" data-pcfu="${i}" ${i ? "" : "disabled"} aria-label="เลื่อนขึ้น">▲</button><button type="button" data-pcfd="${i}" ${i < R.length - 1 ? "" : "disabled"} aria-label="เลื่อนลง">▼</button><button type="button" class="del" data-pcfx="${i}" aria-label="ลบ">✕</button></span></div>`).join("")
+      : `<p class="muted-s" style="padding:10px 0">ยังไม่มีหัวข้อเพิ่มเติม · กด “＋ เพิ่มหัวข้อ”</p>`}</div>
+    <button type="button" class="btn ghost pcf-add" data-pcf="add" ${R.length >= 20 ? "disabled" : ""}>＋ เพิ่มหัวข้อ</button>
+    <div class="pcf-f"><button type="button" class="btn ghost" data-pcf="x">ยกเลิก</button><button type="button" class="btn pcf-go" data-pcf="save">บันทึก</button></div></div>`;
+}
+function pdrCfgGrab(){ document.querySelectorAll("#pdrCfg [data-pcfl]").forEach(i => { const r = PCFG.rows[+i.dataset.pcfl]; r.label = i.value; });
+  document.querySelectorAll("#pdrCfg [data-pcfh]").forEach(i => { PCFG.rows[+i.dataset.pcfh].hint = i.value; });
+  document.querySelectorAll("#pdrCfg [data-pcft]").forEach(i => { PCFG.rows[+i.dataset.pcft].type = i.value; }); }
+$("#pdrCfg").addEventListener("click", async e => {
+  if(e.target.id === "pdrCfg") return pdrCfgClose();
+  const b = e.target.closest("button"); if(!b) return; const d = b.dataset;
+  if(d.pcf === "x") return pdrCfgClose();
+  if(d.pcf === "pin"){ const pin = $("#pcfPin").value.trim(); if(!pin) return $("#pcfPin").focus(); b.disabled = true;
+    try{ const r = await api("/api/pdr/fields", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({pin, check: true})});
+      PCFG.pin = pin; PDRF = r.fields || []; PCFG.rows = PDRF.map(f => ({...f})); pdrCfgDraw(); }
+    catch(err){ pdrCfgPin(err.message); } return; }
+  pdrCfgGrab(); const R = PCFG.rows;
+  if(d.pcf === "add"){ R.push({label: "", hint: "", type: "text"}); pdrCfgDraw(); const L = document.querySelectorAll("#pdrCfg [data-pcfl]"); if(L.length) L[L.length - 1].focus(); return; }
+  if(d.pcfu != null){ const i = +d.pcfu; [R[i - 1], R[i]] = [R[i], R[i - 1]]; return pdrCfgDraw(); }
+  if(d.pcfd != null){ const i = +d.pcfd; [R[i + 1], R[i]] = [R[i], R[i + 1]]; return pdrCfgDraw(); }
+  if(d.pcfx != null){ R.splice(+d.pcfx, 1); return pdrCfgDraw(); }
+  if(d.pcf === "save"){ const rows = R.filter(r => String(r.label || "").trim()); b.disabled = true;
+    try{ const r = await api("/api/pdr/fields", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({pin: PCFG.pin, fields: rows})});
+      PDRF = r.fields || []; toast("บันทึกหัวข้อแล้ว ✓"); pdrCfgClose();
+      Object.keys(PDR_UI).forEach(sid => { pdrGrab(sid); pdrRedraw(sid); }); }
+    catch(err){ toast(err.message, true); b.disabled = false; if(/รหัส/.test(err.message)){ PCFG.pin = ""; pdrCfgPin(err.message); } } }
+});
+$("#pdrCfg").addEventListener("keydown", e => { if(e.key === "Enter" && e.target.id === "pcfPin"){ e.preventDefault(); document.querySelector('#pdrCfg [data-pcf="pin"]').click(); } if(e.key === "Escape") pdrCfgClose(); });
 </script>
 </body>
 </html>
