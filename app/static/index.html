@@ -1779,6 +1779,16 @@ nav.tabs .tab-ind{border-color:#eaf1fd}
   .hc-cols{grid-template-columns:1fr}.hc-ccp dl{grid-template-columns:1fr}.hc-ccp dt{margin-top:4px}
   .hc-eg{grid-template-columns:1fr}.hc-eg label.w{grid-column:auto}
 }
+
+/* HACCP: รายละเอียดขั้นตอนเปิดเป็นหน้าต่าง (หน้าแสดงเฉพาะ flowchart) */
+#hcPop{position:fixed;inset:0;z-index:90;background:rgba(15,23,42,.45);backdrop-filter:blur(3px);display:none;align-items:flex-start;justify-content:center;padding:36px 16px}
+#hcPop.on{display:flex}
+.hc-pb{position:relative;width:min(1180px,100%);max-height:calc(100vh - 72px);overflow:auto;border-radius:22px;animation:lkin .2s ease}
+.hc-pb #hcDetail{border:0;border-radius:22px;padding:18px 20px}
+.hc-px{position:sticky;top:10px;float:right;margin:10px 10px -46px 0;z-index:3;width:38px;height:38px;border:0;border-radius:12px;background:#f1f5f9;color:#334155;font-size:22px;cursor:pointer}
+.hc-px:hover{background:#e2e8f0}
+.hc-pb .hc-dh{padding-right:46px}
+@media(max-width:699px){#hcPop{padding:10px 8px}.hc-pb{max-height:calc(100vh - 20px)}}
 </style>
 </head>
 <body>
@@ -1974,7 +1984,7 @@ nav.tabs .tab-ind{border-color:#eaf1fd}
   <section id="tab-haccp">
     <div class="hc-top"><div><h2>HACCP · แผนผังกระบวนการผลิต</h2><p>ตั้งแต่ Rawmat จนถึง Warehouse · แตะกล่องแต่ละขั้นตอนเพื่อดูจุด CCP และ Checklist ทั้งหมดของกระบวนการนั้น</p></div></div>
     <div id="hcFlow"><p class="muted-s">กำลังโหลด…</p></div>
-    <div id="hcDetail"></div>
+    <div id="hcPop" role="dialog" aria-label="รายละเอียดขั้นตอน"><div class="hc-pb"><button type="button" class="hc-px" data-hcclose aria-label="ปิด">×</button><div id="hcDetail"></div></div></div>
   </section>
   <div id="hcEdit" role="dialog" aria-label="แก้ไขจุด CCP"><div class="hc-eb"><div class="hc-eh"><b id="hcEditT">จุด CCP</b><button type="button" data-hcx aria-label="ปิด">×</button></div><div id="hcEditBody"></div>
     <div class="hc-ef"><button type="button" class="btn ghost" data-hcx>ยกเลิก</button><button type="button" class="btn" data-hcsave>บันทึก</button></div></div></div>
@@ -5685,7 +5695,7 @@ function hcItems(proc){
 function hcDraw(){
   const D = HC.d; if(!D || !CFG) return;
   const steps = D.main, box = $("#hcFlow");
-  if(!HC.sel || !steps.includes(HC.sel)) HC.sel = steps[0];
+  if(HC.sel && !steps.includes(HC.sel)) HC.sel = null;
   const tot = steps.reduce((a, p) => a + (D.ccp[p] || []).length, 0);
   box.innerHTML = `<div class="hc-bar"><div class="hc-bt"><b>Process Flow</b><span>${steps.length} ขั้นตอน · CCP ${tot} จุด</span></div>
       <div class="hc-leg"><span><i class="s"></i>สายการผลิตหลัก</span>${D.alt.length ? `<span><i class="d"></i>ทางลัด ${D.alt.map(([a, b]) => `${esc(hcLabel(a))} → ${esc(hcLabel(b))}`).join(" · ")}</span>` : ""}<span><em class="cp">CCP</em>จุดควบคุมวิกฤต</span></div></div>
@@ -5697,7 +5707,7 @@ function hcDraw(){
         <span class="hc-prog"><i style="width:${L.length ? Math.round(done / L.length * 100) : 0}%"></i></span>
         <span class="hc-m"><em>${L.length} หัวข้อ</em>${ng ? `<em class="ng">⚠ ${ng}</em>` : `<em class="ok">${L.length ? done + "/" + L.length : "–"}</em>`}</span></button>`; }).join("")}</div></div>
     <p class="hc-hint">แตะกล่องเพื่อดูจุด CCP และ Checklist ทั้งหมดของขั้นตอนนั้น · แถบใต้ชื่อ = ตรวจแล้วในรอบนี้</p>`;
-  requestAnimationFrame(hcLines); hcDetail();
+  requestAnimationFrame(hcLines); if(HC.sel && $("#hcPop").classList.contains("on")) hcDetail();
 }
 function hcLines(){
   const cv = document.querySelector("#hcFlow .hc-canvas"), svg = cv && cv.querySelector(".hc-svg"), D = HC.d; if(!svg || !D) return;
@@ -5740,6 +5750,8 @@ function hcDetail(){
           : `<div class="hc-empty">ยังไม่มีหัวข้อ Checklist ที่ระบุกระบวนการ "${esc(p)}"<br><small>ระบุกระบวนการของหัวข้อได้ที่ แก้ไขหัวข้อ</small></div>`}</div>
     </div>`;
 }
+function hcClose(){ $("#hcPop").classList.remove("on"); document.body.style.overflow = ""; HC.sel = null; hcDraw(); }
+document.addEventListener("keydown", e => { if(e.key === "Escape" && $("#hcPop").classList.contains("on") && !$("#hcEdit").classList.contains("on")) hcClose(); });
 async function hcAskPin(){
   if(HC.pin) return HC.pin; const pin = prompt("ใส่รหัสสำหรับแก้ไข HACCP"); if(!pin) return "";
   try{ await api("/api/haccp", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pin, check: 1 }) }); HC.pin = pin; return pin; }
@@ -5760,9 +5772,10 @@ async function hcEditOpen(){
 document.addEventListener("click", async e => {
   const t = e.target;
   if(t.closest("#tab-haccp")){
-    const b = t.closest("[data-hc]"); if(b){ HC.sel = b.dataset.hc; hcDraw(); if(innerWidth < 700) $("#hcDetail").scrollIntoView({ behavior: "smooth", block: "start" }); return; }
+    if(t.closest("[data-hcclose]") || t.id === "hcPop"){ hcClose(); return; }
+    const b = t.closest("[data-hc]"); if(b){ HC.sel = b.dataset.hc; $("#hcPop").classList.add("on"); document.body.style.overflow = "hidden"; hcDraw(); $("#hcPop .hc-pb").scrollTop = 0; return; }
     const g = t.closest("[data-hcgo]"); if(g){ const i = HC.d.main.indexOf(HC.sel) + +g.dataset.hcgo; if(HC.d.main[i]){ HC.sel = HC.d.main[i]; hcDraw(); } return; }
-    const it = t.closest("[data-hcit]"); if(it){ openSheet(it.dataset.hcit, CFG.current_round); return; }
+    const it = t.closest("[data-hcit]"); if(it){ hcClose(); openSheet(it.dataset.hcit, CFG.current_round); return; }
     if(t.closest("[data-hcedit]")) return hcEditOpen();
   }
   if(t.closest("#hcEdit")){
