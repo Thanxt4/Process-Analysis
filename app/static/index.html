@@ -1304,6 +1304,7 @@ nav.tabs em.tcount{background:#f97316}
 .pf{position:absolute;inset:0;display:flex;flex-direction:column;background:linear-gradient(180deg,#eef4ff,#fff)}
 .pf-bar{display:flex;align-items:center;gap:8px;padding:10px 14px;padding-top:calc(10px + env(safe-area-inset-top));background:linear-gradient(135deg,#1e40af,#2563eb);color:#fff;box-shadow:0 3px 0 #f97316}
 .pf-n{background:rgba(255,255,255,.18);border-radius:99px;padding:3px 11px;font-size:13px;font-weight:800;white-space:nowrap}
+.pf-g{background:#f97316;border-radius:99px;padding:3px 11px;font-size:13px;font-weight:800;white-space:nowrap}
 .pf-t{flex:1;min-width:0;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pf-bar button{border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.12);color:#fff;border-radius:10px;padding:6px 11px;font-weight:700;cursor:pointer;white-space:nowrap}
 .pf-bar button.x{background:#f97316;border-color:#f97316}
@@ -4947,7 +4948,15 @@ function prDrawPick(L0){
     <button type="button" class="btn pr-go" id="prGo" ${sel.length ? "" : "disabled"}>▶ เริ่ม Present (${sel.length} เรื่อง)</button>
     <p class="muted-s">ระหว่าง Present ใช้ปุ่ม ‹ › หรือลูกศรบนคีย์บอร์ดเพื่อเปลี่ยนสไลด์ · กด F เพื่อเต็มจอ · Esc เพื่อปิด</p></div>`;
 }
-const prSel = () => PR.view === "slide" && PR.pick ? PR.rows.filter(x => isNG(x) && PR.pick.has(x.round)) : PR.rows;
+// ลำดับสไลด์: GMP ก่อน → Process Control → Retort · ในแต่ละหมวดเรียงตามกระบวนการ (ไม่ระบุกระบวนการต่อท้าย) · หัวข้อเพิ่มเติมไว้หลังสุดของหมวด
+function prSlideSort(L){
+  const tags = CFG.process_tags || [], order = PROC_ORDER.filter(t => tags.includes(t)).concat(tags.filter(t => !PROC_ORDER.includes(t)));
+  const dk = x => ({gmp: 0, pc: 1, retort: 2})[x.deck] ?? 3, isX = x => x.extra || (!!x.topic && !x.no);
+  const pr = x => isX(x) ? 2e3 : x.proc && order.includes(x.proc) ? order.indexOf(x.proc) : x.proc ? 900 : 1e3;
+  const no = x => parseFloat(x.no) || 0;
+  return [...L].sort((a, b) => dk(a) - dk(b) || pr(a) - pr(b) || String(a.proc || "").localeCompare(String(b.proc || ""), "th") || no(a) - no(b) || (a.round + a.at).localeCompare(b.round + b.at));
+}
+const prSel = () => PR.view === "slide" && PR.pick ? prSlideSort(PR.rows.filter(x => isNG(x) && PR.pick.has(x.round))) : PR.rows;
 /* ----- เต็มจอ: แบบดูรายแถว (case) และแบบสไลด์ (มีหน้าปก) ----- */
 const PF = { list: [], i: 0, cover: false, ph: 0 };
 function prOpen(list, i, cover){ PF.list = list; PF.cover = !!cover; PF.i = cover ? -1 : i; PF.ph = 0; $("#prFull").hidden = false; document.body.style.overflow = "hidden"; prFullDraw(); }
@@ -4976,13 +4985,13 @@ function prCaseBody(x, big){
 function prFullDraw(){
   const L = PF.list, cov = PF.i < 0, x = cov ? null : L[PF.i], n = L.length;
   const {start, end} = prRangeOf(), days = [...new Set(L.map(y => y.round))].sort();
-  const head = `<div class="pf-bar"><span class="pf-n">${cov ? "หน้าปก" : `${PF.i + 1} / ${n}`}</span><b class="pf-t">${cov ? "Present ปัญหา" : esc(prTitle(x))}</b>
+  const head = `<div class="pf-bar"><span class="pf-n">${cov ? "หน้าปก" : `${PF.i + 1} / ${n}`}</span>${!cov && PF.cover ? `<span class="pf-g">${x.deck === "gmp" ? "GMP" : x.deck === "retort" ? "Retort" : "Process Control"} · ${esc(x.extra || (x.topic && !x.no) ? "หัวข้อเพิ่มเติม" : x.proc || "ไม่ระบุกระบวนการ")}</span>` : ""}<b class="pf-t">${cov ? "Present ปัญหา" : esc(prTitle(x))}</b>
     <button type="button" data-pf="pdf" title="ส่งออก PDF">⬇ PDF</button><button type="button" data-pf="xlsx" title="ส่งออก Excel">⬇ Excel</button>
     <button type="button" data-pf="fs" title="เต็มจอ (F)">⛶</button><button type="button" data-pf="x" class="x" title="ปิด (Esc)">✕</button></div>`;
   const body = cov ? `<div class="pf-cover"><small>PROCESS CONTROL &amp; GMP</small><h1>สรุปปัญหาที่พบ</h1>
       <p>${days.length === 1 ? thDate(days[0]) : `${thDate(days[0] || start)} – ${thDate(days[days.length - 1] || end)}`}</p>
       <div class="pf-k"><div><b>${n}</b><span>เรื่องที่พบปัญหา</span></div><div><b>${L.filter(y => prState(y) !== "wait").length}</b><span>PD ตอบกลับแล้ว</span></div><div><b>${new Set(L.map(y => y.zone)).size}</b><span>พื้นที่</span></div></div>
-      <ol class="pf-idx">${L.slice(0, 14).map((y, k) => `<li data-pfgo="${k}"><b>${esc(prTitle(y))}</b><span>${esc(y.zone)} · ${thDate(y.round)}</span></li>`).join("")}${n > 14 ? `<li class="more">และอีก ${n - 14} เรื่อง</li>` : ""}</ol></div>`
+      <ol class="pf-idx">${L.slice(0, 14).map((y, k) => `<li data-pfgo="${k}"><b>${esc(prTitle(y))}</b><span>${y.deck === "gmp" ? "GMP" : y.deck === "retort" ? "Retort" : "Process Control"} · ${esc(y.extra || (y.topic && !y.no) ? "หัวข้อเพิ่มเติม" : y.proc || "ไม่ระบุกระบวนการ")} · ${esc(y.zone)} · ${thDate(y.round)}</span></li>`).join("")}${n > 14 ? `<li class="more">และอีก ${n - 14} เรื่อง</li>` : ""}</ol></div>`
     : prCaseBody(x, true);
   $("#prFull").innerHTML = `<div class="pf ${PF.cover ? "slide" : "case"}">${head}<div class="pf-body">${body}</div>
     <button type="button" class="pf-nav l" data-pf="prev" ${PF.i <= (PF.cover ? -1 : 0) ? "disabled" : ""} aria-label="ก่อนหน้า">‹</button>
