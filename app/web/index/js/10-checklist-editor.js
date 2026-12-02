@@ -292,6 +292,7 @@ document.querySelectorAll("nav.tabs button").forEach(b => b.onclick = () => {
   document.querySelectorAll("section").forEach(s=>s.classList.toggle("on", s.id==="tab-"+b.dataset.tab));
   if(b.dataset.tab==="check" || b.dataset.tab==="slides") loadRounds();
   if(b.dataset.tab==="check"){ if(ckDirty && CFG && STATUS){ ckDirty = false; renderChecklist(); } else loadHeatmap(); }
+  if(b.dataset.tab==="check" && $("#tab-check").dataset.pg === "present" && typeof prLoad === "function") prLoad();  // Present เป็นหน้าย่อยแรก: เปิดแท็บแล้วโหลดตารางทันที
   if(b.dataset.tab==="follow"){ renderFollow(); loadFollowups(); }
 });
 /* ต้องใส่รหัสก่อน Generate / ดาวน์โหลดสไลด์ */

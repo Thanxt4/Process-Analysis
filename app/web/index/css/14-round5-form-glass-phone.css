@@ -1,0 +1,189 @@
+/* =====================================================================================
+   รอบ 5: ฟอนต์ Noto · เต็มจอ · การ์ดหน้า Form แบบ "Upgrade card" · พื้นหลังออโรร่า + กระจกใส · มือถือกะทัดรัด
+   (ไฟล์นี้ต่อท้ายสุด ทับสไตล์เดิม · ขนาดย่อ 75% ตั้งที่ js/24-display-settings.js)
+   ===================================================================================== */
+
+/* ---------- ฟอนต์ ---------- */
+html,body,button,input,select,textarea{font-family:"Noto Sans Thai","IBM Plex Sans Thai",Sarabun,"Leelawadee UI",Tahoma,sans-serif}
+
+/* ---------- เต็มจอ: ไม่เหลือที่ว่างซ้ายขวา ---------- */
+html body main.wrap,html body header .wrap{max-width:none!important;padding-left:14px!important;padding-right:14px!important}
+@media(max-width:699px){html body main.wrap,html body header .wrap{padding-left:8px!important;padding-right:8px!important}}
+
+/* ---------- ข้อความที่ตัดออก ---------- */
+#stepTitle,#pbSum,#prSum,#prRange,.pr-ttl,#todaySum,.ckp-h{display:none!important}
+.pr-top{justify-content:flex-end}
+
+/* ---------- พื้นหลัง: ไล่เฉดนุ่ม ฟ้าใส → ม่วงอ่อน → ชมพูพีช (แบบหน้า DocHUB) · วางที่ html เพื่อให้เต็มจอแม้ย่อ 75% ---------- */
+html{background:
+  radial-gradient(760px 560px at -6% -8%,rgba(103,212,255,.62),transparent 62%),
+  radial-gradient(640px 520px at 104% 4%,rgba(186,170,255,.42),transparent 64%),
+  radial-gradient(520px 420px at 22% 46%,rgba(255,255,255,.55),transparent 70%),
+  radial-gradient(700px 560px at 104% 104%,rgba(255,176,196,.62),transparent 62%),
+  radial-gradient(560px 460px at 56% 108%,rgba(255,213,168,.55),transparent 64%),
+  radial-gradient(480px 420px at -4% 98%,rgba(160,240,200,.45),transparent 64%),
+  linear-gradient(158deg,#e0f4ff 0%,#eaf0ff 38%,#f4edff 66%,#ffeef0 100%) fixed!important;min-height:100%}
+html body{background:transparent!important;min-height:100vh}
+
+/* ---------- กระจกใส (glass) ---------- */
+:root{--gl-a:rgba(255,255,255,.34);--gl-b:rgba(255,255,255,.5);--gl-c:rgba(255,255,255,.78);--gl-bd:rgba(255,255,255,.72);
+  --gl-sh:inset 0 1px 0 rgba(255,255,255,.85),0 18px 44px -26px rgba(30,64,175,.38);--gl-blur:blur(22px) saturate(1.75)}
+html body header{background:rgba(255,255,255,.4)!important;-webkit-backdrop-filter:blur(26px) saturate(1.8);backdrop-filter:blur(26px) saturate(1.8);
+  border-bottom:1px solid rgba(255,255,255,.7);box-shadow:0 10px 34px -26px rgba(30,64,175,.5)!important}
+html body header .overall,html body header .clock,html body header .onl,html body header .merow .bell,html body header #helpBtn,html body header .me{
+  background:rgba(255,255,255,.5)!important;border:1px solid rgba(255,255,255,.85)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 6px 16px -12px rgba(30,64,175,.4)!important}
+html body .card,html body .zcard,html body .dash,html body .pr-box,html body .cknav,html body .tsum,html body .sub,html body .ckp-z,html body .ckp-deck:not(.on),
+html body .pdstat>div,html body .pb-t.pbc,html body .pb-x,html body .pb-side,html body .roundpick select,html body .toolbar .search input,html body .toolbar select,
+html body .seg,html body .pb-bar .search input,html body .datepick input,html body .datepick button{
+  background:var(--gl-a)!important;border:1px solid var(--gl-bd)!important;box-shadow:var(--gl-sh)!important}
+html body .ckp-z.on{background:var(--gl-c)!important;border-color:var(--blue-500)!important}
+html body #formSearch,html body .search input{background:var(--gl-b)!important;border:1px solid var(--gl-bd)!important;box-shadow:var(--gl-sh)!important}
+@media(min-width:821px) and (hover:hover){
+  html body .card,html body .zcard,html body .dash,html body .pr-box,html body .cknav,html body .tsum,html body .sub,html body .ckp-z,html body .ckp-deck:not(.on),
+  html body .pdstat>div,html body .pb-t.pbc,html body .pb-x,html body .pb-side,html body #formSearch,html body .roundpick select,html body .seg{
+    -webkit-backdrop-filter:var(--gl-blur);backdrop-filter:var(--gl-blur)}
+}
+html body .sheet,html body .modal .box,html body .lk-box{background:rgba(255,255,255,.86)!important;-webkit-backdrop-filter:blur(28px) saturate(1.8);backdrop-filter:blur(28px) saturate(1.8);border:1px solid rgba(255,255,255,.8)}
+html body .pr-tw{background:rgba(255,255,255,.7)!important;border:1px solid var(--gl-bd)!important;box-shadow:var(--gl-sh)}
+html body .pr-t.xl th{background:rgba(237,244,255,.94)!important;color:#12306b!important;font-weight:800;box-shadow:inset 0 -3px 0 #f97316}
+html body .pr-t.xl th.pdh{box-shadow:inset 0 -3px 0 #2563eb}
+html body .pr-t.xl th.flt,html body .pr-t.xl th.srt{background:#ffedd5!important;color:#9a3412!important}
+html body .pr-t.xl th .fi{color:#12306b;opacity:.6}
+
+/* ---------- แถวควบคุมของ Checklist: วันที่อยู่บนการ์ด ---------- */
+.toolbar.ck-date{margin:0 0 10px}
+.toolbar.ck-filt{margin:6px 0 10px}
+
+/* ---------- Results: กดการ์ด → หน้าจอแบ่งซ้าย/ขวา ---------- */
+.pb-grid.pb-split{display:grid!important;grid-template-columns:minmax(340px,.9fr) minmax(0,1.35fr)!important;gap:14px!important;align-items:stretch;overflow:hidden}
+.pb-split .pb-list{display:grid;grid-template-columns:1fr;gap:10px;align-content:start;min-width:0;min-height:0;overflow:auto;padding:2px 4px 14px 2px;scrollbar-width:thin}
+.pb-split .pb-side{position:static;min-width:0;min-height:0;overflow:auto;padding:2px 2px 14px;scrollbar-width:thin}
+.pb-split .pb-side .pb-x{grid-column:auto;max-height:none;overflow:visible;margin:0;border-radius:20px}
+
+/* ---------- การ์ดหน้า Form: แบบ "Upgrade card" (รอยนูนด้านบน · วงกลม 3D · แผงเทาอ่อน · ปุ่มส้ม) ---------- */
+.zgrid{--R:58px;--f:18px;--orb:88px;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:calc(var(--R) + 28px) 18px;padding-top:calc(var(--R) + 4px);align-items:stretch}
+.zgrid.groups{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+.zgrid>.empty,.zgrid>.fac-empty{grid-column:1/-1}
+html body .zgrid.groups,html body .zgrid{gap:calc(var(--R) + 28px) 18px!important}
+html body .zgrid .zbtn.fc{position:relative;display:block;text-align:center;cursor:pointer;color:var(--slate-900);text-decoration:none;
+  border:0!important;border-top:0!important;border-radius:26px!important;padding:0!important;min-height:0;
+  background:rgba(255,255,255,.78)!important;box-shadow:0 20px 40px -24px rgba(30,64,175,.5),inset 0 1px 0 rgba(255,255,255,.9)!important;
+  --C:rgba(255,255,255,.78);--o1:#ffc681;--o2:#ff8f1f;--o3:#e45a0a;--osh:rgba(255,122,0,.7);transition:transform .22s cubic-bezier(.34,1.5,.5,1),box-shadow .22s}
+.zbtn.fc.fc-b{--o1:#8cbcff;--o2:#2f7bff;--o3:#1448d6;--osh:rgba(37,99,235,.7)}
+.zbtn.fc.fc-c{--o1:#92edf7;--o2:#1fb7d8;--o3:#0a80a8;--osh:rgba(8,145,178,.7)}
+.zbtn.fc.fc-v{--o1:#cdb9ff;--o2:#8d5cff;--o3:#5a2fd0;--osh:rgba(109,40,217,.65)}
+html body .zgrid .zbtn.fc:hover{transform:translateY(-4px);box-shadow:0 28px 46px -24px rgba(30,64,175,.6),inset 0 1px 0 #fff!important}
+html body .zgrid .zbtn.fc:active{transform:scale(.985)}
+.fc-bump{position:absolute;left:50%;bottom:calc(100% - 1.5px);width:calc(2 * (var(--R) + var(--f)));height:var(--R);transform:translateX(-50%);pointer-events:none;
+  background:
+    radial-gradient(circle at 50% 100%,var(--C) calc(var(--R) - .5px),transparent var(--R)) center/100% 100% no-repeat,
+    radial-gradient(circle at 0 0,transparent calc(var(--f) - .5px),var(--C) var(--f)) left bottom/var(--f) var(--f) no-repeat,
+    radial-gradient(circle at 100% 0,transparent calc(var(--f) - .5px),var(--C) var(--f)) right bottom/var(--f) var(--f) no-repeat}
+.fc-orb{position:absolute;left:50%;top:0;width:var(--orb);height:var(--orb);transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;z-index:1;
+  background:
+    radial-gradient(circle at 33% 25%,rgba(255,255,255,.9) 0 4%,rgba(255,255,255,0) 21%),
+    radial-gradient(circle at 50% 50%,var(--o1) 0%,var(--o2) 56%,var(--o3) 100%);
+  box-shadow:inset -8px -10px 18px rgba(90,30,0,.28),0 18px 24px -10px var(--osh);transition:transform .35s cubic-bezier(.34,1.7,.5,1)}
+.fc-orb::after{content:"";position:absolute;inset:0;border-radius:50%;
+  background:radial-gradient(circle at 50% 50%,rgba(255,255,255,.5) 0 1.7px,rgba(255,255,255,0) 2.5px) 0 0/9px 9px;mix-blend-mode:soft-light;
+  -webkit-mask:radial-gradient(circle,#000 0 64%,transparent 78%);mask:radial-gradient(circle,#000 0 64%,transparent 78%)}
+.zbtn.fc:hover .fc-orb{transform:translate(-50%,-56%) scale(1.06)}
+.fc-panel{display:flex;flex-direction:column;align-items:center;gap:9px;margin:12px;padding:calc(var(--orb) / 2 + 2px) 14px 14px;border-radius:20px;background:rgba(236,241,248,.72);box-shadow:inset 0 1px 0 rgba(255,255,255,.7)}
+html body .zgrid .zbtn.fc .fc-t{display:block;font-size:20px!important;font-weight:800;line-height:1.25;color:#0f1b3d!important;margin:0}
+html body .zgrid .zbtn.fc .fc-t .gtag{display:inline-block;margin-left:8px;vertical-align:3px;font-size:11.5px!important;font-weight:700;color:#fff;background:var(--blue-600)!important;border-radius:99px;padding:1px 9px!important}
+html body .zgrid .zbtn.fc.fc-o .fc-t .gtag{background:var(--orange-500)!important}
+html body .zgrid .zbtn.fc .fc-sub{display:block;margin-top:-4px;font-size:13px!important;color:#64748b!important;line-height:1.3}
+html body .zgrid .zbtn.fc .badge{display:inline-block;font-size:13px!important;font-weight:700;color:#b45309!important;background:rgba(255,255,255,.85)!important;border:1px solid rgba(251,146,60,.55);border-radius:99px!important;padding:3px 12px!important;box-shadow:none!important}
+html body .zgrid .zbtn.fc.full .badge,html body .zgrid .zbtn.fc .badge.ok{color:#fff!important;background:var(--green-600)!important;border-color:transparent}
+html body .zgrid .zbtn.fc .zrow{display:flex;align-items:center;gap:10px;width:100%;margin:0}
+html body .zgrid .zbtn.fc .zrow .bar{flex:1;display:block;height:8px;border-radius:99px;background:rgba(15,27,61,.1)!important;overflow:hidden}
+html body .zgrid .zbtn.fc .zrow .bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--blue-700),var(--blue-500))!important}
+html body .zgrid .zbtn.fc .zrow em{font-style:normal;font-weight:800;font-size:15px!important;color:#0f1b3d!important;white-space:nowrap}
+html body .zgrid .zbtn.fc .fc-go{display:block;width:100%;margin-top:2px;padding:10px 0;border-radius:99px;text-align:center;font-size:15px;font-weight:800;letter-spacing:.01em;color:#fff;
+  background:linear-gradient(180deg,#f08a17 0%,#d45f00 100%);box-shadow:0 12px 20px -12px rgba(212,95,0,.95),inset 0 1px 0 rgba(255,255,255,.45)}
+html body .zgrid .zbtn.fc.full .fc-go{background:linear-gradient(180deg,#16a34a,#15803d);box-shadow:0 12px 20px -12px rgba(21,128,61,.9),inset 0 1px 0 rgba(255,255,255,.4)}
+@media(max-width:699px){
+  .zgrid{--R:38px;--f:12px;--orb:62px;grid-template-columns:1fr 1fr;gap:calc(var(--R) + 14px) 10px;padding-top:calc(var(--R) + 2px)}
+  .zgrid.groups{grid-template-columns:1fr 1fr}
+  html body .zgrid.groups,html body .zgrid{gap:calc(var(--R) + 16px) 10px!important}
+  html body .zgrid .zbtn.fc{border-radius:20px!important}
+  .fc-panel{margin:8px;padding:calc(var(--orb) / 2 + 2px) 8px 10px;gap:7px;border-radius:15px}
+  html body .zgrid .zbtn.fc .fc-t{font-size:15px!important}
+  html body .zgrid .zbtn.fc .fc-t .gtag{display:block;margin:4px auto 0;width:max-content;font-size:10.5px!important}
+  html body .zgrid .zbtn.fc .badge{font-size:11.5px!important;padding:2px 9px!important}
+  html body .zgrid .zbtn.fc .zrow em{font-size:13px!important}
+  html body .zgrid .zbtn.fc .fc-go{padding:7px 0;font-size:13px}
+}
+@media(max-width:340px){.zgrid,.zgrid.groups{grid-template-columns:1fr}}
+
+/* ---------- ช่องเลือกรอบ / ค้นหาหน้า Form ---------- */
+.roundpick{margin-bottom:8px}
+html body .roundpick select{min-height:46px!important;font-size:15px!important}
+html body main .search input#formSearch{min-height:48px!important;font-size:15px!important}
+
+/* ---------- มือถือ: หัวเว็บแถวเดียว (ซ่อนชื่อระบบ · รอบ/ตัดรอบ · ตั้งค่า · วิธีใช้ · ค้นหา) ---------- */
+@media(max-width:820px){
+  html body header .brand small,html body header .clock,html body header #lookBtn,html body header #helpBtn,html body header #srchBtn{display:none!important}
+  html body header{padding:7px 0 6px!important;padding-top:calc(7px + env(safe-area-inset-top))!important}
+  html body header .hrow{flex-wrap:nowrap!important;align-items:center!important;column-gap:8px!important;row-gap:0!important}
+  html body header .hrow::before{display:block!important;width:36px!important;height:36px!important;border-radius:11px!important;flex:none}
+  html body header .overall{order:1!important;flex:1 1 0!important;min-width:0;margin:0!important;padding:6px 12px!important;justify-content:flex-start!important;font-size:13px!important}
+  html body header .overall .ovl{font-size:13px!important}
+  html body header .onl{order:2!important;flex:none}
+  html body header #bellBtn{order:3!important;display:inline-flex!important;width:36px!important;height:36px!important}
+  html body header .me{order:4!important}
+}
+
+/* ---------- มือถือ: กระชับ แสดงข้อมูลได้มากขึ้น ---------- */
+@media(max-width:699px){
+  html body nav.tabs{margin:8px 0 30px!important;min-height:58px!important;border-radius:22px!important}
+  html body nav.tabs button{padding:8px 4px!important;font-size:12.5px!important;gap:3px!important}
+  html body nav.tabs button.on{padding-top:11px!important}
+  html body nav.tabs button svg{width:19px!important;height:19px!important}
+  html body nav.tabs .tab-ind{width:48px!important;height:48px!important;bottom:-24px!important;border-width:4px!important}
+  html body nav.tabs .tab-ind svg{width:18px!important;height:18px!important}
+  html body main.wrap{padding-top:8px!important}
+  html body .cknav{padding:3px!important;gap:3px!important;margin:0 0 8px!important;border-radius:14px!important}
+  html body .cknav button{min-height:34px!important;padding:5px 11px!important;font-size:13px!important;border-radius:10px!important}
+  html body .cknav button svg{width:15px!important;height:15px!important}
+  html body .card,html body .zcard,html body .dash,html body .pr-box,html body .tsum{padding:10px!important;margin-bottom:8px!important;border-radius:14px!important}
+  html body .zhead{padding:8px 10px!important}.crow{padding:7px 10px!important;gap:8px!important}
+  html body .toolbar{gap:6px!important;margin-bottom:6px!important}
+  html body .toolbar select#sortSel{display:none!important}
+  html body .toolbar .seg button{padding:5px 9px!important;font-size:12.5px!important}
+  html body .toolbar .search input{min-height:38px!important;font-size:14px!important;padding-top:6px!important;padding-bottom:6px!important}
+  html body #editBtn{padding:5px 9px!important;font-size:12.5px!important}
+  html body .datepick button,html body .datepick input{height:34px!important;font-size:13px!important}
+  html body .ckp-decks{gap:6px!important;margin-bottom:8px!important}
+  html body .ckp-deck{padding:8px 10px!important}.ckp-deck b{font-size:15px!important}
+  html body .ckp-zones{grid-template-columns:repeat(2,1fr)!important;gap:6px!important;margin-bottom:8px!important}
+  html body .ckp-z{padding:8px 9px!important;gap:2px!important}.ckp-z small{display:none}.ckp-z b{font-size:13.5px!important}.ckp-n .pc{font-size:17px!important}
+  html body .pb-bar{gap:6px!important;margin:6px 0!important;flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+  html body .pb-bar::-webkit-scrollbar{display:none}
+  html body .pb-bar>*{flex:none}
+  html body .pb-bar .search.pr-q{flex:1 0 190px}
+  html body .pb-bar .seg button{padding:5px 9px!important;font-size:12.5px!important}
+  html body .pb-proc{gap:5px!important;overflow-x:auto;flex-wrap:nowrap!important;scrollbar-width:none}
+  html body .pb-proc button{flex:none;padding:4px 10px!important;font-size:12.5px!important}
+  html body .pb-grid{gap:8px!important}
+  html body .pb-t.pbc{min-height:118px!important;padding:8px!important;gap:10px!important}
+  html body .pb-t.pbc .pb-ph{min-height:100px!important}
+  html body .pr-top{gap:6px!important;margin-bottom:4px!important}
+  html body .pr-top .btn{padding:5px 10px!important;font-size:12.5px!important}
+  html body .dash-sum{padding:8px 10px!important}
+  html body .pdstat{margin:8px 8px 4px!important;gap:6px!important}
+}
+
+/* ---------- มือถือ: เมนูย่อยให้เห็นครบ 4 ปุ่ม · แถวบนของ Present กระชับ ---------- */
+@media(max-width:699px){
+  html body .cknav{overflow:visible!important}
+  html body .cknav button{flex:1 1 0!important;min-width:0!important;padding:5px 4px!important;font-size:12.5px!important;gap:0!important;white-space:nowrap}
+  html body .cknav button svg{display:none!important}
+  html body .pr-top{flex-wrap:nowrap!important;justify-content:space-between!important}
+  html body .pr-top .pr-cfg{font-size:0!important;padding:5px 9px!important}
+  html body .pr-top .pr-cfg::before{content:"⚙";font-size:15px}
+  html body .pr-top .pr-view{flex:1 1 auto}html body .pr-top .pr-view button{min-width:0!important;flex:1;padding:6px 8px!important;font-size:13px!important}
+}
+
+/* ตัวอักษรส้มบนกระจก: ใช้เฉดเข้มขึ้นให้อ่านชัด */
+html body header .me em,html body header .clock .cd{color:#c2410c!important}

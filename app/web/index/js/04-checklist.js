@@ -50,7 +50,7 @@ function rank(it){ // ใช้เรียงลำดับ
   if(sortMode === "pending") return it.checked ? (it.issue ? 1 : 2) : 0;
   return 0;
 }
-const CKV = { deck: store.get("pc_ckdeck", "pc"), zone: store.get("pc_ckzone", "") };
+const CKV = { deck: store.get("pc_ckdeck", "pc"), zone: store.get("pc_ckzone", ""), pick: false };  // pick = กดการ์ดพื้นที่แล้ว (ยังไม่กด = ยังไม่แสดงรายการ)
 function ckPickDraw(data){
   const decks = DECK_LIST.filter(g => g.key !== "retort").map(g => ({...g, zones: data.zones.filter(z => deckOf(z) === g.key)})).filter(g => g.zones.length);
   if(!decks.some(g => g.key === CKV.deck)) CKV.deck = (decks[0] || {}).key || "pc";
@@ -60,22 +60,19 @@ function ckPickDraw(data){
   const bar = p => `<span class="ckp-bar"><i style="width:${p}%"></i></span>`;
   $("#ckPick").innerHTML = `<div class="ckp-decks">${decks.map(g => { const k = st(g.zones);
       return `<button type="button" class="ckp-deck ${g.key === CKV.deck ? "on" : ""}" data-ckdeck="${g.key}"><b>${esc(g.name)}</b><span>${g.zones.length} พื้นที่ · ตรวจแล้ว ${k.d}/${k.t}${k.ng ? ` · <em>พบปัญหา ${k.ng}</em>` : ""}</span>${bar(k.p)}</button>`; }).join("")}</div>
-    <div class="ckp-h">เลือกพื้นที่ที่จะดู <small>แตะการ์ดเพื่อดูรายการของพื้นที่นั้น</small></div>
     <div class="ckp-zones">${[{id: "", name: "ทั้งหมด", owner: "ทุกพื้นที่ใน" + ((decks.find(g => g.key === CKV.deck) || {}).name || ""), _all: Z}, ...Z].map(z => { const k = st(z._all || [z]), left = k.t - k.d;
-      return `<button type="button" class="ckp-z ${CKV.zone === z.id ? "on" : ""} ${z._all ? "all" : ""}" data-ckzone="${esc(z.id)}"><b>${esc(z.name)}</b><small>${esc(z.owner || "")}</small>
+      return `<button type="button" class="ckp-z ${CKV.pick && CKV.zone === z.id ? "on" : ""} ${z._all ? "all" : ""}" data-ckzone="${esc(z.id)}"><b>${esc(z.name)}</b><small>${esc(z.owner || "")}</small>
         <div class="ckp-n"><span class="pc">${k.p}%</span><span>${k.d}/${k.t}</span></div>${bar(k.p)}
         <div class="ckp-t">${k.ng ? `<em class="ng">พบปัญหา ${k.ng}</em>` : ""}${left ? `<em class="w">ยังไม่ตรวจ ${left}</em>` : `<em class="ok">ครบ ✓</em>`}</div></button>`; }).join("")}</div>`;
 }
 $("#ckPick").addEventListener("click", e => {
-  const d = e.target.closest("[data-ckdeck]"); if(d){ CKV.deck = d.dataset.ckdeck; CKV.zone = ""; store.set("pc_ckdeck", CKV.deck); store.set("pc_ckzone", ""); renderChecklist(); return; }
-  const z = e.target.closest("[data-ckzone]"); if(z){ CKV.zone = z.dataset.ckzone; store.set("pc_ckzone", CKV.zone); renderChecklist().then(() => { const t = $("#tab-check .toolbar"); if(t && CKV.zone) t.scrollIntoView({behavior: "smooth", block: "start"}); }); }
+  const d = e.target.closest("[data-ckdeck]"); if(d){ CKV.deck = d.dataset.ckdeck; CKV.zone = ""; CKV.pick = false; store.set("pc_ckdeck", CKV.deck); store.set("pc_ckzone", ""); renderChecklist(); return; }
+  const z = e.target.closest("[data-ckzone]"); if(z){ CKV.zone = z.dataset.ckzone; CKV.pick = true; store.set("pc_ckzone", CKV.zone); renderChecklist().then(() => { const t = $("#ckFilt"); if(t) t.scrollIntoView({behavior: "smooth", block: "start"}); }); }
 });
 async function renderChecklist(){
   if($("#tab-check").classList.contains("on")) loadHeatmap();
   syncDatePick();
   const data = viewRound===CFG.current_round ? STATUS : await api("/api/status?round="+viewRound);
-  // สรุปรายการที่ยังไม่ส่ง ของวันที่เลือก (แยก Process Control / GMP)
-  renderTodaySum(DECK_LIST.filter(g => g.key !== "retort").map(g => ({...g, zones: data.zones.filter(z => deckOf(z) === g.key)})).filter(g => g.zones.length), viewRound);
   const keep = (it, z) => {
     if(ckQuery && !norm(`${it.no} ${it.name} ${it.last_inspector||""} ${zLabel(z)} ${z.owner} ${it.proc||""} ${custText(it)}`).includes(ckQuery)) return false;
     if(filter === "issue") return it.issue;
@@ -94,6 +91,7 @@ async function renderChecklist(){
   // เลือกดูทีละหมวด (Process Control / GMP) และทีละพื้นที่จากการ์ดด้านบน · ค้นหา = ค้นทั้งหมวด
   ckPickDraw(data);
   zones = zones.filter(x => deckOf(x.z) === CKV.deck && (ckQuery || !CKV.zone || x.z.id === CKV.zone));
+  const hold = !CKV.pick && !ckQuery;  // ยังไม่กดการ์ด → ยังไม่แสดงรายการ (กดการ์ดก่อนแล้วค่อยโชว์)
   const multiDeck = new Set(zones.map(x => deckOf(x.z))).size > 1;
   const html = zones.map(({z, items, nIssue}, k) => `${multiDeck && (k===0 || deckOf(zones[k-1].z) !== deckOf(z)) ? `<div class="grp-h">${deckName(deckOf(z))}</div>` : ""}<div class="zcard"><div class="zhead"><div class="t"><b>${esc(z.name)}</b><span>${esc(z.owner)}${nIssue?` · <b style="color:var(--red)">พบปัญหา ${nIssue}</b>`:""}</span></div><div class="num">${z.done}/${z.total}</div></div>
       <div class="zbar"><i style="width:${z.total? z.done/z.total*100 : 0}%"></i></div>
@@ -101,7 +99,7 @@ async function renderChecklist(){
         <span class="t">${it.extra?`<b style="color:var(--amber)">＋</b> หัวข้อเพิ่มเติม (${it.count} เรื่อง)`:`<span class="no">${it.no}</span> ${hl(it.name, ckQuery)}${procTag(it)}`}</span>
         <span class="w">${it.checked?`${hl(it.last_inspector, ckQuery)}<br>${hm(it.last_time)} น.`:"ยังไม่ตรวจ"}</span>${it.checked && it.fu_sid && !it.extra ? fuBtn(it.fu_sid) : ""}</div>`).join("")}</div>`).join("");
   const empty = ckQuery ? `ไม่พบหัวข้อที่ตรงกับ "${esc($("#ckSearch").value)}"` : filter==="issue" ? "ไม่มีรายการที่พบปัญหาในรอบนี้ ✓" : filter==="pending" ? "ตรวจครบทุกพื้นที่แล้ว ✓" : "ยังไม่มีพื้นที่ที่ตรวจ";
-  $("#checkList").innerHTML = `<div class="roundlbl">รอบ ${thDate(viewRound)}${viewRound===CFG.current_round?" (ปัจจุบัน)":""} · ${data.done}/${data.total} ตรวจแล้ว${data.issues?` · พบปัญหา ${data.issues}`:""}</div>` + (html || `<div class="empty">${empty}</div>`);
+  $("#checkList").innerHTML = hold ? "" : `<div class="roundlbl">รอบ ${thDate(viewRound)}${viewRound===CFG.current_round?" (ปัจจุบัน)":""} · ${data.done}/${data.total} ตรวจแล้ว${data.issues?` · พบปัญหา ${data.issues}`:""}</div>` + (html || `<div class="empty">${empty}</div>`);
 }
 $("#filterSeg").addEventListener("click", e => { const b=e.target.closest("button"); if(!b) return; filter=b.dataset.f; [...$("#filterSeg").children].forEach(x=>x.classList.toggle("on",x===b)); renderChecklist(); });
 $("#checkList").addEventListener("click", e => { const f = e.target.closest(".fubtn"); if(f){ e.stopPropagation(); fuQuick(f); return; } const r=e.target.closest(".crow"); if(r) openSheet(r.dataset.a, viewRound); });

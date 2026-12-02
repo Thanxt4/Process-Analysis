@@ -5,7 +5,7 @@
   --radius:14px;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:var(--bg);color:var(--text);font-family:"IBM Plex Sans Thai",Sarabun,"Leelawadee UI",Tahoma,sans-serif;font-size:16px}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:"Noto Sans Thai","IBM Plex Sans Thai",Sarabun,"Leelawadee UI",Tahoma,sans-serif;font-size:16px}
 button,input,textarea,select{font:inherit;color:inherit}
 button{cursor:pointer}
 .wrap{max-width:980px;margin:0 auto;padding:0 16px}

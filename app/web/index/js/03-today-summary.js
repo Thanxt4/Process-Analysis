@@ -52,38 +52,37 @@ function renderForm(){
   $("#groupBar").hidden = !G; $("#stepTitle").hidden = !!G;
   if(G){ const [d, t] = sum(subZones || G.zones); $("#groupName").textContent = G.name + (curSub ? " · " + curSub : ""); $("#groupCount").textContent = `${d}/${t}`; }
   const lastZ = allZ.find(z => z.id === last);
-  const zoneCard = z => {
+  // การ์ดแบบ "Upgrade card": วงกลม 3D โผล่ในรอยนูนด้านบน · แผงด้านในสีเทาอ่อน · ปุ่มส้มด้านล่าง
+  const FC = ["o", "b", "c", "v"];  // ส้ม · ฟ้า · ฟ้าอมเขียว · ม่วง
+  const fcard = (tag, attrs, cls, color, title, chip, badge, d, t, full, sub) => `<${tag} class="zbtn fc fc-${color} ${cls}" ${attrs}>
+      <span class="fc-bump" aria-hidden="true"></span><span class="fc-orb" aria-hidden="true"></span>
+      <span class="fc-panel"><b class="fc-t">${title}${chip ? `<span class="gtag">${chip}</span>` : ""}</b>${sub ? `<span class="fc-sub">${sub}</span>` : ""}
+        <span class="badge">${badge}</span>
+        <span class="zrow"><span class="bar"><i style="width:${t?d/t*100:0}%"></i></span><em>${d}/${t}</em></span>
+        <span class="fc-go">${full ? "Done ✓" : "Open"}</span></span></${tag}>`;
+  const zoneCard = (z, i) => {
     const left = z.total - z.done, full = left === 0;
-    return `<button class="zbtn ${full?"full":""}" data-z="${z.id}">
-      <b>${esc(z.name)}</b><span>${esc(z.owner)}</span>
-      <span class="badge">${z.total===1?(full?`ส่งแล้ว ${z.items[0].count} ครั้ง ✓`:"แตะเพื่อกรอกฟอร์ม"):full?"ตรวจครบแล้ว ✓":`เหลือ ${left} รายการ`}${z.id===last?" · ล่าสุด":""}</span>
-      <div class="zrow"><div class="bar"><i style="width:${z.total?z.done/z.total*100:0}%"></i></div><em>${z.done}/${z.total}</em></div>
-      <svg class="go" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M9 6l6 6-6 6"/></svg></button>`;
+    return fcard("button", `data-z="${z.id}"`, full?"full":"", FC[(i||0) % FC.length], esc(z.name), "",
+      `${z.total===1?(full?`ส่งแล้ว ${z.items[0].count} ครั้ง ✓`:"แตะเพื่อกรอกฟอร์ม"):full?"ตรวจครบแล้ว ✓":`เหลือ ${left} รายการ`}${z.id===last?" · ล่าสุด":""}`, z.done, z.total, full, esc(z.owner || ""));
   };
   const groupCard = g => {
     const [d, t] = sum(g.zones), full = t && d >= t, isLast = lastZ && deckOf(lastZ) === g.key;
-    return `<button class="zbtn grp ${full?"full":""}" data-g="${g.key}">
-      <b>${g.name}<span class="gtag">${g.zones.length} พื้นที่</span></b><span>${[...new Set(g.zones.map(z => z.sub || z.name))].map(esc).join(" · ")}</span>
-      <span class="badge">${full?"ตรวจครบแล้ว ✓":`เหลือ ${t-d} รายการ`}${isLast?" · ล่าสุด":""}</span>
-      <div class="zrow"><div class="bar"><i style="width:${t?d/t*100:0}%"></i></div><em>${d}/${t}</em></div>
-      <svg class="go" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M9 6l6 6-6 6"/></svg></button>`;
+    return fcard("button", `data-g="${g.key}"`, "grp " + (full?"full":""), g.key === "gmp" ? "b" : "o", g.name, `${g.zones.length} พื้นที่`,
+      `${full?"ตรวจครบแล้ว ✓":`เหลือ ${t-d} รายการ`}${isLast?" · ล่าสุด":""}`, d, t, full);
   };
   $("#zoneGrid").classList.toggle("groups", !G);
   // การ์ดกลุ่มย่อย (เช่น WH → WH1, WH5, ...): รวมเป็นการ์ดเดียว กดแล้วเห็นจุดย่อยข้างใน
-  const subCard = (name, zs) => {
+  const subCard = (name, zs, ci) => {
     const [d, t] = sum(zs), full = t && d >= t, isLast = lastZ && lastZ.sub === name;
-    return `<button class="zbtn grp sub ${full?"full":""}" data-s="${esc(name)}">
-      <b>${esc(name)}<span class="gtag">${zs.length} จุด</span></b><span>${zs.map(z=>esc(z.name)).join(" · ")}</span>
-      <span class="badge">${full?"ตรวจครบแล้ว ✓":`เหลือ ${t-d} รายการ`}${isLast?" · ล่าสุด":""}</span>
-      <div class="zrow"><div class="bar"><i style="width:${t?d/t*100:0}%"></i></div><em>${d}/${t}</em></div>
-      <svg class="go" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M9 6l6 6-6 6"/></svg></button>`;
+    return fcard("button", `data-s="${esc(name)}"`, "grp sub " + (full?"full":""), FC[(ci||0) % FC.length], esc(name), `${zs.length} จุด`,
+      `${full?"ตรวจครบแล้ว ✓":`เหลือ ${t-d} รายการ`}${isLast?" · ล่าสุด":""}`, d, t, full);
   };
   let cards;
   if(!G) cards = (GROUPS.length ? GROUPS.map(groupCard).join("") : `<div class="fac-empty"><b>ยังไม่มีหัวข้อ Checklist ของ ${esc(CFG.factory || "โรงงานนี้")}</b><span>ผู้ดูแลเพิ่มพื้นที่และหัวข้อได้ที่ปุ่ม <b>แก้ไขหัวข้อ</b> (ใช้รหัสแก้ไข)</span></div>`) + retortCard();
-  else if(subZones) cards = subZones.map(zoneCard).join("");
+  else if(subZones) cards = subZones.map((z, i) => zoneCard(z, i)).join("");
   else { const seen = new Set();
-    cards = G.zones.map(z => { if(!z.sub) return zoneCard(z); if(seen.has(z.sub)) return ""; seen.add(z.sub);
-      return subCard(z.sub, G.zones.filter(x => x.sub === z.sub)); }).join(""); }
+    cards = G.zones.map((z, i) => { if(!z.sub) return zoneCard(z, i); if(seen.has(z.sub)) return ""; seen.add(z.sub);
+      return subCard(z.sub, G.zones.filter(x => x.sub === z.sub), i); }).join(""); }
   $("#zoneGrid").innerHTML = cards;
   renderSearch();
   $("#zonePick").hidden = !!curZone;
@@ -110,10 +109,11 @@ function renderForm(){
 let RT_SUM = null;
 function retortCard(){
   const s = RT_SUM;
-  return `<a class="zbtn grp rt" href="/retort.html">
-      <b>Retort Analysis<span class="gtag">บันทึกปัญหา</span></b><span>บันทึกปัญหา Retort · หาสาเหตุ · วิเคราะห์แนวโน้ม</span>
-      <span class="badge ${s && s.today ? "" : "ok"}">${!s ? "แตะเพื่อเปิด" : s.today ? `วันนี้พบปัญหา ${s.today} ครั้ง` : "วันนี้ยังไม่มีปัญหา ✓"}${s ? ` · 7 วัน ${s.week} ครั้ง` : ""}</span>
-      <svg class="go" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M9 6l6 6-6 6"/></svg></a>`;
+  return `<a class="zbtn fc fc-c grp rt" href="/retort.html">
+      <span class="fc-bump" aria-hidden="true"></span><span class="fc-orb" aria-hidden="true"></span>
+      <span class="fc-panel"><b class="fc-t">Retort Analysis<span class="gtag">บันทึกปัญหา</span></b>
+        <span class="badge ${s && s.today ? "" : "ok"}">${!s ? "แตะเพื่อเปิด" : s.today ? `วันนี้พบปัญหา ${s.today} ครั้ง` : "วันนี้ยังไม่มีปัญหา ✓"}${s ? ` · 7 วัน ${s.week} ครั้ง` : ""}</span>
+        <span class="fc-go">Open</span></span></a>`;
 }
 async function loadRetortSum(){
   try{

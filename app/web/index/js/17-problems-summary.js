@@ -39,7 +39,7 @@ function drawProb(){
   $("#pbStart").value = D.start; $("#pbEnd").value = D.end;
   if(!tiles.length){ $("#pbGrid").innerHTML = `<div class="pb-empty">${PB.kind === "bad" ? "ไม่พบปัญหาในช่วงนี้ ✓" : PB.kind === "ok" ? "ไม่มีหัวข้อที่ปกติทั้งหมดในช่วงนี้" : "ไม่มีผลตรวจในช่วงนี้"}</div>`; return; }
   const lv = n => n >= 7 ? 4 : n >= 4 ? 3 : n >= 2 ? 2 : 1;
-  $("#pbGrid").innerHTML = tiles.map(t => { const on = PB.open === t.a.area_id, bad = t.n > 0;
+  const rows = tiles.map(t => { const on = PB.open === t.a.area_id, bad = t.n > 0;
     const srt = [...t.arr].sort((p, q) => String(q.at).localeCompare(String(p.at))), lastX = srt[0], ph = srt.flatMap(x => x.media || []);
     const vid = ph.length && ph[0].kind === "video";
     const phH = ph.length ? `<span class="pb-ph thumbs">${ph.map((m, k) => `<div${k ? ' class="more"' : ""}><img src="${m.thumb || m.poster}" data-full="${m.poster}" loading="lazy" decoding="async" alt="" ${m.kind === "video" ? `data-video="${m.url}"` : ""}></div>`).join("")}<i class="pb-phn">${vid ? "▶" : "📷"} ${ph.length}</i></span>`
@@ -49,17 +49,32 @@ function drawProb(){
       <span class="pb-bd"><span class="pb-loc">${esc(t.a.zone)}${t.a.proc ? " · " + esc(t.a.proc) : ""}</span><b>${esc(t.a.no)}. ${esc(t.a.name)}</b>${custTag(t.a) ? `<i class="pb-cust">${custTag(t.a)}</i>` : ""}
       <span class="pb-meta">ล่าสุด ${esc(bizDM(t.last))}${who ? " · " + esc(who) : ""}${bad && t.ok ? ` · <i class="okn">ปกติ ${t.ok} ครั้ง</i>` : ""}</span>
       <span class="pb-ft">${bad ? `<span class="pb-fl">พบปัญหา<small>${t.n >= 3 ? "เกิดซ้ำบ่อย" : "ครั้ง"}</small></span><em>${t.n}</em>` : `<span class="pb-fl g">ปกติ<small>ทุกครั้ง</small></span><em class="g">${t.ok}</em>`}<u>${on ? "ย่อ ‹" : "ดูรายละเอียด ›"}</u></span></span></button>`;
-    if(!on) return tile;
+    if(!on) return {tile, det: ""};
     const okRow = t.okx ? `<div class="pb-o okrow"><div class="pb-oh"><b>ปกติ ${t.ok} ครั้ง</b><span>ล่าสุด ${esc(thDate(t.okx.round))} ${esc(hm(t.okx.last))} น. · ${nmd(t.okx.inspector || "")}</span>
           <button type="button" class="btn sm ghost" data-pbopen="${esc(t.a.area_id)}|${esc(t.okx.round)}|${esc(t.okx.sid)}">เปิดผลตรวจล่าสุด</button></div></div>` : "";
-    return tile + `<div class="pb-x"><div class="pb-xh"><div><small>${esc(t.a.zone)}${t.a.proc ? " · " + esc(t.a.proc) : ""}</small><b>${esc(t.a.no)}. ${esc(t.a.name)}</b>${custTag(t.a)}</div><em${bad ? "" : ' class="g"'}>${bad ? `${t.n} ครั้งที่พบปัญหา` : "ปกติทุกครั้ง"}</em><button type="button" class="pb-close" data-pa="${esc(t.a.area_id)}" aria-label="ย่อ">×</button></div>
+    const det = `<div class="pb-x"><div class="pb-xh"><div><small>${esc(t.a.zone)}${t.a.proc ? " · " + esc(t.a.proc) : ""}</small><b>${esc(t.a.no)}. ${esc(t.a.name)}</b>${custTag(t.a)}</div><em${bad ? "" : ' class="g"'}>${bad ? `${t.n} ครั้งที่พบปัญหา` : "ปกติทุกครั้ง"}</em><button type="button" class="pb-close" data-pa="${esc(t.a.area_id)}" aria-label="ย่อ">×</button></div>
       ${okRow}${t.arr.map(x => `<div class="pb-o"><div class="pb-oh"><b>${esc(thDate(x.round))}</b><span>${esc(hm(x.at))} น. · ${nmd(x.inspector)}</span>
           <button type="button" class="btn sm ghost" data-pbopen="${esc(x.area_id)}|${esc(x.round)}|${esc(x.sid)}">เปิดผลตรวจ</button></div>
         ${x.topic ? `<div class="pb-tp">${esc(x.topic)}</div>` : ""}${x.note ? `<div class="pb-nt">${esc(x.note)}</div>` : ""}
         ${x.cause ? `<div class="pb-kv"><b>สาเหตุ:</b> ${esc(x.cause)}</div>` : ""}${x.action ? `<div class="pb-kv"><b>การแก้ไข:</b> ${esc(x.action)}</div>` : ""}${x.remark ? `<div class="pb-kv mut"><b>หมายเหตุ:</b> ${esc(x.remark)}</div>` : ""}
         ${pbPD(x)}
-        ${(x.media || []).length ? `<div class="thumbs">${x.media.map(m => `<div><img src="${m.thumb || m.poster}" data-full="${m.poster}" loading="lazy" decoding="async" alt="" ${m.kind === "video" ? `data-video="${m.url}"` : ""}></div>`).join("")}</div>` : ""}</div>`).join("")}</div>`; }).join("");
+        ${(x.media || []).length ? `<div class="thumbs">${x.media.map(m => `<div><img src="${m.thumb || m.poster}" data-full="${m.poster}" loading="lazy" decoding="async" alt="" ${m.kind === "video" ? `data-video="${m.url}"` : ""}></div>`).join("")}</div>` : ""}</div>`).join("")}</div>`; return {tile, det}; });
+  // กดการ์ด → หน้าจอแบ่งซ้าย/ขวา: ซ้าย = การ์ด · ขวา = รายละเอียดของการ์ดที่เลือก (จอแคบ/มือถือ = ขยายใต้การ์ดเหมือนเดิม)
+  if(PB.open && !rows.some(r => r.det)) PB.open = null;
+  const split = !!PB.open && pbWide.matches, g = $("#pbGrid");
+  g.classList.toggle("pb-split", split);
+  g.innerHTML = split ? `<div class="pb-list">${rows.map(r => r.tile).join("")}</div><aside class="pb-side">${rows.map(r => r.det).join("")}</aside>` : rows.map(r => r.tile + r.det).join("");
+  if(split){ pbFit(); const on = g.querySelector(".pb-list .pb-t.on"); if(on && drawProb.sc !== PB.open){ drawProb.sc = PB.open; on.scrollIntoView({ block: "nearest" }); } } else { drawProb.sc = null; g.style.height = ""; }
 }
+// โหมดแบ่งซ้าย/ขวา: ความสูงเท่าที่เหลือของจอ → ซ้าย (การ์ด) กับขวา (รายละเอียด) เลื่อนแยกกัน
+function pbFit(){
+  const g = $("#pbGrid"); if(!g || !g.classList.contains("pb-split")) return;
+  const z = parseFloat(getComputedStyle(document.documentElement).zoom) || 1;
+  g.style.height = Math.max(380, Math.floor((innerHeight - g.getBoundingClientRect().top - 12) / z)) + "px";
+}
+addEventListener("resize", () => { clearTimeout(pbFit.t); pbFit.t = setTimeout(pbFit, 100); });
+const pbWide = matchMedia("(min-width: 900px)");
+pbWide.addEventListener("change", () => { if(PB.data && PB.open) drawProb(); });
 // คำตอบฝ่ายผลิต (PD) ในหน้ารวมปัญหา + ช่องตอบสำหรับคนแผนก PD (ตอบหรือไม่ก็ได้)
 function whoChips(x){ const v = n => n ? nmd(n) : `<i class="na">ยังไม่ระบุ</i>`;
   return `<div class="who-c"><span><b>ผู้รับแจ้ง</b> ${v(x.notify_to)}</span><span><b>Supervisor</b> ${v(x.supervisor)}</span></div>`; }
@@ -86,7 +101,7 @@ $("#pbGrid").addEventListener("click", e => {
   const o = e.target.closest("[data-pbopen]"); if(o){ const [a, r, sid] = o.dataset.pbopen.split("|"); pbOpenFull(a, r, sid); return; }
   const t = e.target.closest("[data-pa]"); if(!t) return;
   PB.open = PB.open === t.dataset.pa ? null : t.dataset.pa; drawProb();
-  if(PB.open){ const x = $("#pbGrid .pb-x"); if(x) x.scrollIntoView({ block: "nearest", behavior: "smooth" }); }
+  if(PB.open && !pbWide.matches){ const x = $("#pbGrid .pb-x"); if(x) x.scrollIntoView({ block: "nearest", behavior: "smooth" }); }
 });
 /* อัปเดตสด: มีคนส่งผลตรวจ/ความคิดเห็น/เรื่องติดตาม → หน้านี้อัปเดตเองภายในไม่กี่วินาที
    ถ้ากำลังกรอกฟอร์มอยู่ รออัปเดตหลังปิดฟอร์ม · ปิดช่องตอนพับแอป/สลับแท็บ */

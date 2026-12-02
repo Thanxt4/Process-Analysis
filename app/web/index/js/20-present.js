@@ -278,5 +278,5 @@ $("#prBody").addEventListener("click", e => {
   const al = e.target.closest("[data-prall]"); if(al){ PR.pick = new Set(al.dataset.prall === "1" ? PR.rows.map(x => x.round) : ["-"]); prDrawPick(PR.rows); return; }
   if(e.target.closest("#prGo")){ const L = prSel(); if(L.length) prOpen(L, 0, true); }
 });
-ckGo(store.get("pc_ckpg", "list"), true);
+ckGo(store.get("pc_ckpg", "present"), true);
 

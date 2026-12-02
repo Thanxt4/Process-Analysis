@@ -59,7 +59,7 @@ const deckName = k => (DECK_LIST.find(d => d.key === k) || DECK_LIST[0]).name;
 const zLabel = z => deckOf(z) === "pc" ? z.name : deckName(deckOf(z)) + " · " + z.name;
 let curSub = null;    // กลุ่มย่อยในหัวข้อ เช่น "WH" (WH1, WH5, ...)
 let curGroup = null;  // "pc" / "gmp" = กำลังดูพื้นที่ในหัวข้อนั้น (null = หน้าเลือกหัวข้อ)
-let curZone = null, viewRound = null, filter = "all", sortMode = store.get("pc_sort","default");
+let curZone = null, viewRound = null, filter = "pending", sortMode = store.get("pc_sort","default");
 let sheetItem = null, sheetStatus = "ปกติ", pages = [];
 
 function toast(msg, err){ const t=$("#toast"); t.textContent=msg; t.className="toast on"+(err?" err":""); clearTimeout(t._h); t._h=setTimeout(()=>t.className="toast",2600); }

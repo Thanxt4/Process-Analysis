@@ -12,7 +12,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ตรวจพื้นที่ PC">
 <title>Process Control · ฟอร์มตรวจพื้นที่</title>
-<link rel="preload" href="/fonts/ibm-plex-sans-thai-thai-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/noto-sans-thai-thai-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/noto-sans-thai-latin-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/app/index.css?v={{css:index}}">
 </head>
 <body>
@@ -33,10 +34,10 @@
   <div class="sitebn" id="siteBanner" hidden></div>
   <nav class="tabs">
     <span class="tab-ind" id="tabInd" aria-hidden="true"></span>
-    <button data-tab="form" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>กรอกฟอร์ม</button>
+    <button data-tab="form" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Form</button>
     <button data-tab="check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>Checklist</button>
     <button data-tab="haccp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8 3v6c0 5-3.5 9.5-8 11-4.5-1.5-8-6-8-11V5z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>HACCP</button>
-    <button data-tab="slides"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>สไลด์</button>
+    <button data-tab="slides"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>Slide</button>
   </nav>
 
   <!-- FORM -->
@@ -44,12 +45,11 @@
     <!-- ขั้นที่ 1: เลือกพื้นที่ -->
     <div id="zonePick">
       <div class="roundpick">
-        <label for="formRoundSel">รอบที่จะส่ง</label>
-        <select id="formRoundSel"></select>
+        <select id="formRoundSel" aria-label="รอบที่จะส่ง"></select>
       </div>
       <div class="latebar" id="lateBar" hidden></div>
       <div class="search" style="margin-bottom:12px"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-        <input type="search" id="formSearch" placeholder="พิมพ์ค้นหาหัวข้อที่จะส่ง เช่น คลอรีน, ถังแดง, 87" autocomplete="off"></div>
+        <input type="search" id="formSearch" placeholder="พิมพ์ค้นหาหัวข้อที่จะส่ง" autocomplete="off"></div>
       <div class="items" id="searchResults" hidden></div>
       <div id="zoneBlock">
       <div class="zbar-top" id="groupBar" hidden>
@@ -57,7 +57,7 @@
         <div class="t"><b id="groupName">GMP</b><span>เลือกพื้นที่ที่จะส่งผลการตรวจ</span></div>
         <div class="zcount" id="groupCount"></div>
       </div>
-      <div class="step-title" id="stepTitle">เลือกหัวข้อการตรวจ</div>
+      <div class="step-title" id="stepTitle" hidden></div>
       <div class="zgrid" id="zoneGrid"></div>
       </div>
     </div>
@@ -73,12 +73,12 @@
   </section>
 
   <!-- CHECKLIST -->
-  <section id="tab-check" data-pg="list">
+  <section id="tab-check" data-pg="present">
     <div class="cknav" id="ckNav" role="tablist" aria-label="หน้าย่อย Checklist">
-      <button type="button" data-pg="list" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>รายการตรวจ</button>
+      <button type="button" data-pg="present" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4M10 8.5v5l4-2.5z"/></svg>Present</button>
+      <button type="button" data-pg="list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>Items</button>
       <button type="button" data-pg="dash"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Dashboard</button>
-      <button type="button" data-pg="prob"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>รวมผลตรวจ</button>
-      <button type="button" data-pg="present"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4M10 8.5v5l4-2.5z"/></svg>Present ปัญหา</button>
+      <button type="button" data-pg="prob"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Results</button>
     </div>
     <!-- Dashboard heat map -->
     <details class="dash" id="dashBox">
@@ -151,7 +151,7 @@
     </details>
     <div class="card pr-box" id="presentBox">
       <div class="pr-top">
-        <div><b class="pr-h">Present ปัญหาแต่ละ case</b><span class="pr-s">ดูเป็นตาราง หรือเปิดเป็นสไลด์เพื่อนำเสนอ · ส่งออก Excel / PDF ได้</span></div>
+        <div class="pr-ttl"></div>
         <button type="button" class="btn ghost sm pr-cfg" data-pdrcfg="1" title="ตั้งค่าหัวข้อตอบกลับของ PD (ใช้รหัส)">⚙ ตั้งค่าหัวข้อตอบกลับ</button>
         <div class="seg pr-view" id="prView"><button data-v="table" class="on">▦ ตาราง</button><button data-v="slide">▶ Present สไลด์</button></div>
       </div>
@@ -166,10 +166,7 @@
       <div class="pb-sum" id="prSum"></div>
       <div id="prBody"><p class="muted-s">กำลังโหลด…</p></div>
     </div>
-    <div class="ckpick" id="ckPick"></div>
-    <div id="todaySum"></div>
-    <div id="cmOpen"></div>
-    <div class="toolbar">
+    <div class="toolbar ck-date">
       <div class="datepick">
         <button type="button" id="dPrev" aria-label="วันก่อนหน้า">‹</button>
         <input type="date" id="roundDate" aria-label="เลือกวันที่">
@@ -177,12 +174,17 @@
         <button type="button" id="dToday" class="today">วันนี้</button>
       </div>
       <button class="btn ghost sm" id="editBtn" style="margin-left:auto"><svg class="ic" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg> แก้ไขหัวข้อ</button>
+    </div>
+    <div class="ckpick" id="ckPick"></div>
+    <div id="todaySum"></div>
+    <div id="cmOpen"></div>
+    <div class="toolbar ck-filt" id="ckFilt">
       <div class="search"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
         <input type="search" id="ckSearch" placeholder="ค้นหาหัวข้อ / เลขที่ / ชื่อผู้ตรวจ / พื้นที่" autocomplete="off"></div>
       <div class="seg" id="filterSeg">
-        <button data-f="all" class="on">ทั้งหมด</button>
+        <button data-f="all">ทั้งหมด</button>
         <button data-f="issue">พบปัญหา</button>
-        <button data-f="pending">ยังไม่ตรวจ</button>
+        <button data-f="pending" class="on">ยังไม่ตรวจ</button>
         <button data-f="done">ตรวจแล้ว</button>
       </div>
       <select id="sortSel" aria-label="เรียงลำดับ">
