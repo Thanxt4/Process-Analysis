@@ -22,3 +22,6 @@ b.req{color:var(--red-600);font-weight:800}
 .pr-quick{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0 8px}
 .pr-pend b{font-size:16px}.pr-pend span{font-weight:600;font-size:12px;opacity:.85}
 @media(max-width:819px){.pr-quick{gap:6px}.pr-quick .pr-sel label{font-size:12px}.pr-quick .pr-sel select{min-height:36px;font-size:13px}}
+
+/* การ์ด Retort (ไม่มีป้ายตัวเลข): ปุ่ม Open อยู่ล่างสุด ตรงกับการ์ดอื่น */
+html body .zgrid .zbtn.fc.rt .fc-go{margin-top:auto}

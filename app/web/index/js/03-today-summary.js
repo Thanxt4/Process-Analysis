@@ -106,11 +106,11 @@ function renderForm(){
 }
 /* การ์ด Retort Analysis: หน้าบันทึกปัญหา Retort + วิเคราะห์ (หน้าแยก /retort.html) */
 let RT_SUM = null;
-function retortCard(){
+function retortCard(){  // ป้ายตัวเลขแสดงเมื่อมีข้อมูล (ใส่รหัส Retort ในเครื่องนี้แล้ว) · ไม่มีข้อมูล = ไม่มีป้าย (มีปุ่ม Open อยู่แล้ว)
   const s = RT_SUM;
   return `<a class="zbtn fc fc-c grp rt" href="/retort.html">
       <span class="fc-panel"><b class="fc-t">Retort Analysis<span class="gtag">บันทึกปัญหา</span></b>
-        <span class="badge ${s && s.today ? "" : "ok"}">${!s ? "แตะเพื่อเปิด" : s.today ? `วันนี้พบปัญหา ${s.today} ครั้ง` : "วันนี้ยังไม่มีปัญหา ✓"}${s ? ` · 7 วัน ${s.week} ครั้ง` : ""}</span>
+        ${s ? `<span class="badge ${s && s.today ? "" : "ok"}">${s.today ? `วันนี้พบปัญหา ${s.today} ครั้ง` : "วันนี้ยังไม่มีปัญหา ✓"}${s ? ` · 7 วัน ${s.week} ครั้ง` : ""}</span>` : ""}
         <span class="fc-go">Open</span></span></a>`;
 }
 async function loadRetortSum(){
