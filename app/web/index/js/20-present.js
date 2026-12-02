@@ -212,7 +212,7 @@ function prFullDraw(){
   const L = PF.list, cov = PF.i < 0, x = cov ? null : L[PF.i], n = L.length;
   const {start, end} = prRangeOf(), days = [...new Set(L.map(y => y.round))].sort();
   const head = `<div class="pf-bar"><span class="pf-n">${cov ? "หน้าปก" : `${PF.i + 1} / ${n}`}</span>${!cov && PF.cover ? `<span class="pf-g">${x.deck === "gmp" ? "GMP" : x.deck === "retort" ? "Retort" : "Process Control"} · ${esc(x.extra || (x.topic && !x.no) ? "หัวข้อเพิ่มเติม" : x.proc || "ไม่ระบุกระบวนการ")}</span>` : ""}<b class="pf-t">${cov ? "Present ปัญหา" : esc(prTitle(x))}</b>
-    <button type="button" data-pf="pdf" title="ส่งออก PDF">⬇ PDF</button><button type="button" data-pf="xlsx" title="ส่งออก Excel">⬇ Excel</button>
+    <button type="button" data-pf="pdf" title="ส่งออก PDF ทั้งชุด ${n} เรื่อง (ข้อมูลครบเหมือนหน้านี้ · 1 เรื่องต่อหน้า)">⬇ PDF</button><button type="button" data-pf="xlsx" title="ส่งออก Excel ทั้งชุด ${n} เรื่อง (รูปใหญ่ในแถวเดียวกับข้อมูล)">⬇ Excel</button>
     <button type="button" data-pf="fs" title="เต็มจอ (F)">⛶</button><button type="button" data-pf="x" class="x" title="ปิด (Esc)">✕</button></div>`;
   const body = cov ? `<div class="pf-cover"><small>PROCESS CONTROL &amp; GMP</small><h1>สรุปปัญหาที่พบ</h1>
       <p>${days.length === 1 ? thDate(days[0]) : `${thDate(days[0] || start)} – ${thDate(days[days.length - 1] || end)}`}</p>
@@ -239,8 +239,8 @@ $("#prFull").addEventListener("click", e => {
   if(k === "reply"){ const x = PF.list[PF.i]; prClose(); prReply(x); return; }
   if(k === "x") prClose(); else if(k === "prev") prStep(-1); else if(k === "next") prStep(1);
   else if(k === "fs"){ const el = $("#prFull"); document.fullscreenElement ? document.exitFullscreen().catch(() => {}) : (el.requestFullscreen ? el.requestFullscreen().catch(() => {}) : 0); }
-  else if(k === "pdf") prPdf(PF.cover ? PF.list : [PF.list[PF.i]], PF.cover ? "slide" : "case");
-  else if(k === "xlsx") prXlsx();
+  else if(k === "pdf") prPdf(PF.list, "slide");   // ทั้งชุดที่กำลัง Present (เรียงตามสไลด์)
+  else if(k === "xlsx") prXlsx(PF.list);
 });
 addEventListener("keydown", e => {
   if($("#prFull").hidden || $("#lb").classList.contains("on") || /INPUT|TEXTAREA|SELECT/.test((e.target || {}).tagName || "")) return;
@@ -252,7 +252,7 @@ addEventListener("keydown", e => {
 { let sx = 0; $("#prFull").addEventListener("touchstart", e => { sx = e.touches[0].clientX; }, {passive: true});
   $("#prFull").addEventListener("touchend", e => { const dx = e.changedTouches[0].clientX - sx; if(Math.abs(dx) > 60 && !e.target.closest(".pc-strip")) prStep(dx < 0 ? 1 : -1); }, {passive: true}); }
 /* ----- ส่งออก ----- */
-async function prXlsx(){ const {start, end} = prRangeOf(), L = PR.view === "slide" ? prSel() : PR.rows;
+async function prXlsx(list){ const {start, end} = prRangeOf(), L = list || (PR.view === "slide" ? prSel() : PR.rows);
   if(!L.length){ toast("ไม่มีรายการให้ส่งออก", true); return; } toast("กำลังสร้างไฟล์ Excel…");
   try{ const r = await fetch("/api/present/export.xlsx", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({start, end, sids: L.map(x => x.sid)})});
     if(!r.ok) throw new Error("HTTP " + r.status); const bl = await r.blob(), u = URL.createObjectURL(bl);
@@ -260,28 +260,61 @@ async function prXlsx(){ const {start, end} = prRangeOf(), L = PR.view === "slid
   catch(err){ toast("ส่งออกไม่สำเร็จ: " + err.message, true); } }
 function prPdf(list, mode){
   if(!list.length){ toast("ไม่มีรายการให้ส่งออก", true); return; }
-  const {start, end} = prRangeOf(), rng = start === end ? thDate(start) : `${thDate(start)} – ${thDate(end)}`;
-  const pdrTxt = d => pdrEmpty(d) ? `<i style="color:#64748b">ยังไม่มีการตอบกลับ</i>` : [...PDR_F.map(([k, l]) => d[k] ? `<div><b>${l}:</b> ${esc(d[k])}</div>` : ""), ...(d.extra || []).map(e => `<div><b>${esc(e.k)}:</b> ${esc(e.v)}</div>`),
-    d.noti_no ? `<div><b>Noti No:</b> ${esc(d.noti_no)}</div>` : "", d.due ? `<div><b>Due date:</b> ${thDate(d.due)}</div>` : "", d.by ? `<div style="color:#64748b">ตอบโดย ${esc(d.by)}</div>` : ""].join("");
-  const css = `@page{size:A4 landscape;margin:10mm}body{font-family:"IBM Plex Sans Thai",Sarabun,"Leelawadee UI",Tahoma,sans-serif;color:#1e293b;margin:0;font-size:11.5px}h1{font-size:18px;color:#1e40af;margin:0 0 2px}.s{color:#64748b;margin-bottom:8px}
-    table{width:100%;border-collapse:collapse}th{background:#1d4ed8;color:#fff;padding:5px;font-size:11px;-webkit-print-color-adjust:exact;print-color-adjust:exact}td{border:1px solid #cbd5e1;padding:5px;vertical-align:top}tr{break-inside:avoid}
-    td img{width:70px;height:70px;object-fit:cover;border-radius:4px;margin:0 3px 3px 0}.pg{page-break-after:always;break-after:page;display:grid;grid-template-columns:52% 1fr;gap:12px;height:180mm}
-    .pg:last-child{page-break-after:auto}.pg .ph{display:grid;grid-template-columns:1fr 1fr;gap:6px;align-content:start}.pg .ph img{width:100%;height:84mm;object-fit:cover;border-radius:6px}.pg .ph img:only-child{grid-column:1/-1;height:170mm;object-fit:contain;background:#f1f5f9}
-    .hd{grid-column:1/-1;border-bottom:3px solid #f97316;padding-bottom:4px;-webkit-print-color-adjust:exact;print-color-adjust:exact}.hd b{font-size:17px;color:#1e40af}.hd span{color:#64748b;margin-left:8px}
-    .bx{border:1px solid #bfdbfe;background:#eff6ff;border-radius:6px;padding:6px 8px;margin-bottom:6px;-webkit-print-color-adjust:exact;print-color-adjust:exact}.bx>b{color:#1e40af;display:block;margin-bottom:2px}.qc{background:#fff7ed;border-color:#fdba74}`;
-  const rows = mode === "table" ? `<h1>Present ปัญหาแต่ละ case</h1><div class="s">${rng} · ${list.length} เรื่อง</div><table><thead><tr><th>วันที่</th><th>กะ</th><th>Plant / พื้นที่</th><th>หัวข้อ / รายละเอียด</th><th>ผู้ตรวจ</th><th>ผู้รับแจ้ง</th><th>Supervisor</th><th>ตอบกลับของ PD</th><th>รูป</th></tr></thead><tbody>`
-      + list.map(x => `<tr><td>${thDate(x.round)}<br>${hm(x.at)}</td><td>${esc(x.shift || "")}</td><td>${esc(x.plant || "")}<br>${esc(x.zone)}${x.proc ? `<br><small>${esc(x.proc)}</small>` : ""}</td><td><b>${esc(prTitle(x))}</b>${x.note ? `<div>${esc(x.note)}</div>` : ""}${x.cause ? `<div><b>สาเหตุ:</b> ${esc(x.cause)}</div>` : ""}${x.action ? `<div><b>แก้ไข:</b> ${esc(x.action)}</div>` : ""}</td>
-        <td>${esc(x.inspector)}</td><td>${esc(x.notify_to || "-")}</td><td>${esc(x.supervisor || "-")}</td><td>${pdrTxt(x.pdr || {})}</td><td>${prImgs(x).slice(0, 4).map(m => `<img src="${m.thumb}">`).join("")}</td></tr>`).join("") + `</tbody></table>`
-    : list.map(x => { const im = prImgs(x).slice(0, 4);
-      return `<div class="pg"><div class="hd"><b>${esc(prTitle(x))}</b><span>${esc([x.plant, x.zone, x.proc].filter(Boolean).join(" · "))} · ${prDate(x)}${x.shift ? " · กะ " + esc(x.shift) : ""} · ผู้ตรวจ ${esc(x.inspector)}${x.notify_to ? " · ผู้รับแจ้ง " + esc(x.notify_to) : ""}${x.supervisor ? " · PD Supervisor " + esc(x.supervisor) : ""}</span></div>
-        <div class="ph">${im.length ? im.map(m => `<img src="${m.url}">`).join("") : `<div style="color:#94a3b8">ไม่มีรูป</div>`}</div>
-        <div>${x.note ? `<div class="bx"><b>รายละเอียดที่พบ</b>${esc(x.note)}</div>` : ""}<div class="bx qc"><b>QC</b>${x.cause ? `<div>สาเหตุ: ${esc(x.cause)}</div>` : ""}${x.action ? `<div>การแก้ไข: ${esc(x.action)}</div>` : ""}<div>ผู้รับแจ้ง: ${esc(x.notify_to || "ยังไม่ระบุ")}</div><div>Supervisor: ${esc(x.supervisor || "ยังไม่ระบุ")}</div></div><div class="bx"><b>การตอบกลับของ PD</b>${pdrTxt(x.pdr || {})}</div></div></div>`; }).join("");
-  const html = `<!doctype html><html><head><meta charset="utf-8"><title>Present ปัญหา ${rng}</title><style>${css}</style></head><body>${rows}</body></html>`;
+  const {start, end} = prRangeOf(), days = [...new Set(list.map(y => y.round))].sort();
+  const rng = days.length ? (days.length === 1 ? thDate(days[0]) : `${thDate(days[0])} – ${thDate(days[days.length - 1])}`) : (start === end ? thDate(start) : `${thDate(start)} – ${thDate(end)}`);
+  const deckN = x => x.deck === "gmp" ? "GMP" : x.deck === "retort" ? "Retort" : "Process Control", na = `<i class="na">–</i>`;
+  const sent = x => `${thDate((x.at || x.round).slice(0, 10))} ${hm(x.at)} น.` + ((x.at || "").slice(0, 10) !== x.round ? ` <small class="rd">(นับเป็นรอบ ${thDate(x.round)}${x.late ? " · ส่งย้อนหลัง" : ""})</small>` : "");
+  const stTxt = x => ({wait: "ยังไม่ตอบกลับ", done: "PD ตอบแล้ว", over: "PD ตอบแล้ว · เกินกำหนด", na: "–"})[prState(x)];
+  const pdrTxt = d => pdrEmpty(d) ? `<p class="mut">ยังไม่มีการตอบกลับ</p>` : [...PDR_F.map(([k, l]) => d[k] ? `<p><b>${l}:</b> ${esc(d[k])}</p>` : ""), ...(d.extra || []).map(e => `<p><b>${esc(e.k)}:</b> ${esc(e.v)}</p>`),
+    d.noti_no ? `<p><b>Noti No:</b> ${esc(d.noti_no)}</p>` : "", d.due ? `<p><b>Due date:</b> ${thDate(d.due)}</p>` : "", d.by ? `<p class="mut">ตอบโดย ${esc(d.by)}${d.at ? " · " + esc(String(d.at).replace("T", " ").slice(0, 16)) + " น." : ""}</p>` : ""].join("");
+  const editTxt = x => { if(!x.edited_at) return ""; const e = (x.edits || [])[0];
+    return `<div class="bx ed"><b>QC แก้ไขผลตรวจล่าสุด</b><p>${thDate(x.edited_at.slice(0, 10))} ${hm(x.edited_at)} น.${e && e.by ? " · โดย " + esc(e.by) : ""}</p>`
+      + (e ? `<ul>${e.ch.map(c => `<li><b>${esc(c.f)}</b>${c.f === "รูป/วิดีโอ" ? " " + esc(c.b) : `: ${c.a ? esc(c.a) : "ว่าง"} → ${c.b ? esc(c.b) : "ว่าง"}`}</li>`).join("")}</ul>` : `<p class="mut">ไม่มีบันทึกว่าแก้ช่องไหน</p>`) + `</div>`; };
+  const notes = x => { const pgs = (x.pages || []).filter(p => (p.note || "").trim() || (p.media || []).length);
+    return pgs.length > 1 ? pgs.map((p, i) => `<p><i>สไลด์ ${i + 1}${(p.media || []).length ? ` · ${p.media.length} รูป` : ""}:</i> ${esc(p.note || "-")}</p>`).join("") : `<p>${x.note ? esc(x.note) : "-"}</p>`; };
+  const kv = (l, v, w) => `<div class="kv${w ? " w" : ""}"><span>${l}</span><b>${v || na}</b></div>`;
+  const css = `@page{size:A4 landscape;margin:8mm}*{box-sizing:border-box}body{font-family:"IBM Plex Sans Thai",Sarabun,"Leelawadee UI",Tahoma,sans-serif;color:#1e293b;margin:0;font-size:10.5px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    p{margin:2px 0;white-space:pre-wrap}.mut,.na{color:#94a3b8;font-style:normal}.rd{display:block;color:#c2410c;font-weight:600}
+    .cv{height:190mm;page-break-after:always;break-after:page;display:flex;flex-direction:column;justify-content:center;padding:0 18mm;background:linear-gradient(135deg,#1d4ed8,#3b82f6);color:#fff;border-radius:8px}
+    .cv small{letter-spacing:.08em;opacity:.85;font-weight:700}.cv h1{font-size:34px;margin:6px 0}.cv .r{font-size:16px;opacity:.95}.cv .k{display:flex;gap:10px;margin-top:18px}.cv .k div{background:rgba(255,255,255,.16);border-radius:8px;padding:10px 16px}.cv .k b{display:block;font-size:24px}
+    .pg{page-break-after:always;break-after:page;display:grid;grid-template-columns:55% 1fr;gap:8px;align-content:start}.pg:last-child{page-break-after:auto;break-after:auto}
+    .hd{grid-column:1/-1;display:flex;align-items:center;gap:8px;background:#1d4ed8;color:#fff;border-radius:6px;padding:6px 10px;border-bottom:3px solid #f97316}
+    .hd .n{background:rgba(255,255,255,.2);border-radius:5px;padding:1px 7px;font-weight:800}.hd .g{background:#f97316;border-radius:5px;padding:1px 7px;font-weight:800;font-size:10px}.hd b{font-size:14px;flex:1}
+    .ph{display:grid;gap:4px;align-content:start}.ph .im{background:#0f172a;border-radius:5px;overflow:hidden;position:relative}.ph .im img{width:100%;height:100%;object-fit:contain;display:block}.ph .im i{position:absolute;left:3px;top:3px;background:rgba(15,23,42,.75);color:#fff;font-style:normal;font-size:9px;border-radius:4px;padding:0 5px}
+    .strip{display:flex;flex-wrap:wrap;gap:3px;margin-top:4px}.strip img{width:40px;height:30px;object-fit:cover;border-radius:3px}.noimg{border:1px dashed #cbd5e1;border-radius:6px;height:60mm;display:flex;align-items:center;justify-content:center;color:#94a3b8}
+    .ck{background:#2563eb;color:#fff;border-left:5px solid #f97316;border-radius:6px;padding:6px 9px;margin-bottom:5px}.ck span{display:block;font-size:9px;opacity:.85;font-weight:700}.ck b{font-size:13px}.ck em{display:block;font-style:normal;color:#fed7aa;font-weight:600}
+    .kvs{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;margin-bottom:5px}.kv{border:1px solid #dbe6f7;border-radius:5px;padding:3px 6px;break-inside:avoid}.kv.w{grid-column:span 2}.kv span{display:block;font-size:8.5px;color:#64748b}.kv b{font-size:10.5px}
+    .bx{border:1px solid #dbe6f7;border-radius:6px;padding:5px 8px;margin-bottom:5px;break-inside:avoid}.bx>b{color:#1d4ed8;display:block;margin-bottom:1px}.bx.qc{background:#fff7ed;border-color:#fdba74}.bx.qc>b{color:#c2410c}.bx.pd{background:#eff6ff;border-color:#bfdbfe}.bx.ed{background:#f8fafc}.bx ul{margin:2px 0 0;padding-left:14px}
+    h1.t{font-size:17px;color:#1e40af;margin:0 0 2px}.s{color:#64748b;margin-bottom:6px}table{width:100%;border-collapse:collapse}th{background:#1d4ed8;color:#fff;padding:4px;font-size:9.5px}td{border:1px solid #cbd5e1;padding:4px;vertical-align:top;font-size:9.5px}tr{break-inside:avoid}
+    td img{width:56px;height:56px;object-fit:cover;border-radius:3px;margin:0 2px 2px 0}td.qcc{background:#fff7f9}td.pdc{background:#f5f9ff}`;
+  const page = (x, i) => {
+    const im = prImgs(x), b9 = im.slice(0, 9), rest = im.slice(9), n = b9.length, cols = n <= 1 ? 1 : n <= 4 ? 2 : 3, rows = Math.ceil(n / cols) || 1, nv = (x.media || []).length - im.length;
+    const h = Math.floor((150 - (rows - 1) * 1.5) / rows);
+    return `<div class="pg"><div class="hd"><span class="n">${i + 1} / ${list.length}</span><span class="g">${deckN(x)}${x.proc ? " · " + esc(x.proc) : ""}</span><b>${esc(prTitle(x))}</b><span>${sent(x).replace(/<small[^]*<\/small>/, "")}</span></div>
+      <div>${n ? `<div class="ph" style="grid-template-columns:repeat(${cols},1fr)">${b9.map((m, k) => `<div class="im" style="height:${h}mm"><img src="${m.url}"><i>${k + 1}</i></div>`).join("")}</div>` : `<div class="noimg">ไม่มีรูป</div>`}
+        ${rest.length ? `<div class="strip"><small>อีก ${rest.length} รูป:</small>${rest.map(m => `<img src="${m.thumb}">`).join("")}</div>` : ""}${nv > 0 ? `<p class="mut">+ วิดีโอ ${nv} ไฟล์ (ดูในระบบ)</p>` : ""}</div>
+      <div><div class="ck"><span>หัวข้อ Checklist</span><b>${esc(`${x.no ? x.no + ". " : ""}${x.name}`)}</b>${x.topic ? `<em>เรื่อง: ${esc(x.topic)}</em>` : ""}</div>
+        <div class="kvs">${kv("วันที่ / เวลาที่ QC ส่งผลตรวจ", sent(x), 1)}${kv("กะ", esc(x.shift))}${kv("Plant", esc(x.plant))}${kv("พื้นที่", esc(x.zone))}${kv("ประเภท", deckN(x))}
+          ${kv("กระบวนการ", esc(x.proc))}${kv("ลูกค้า", esc(x.cust))}${kv("ผลการตรวจ", esc(x.status || "พบปัญหา"))}${x.qty != null ? kv("จำนวน", esc(`${x.qty} ${x.qty_unit || ""}`)) : ""}
+          ${kv("ผู้ตรวจ", esc(x.inspector))}${kv("ผู้รับแจ้ง", esc(x.notify_to))}${kv("PD Supervisor", esc(x.supervisor))}${kv("สถานะตอบกลับ PD", stTxt(x))}</div>
+        <div class="bx"><b>รายละเอียดที่พบ</b>${notes(x)}</div>
+        <div class="bx qc"><b>QC</b><p><b>สาเหตุ:</b> ${x.cause ? esc(x.cause) : na}</p><p><b>การแก้ไข:</b> ${x.action ? esc(x.action) : na}</p>${x.remark ? `<p><b>หมายเหตุ:</b> ${esc(x.remark)}</p>` : ""}</div>
+        <div class="bx pd"><b>การตอบกลับของ PD</b>${pdrTxt(x.pdr || {})}</div>${editTxt(x)}</div></div>`; };
+  const ng = list.filter(isNG), cover = `<div class="cv"><small>PROCESS CONTROL &amp; GMP</small><h1>Present ปัญหา</h1><div class="r">${rng}</div>
+    <div class="k"><div><b>${list.length}</b>เรื่อง</div><div><b>${ng.length}</b>พบปัญหา</div><div><b>${ng.filter(y => prState(y) !== "wait").length}</b>PD ตอบกลับแล้ว</div><div><b>${ng.filter(y => prState(y) === "wait").length}</b>ยังไม่ตอบกลับ</div><div><b>${new Set(list.map(y => y.zone)).size}</b>พื้นที่</div></div></div>`;
+  const body = mode === "table" ? `<h1 class="t">Present ปัญหาแต่ละ case</h1><div class="s">${rng} · ${list.length} เรื่อง</div><table><thead><tr><th>วันที่ / เวลาที่ส่งผล</th><th>กะ</th><th>Plant / พื้นที่ / กระบวนการ</th><th>หัวข้อ / รายละเอียดที่พบ</th><th>QC: สาเหตุ / การแก้ไข</th><th>ผู้ตรวจ</th><th>ผู้รับแจ้ง</th><th>PD Supervisor</th><th>รูป</th><th>ตอบกลับของ PD</th></tr></thead><tbody>`
+      + list.map(x => `<tr><td>${sent(x)}</td><td>${esc(x.shift || "")}</td><td>${esc(x.plant || "")}<br>${esc(x.zone)}${x.proc ? `<br><small>${esc(x.proc)}</small>` : ""}</td>
+        <td class="qcc"><b>${esc(prTitle(x))}</b>${x.topic && x.no ? `<p>เรื่อง: ${esc(x.topic)}</p>` : ""}${x.note ? `<p>${esc(x.note)}</p>` : ""}</td>
+        <td class="qcc">${x.cause ? `<p><b>สาเหตุ:</b> ${esc(x.cause)}</p>` : ""}${x.action ? `<p><b>แก้ไข:</b> ${esc(x.action)}</p>` : ""}${x.remark ? `<p><b>หมายเหตุ:</b> ${esc(x.remark)}</p>` : ""}</td>
+        <td>${esc(x.inspector)}</td><td>${esc(x.notify_to || "-")}</td><td>${esc(x.supervisor || "-")}</td><td>${prImgs(x).slice(0, 6).map(m => `<img src="${m.thumb}">`).join("")}${prImgs(x).length > 6 ? `<p class="mut">+${prImgs(x).length - 6}</p>` : ""}</td>
+        <td class="pdc"><p><b>${stTxt(x)}</b></p>${pdrTxt(x.pdr || {})}</td></tr>`).join("") + `</tbody></table>`
+    : (list.length > 1 ? cover : "") + list.map(page).join("");
+  const html = `<!doctype html><html><head><meta charset="utf-8"><title>Present ปัญหา ${rng}</title><style>${css}</style></head><body>${body}</body></html>`;
   const f = document.createElement("iframe"); f.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden"; document.body.appendChild(f);
   const w = f.contentWindow; w.document.open(); w.document.write(html); w.document.close();
   const go = () => { try{ w.focus(); w.print(); }catch{} setTimeout(() => f.remove(), 60000); };
-  const imgs = [...w.document.images]; let left = imgs.length; toast("กำลังเตรียม PDF… เลือก “บันทึกเป็น PDF” ในหน้าต่างพิมพ์");
-  if(!left) setTimeout(go, 300); else { const one = () => { if(--left <= 0) setTimeout(go, 200); }; imgs.forEach(im => { if(im.complete) one(); else { im.onload = im.onerror = one; } }); setTimeout(() => { if(left > 0){ left = 0; go(); } }, 15000); }
+  const imgs = [...w.document.images]; let left = imgs.length; toast(`กำลังเตรียม PDF ${list.length} เรื่อง… เลือก “บันทึกเป็น PDF” ในหน้าต่างพิมพ์`);
+  if(!left) setTimeout(go, 300); else { const one = () => { if(--left <= 0) setTimeout(go, 200); }; imgs.forEach(im => { if(im.complete) one(); else { im.onload = im.onerror = one; } }); setTimeout(() => { if(left > 0){ left = 0; go(); } }, 20000); }
 }
 /* ----- ตัวควบคุมแถบด้านบน ----- */
 $("#prView").addEventListener("click", e => { const b = e.target.closest("[data-v]"); if(!b) return; PR.view = b.dataset.v; store.set("pc_prview", PR.view); prDraw(); });

@@ -178,7 +178,7 @@ def _xl_img(path: Path, maxw: int = 900):
 
 @app.get("/api/present/export.xlsx")
 def api_present_xlsx(request: Request, start: Optional[str] = None, end: Optional[str] = None, deck: str = "", q: str = "", sids: Optional[list] = None):
-    """ส่งออก Excel: ปัญหาแต่ละ case พร้อมข้อมูลตอบกลับของ PD และรูปแรก (รูปย่อ) · ใช้ในหน้า Checklist → Present ปัญหา"""
+    """ส่งออก Excel: ปัญหาแต่ละ case + ข้อมูลตอบกลับของ PD · รูปทุกรูปขนาดใหญ่ในแถวเดียวกับข้อมูล (1 รูปต่อ 1 ช่อง) · ใช้ในหน้า Present ปัญหา"""
     import xlsxwriter
     L = _present_rows(start, end, deck, q, 1 if sids is not None else 0)
     if sids is not None:
@@ -195,82 +195,70 @@ def api_present_xlsx(request: Request, start: Optional[str] = None, end: Optiona
         for e in (x.get("pdr") or {}).get("extra") or []:
             if e.get("k") and e["k"] not in xlabs:
                 xlabs.append(e["k"])
-    cols = [("วันที่", 11), ("เวลา", 7), ("กะ", 5), ("Plant", 8), ("พื้นที่", 16), ("ประเภท", 10), ("กระบวนการ", 12), ("เลขที่", 6), ("หัวข้อ Checklist", 30),
-            ("เรื่อง (หัวข้อเพิ่มเติม)", 22), ("ลูกค้า", 12), ("ผลการตรวจ", 10), ("รายละเอียดที่พบ", 40), ("สาเหตุ (QC)", 26), ("การแก้ไข (QC)", 26), ("หมายเหตุ", 20),
-            ("จำนวน", 8), ("ผู้ตรวจ", 14), ("ผู้รับแจ้ง", 14), ("PD Supervisor", 14), ("จำนวนรูป", 8), ("รูป", 22), ("สถานะตอบกลับ PD", 14),
-            ("Containment Action", 30), ("Root Cause Analysis", 30), ("Corrective Action", 30), ("Preventive Action", 30), ("Noti No", 12), ("Due date", 11)] \
-        + [(l, 22) for l in xlabs] + [("PD ผู้ตอบ", 14), ("ตอบเมื่อ", 16)]
-    PC, PI = 20, 21  # คอลัมน์ จำนวนรูป / รูป: ต่อจากส่วนของ QC (ก่อนส่วนของ PD)
+    # ---- คอลัมน์: ส่วน QC → จำนวนรูป + รูป 1…N (ภาพใหญ่ 1 รูปต่อ 1 ช่อง · แถวเดียวกับข้อมูล) → ส่วน PD
+    imgs_of = {x["sid"]: [m for m in x["media"] if m["kind"] == "image"] for x in L}
+    vids_of = {x["sid"]: len([m for m in x["media"] if m["kind"] == "video"]) for x in L}
+    NIMG = min(30, max([len(v) for v in imgs_of.values()] or [0]))
+    DW, DH = 360, 270  # กรอบรูป (px) ต่อ 1 ช่อง
+    qc_cols = [("วันที่ (รอบ)", 11), ("เวลาที่ส่งผล", 8), ("กะ", 5), ("Plant", 8), ("พื้นที่", 16), ("ประเภท", 10), ("กระบวนการ", 12), ("เลขที่", 6),
+               ("หัวข้อ Checklist", 30), ("เรื่อง (หัวข้อเพิ่มเติม)", 22), ("ลูกค้า", 12), ("ผลการตรวจ", 10), ("รายละเอียดที่พบ", 40), ("สาเหตุ (QC)", 26),
+               ("การแก้ไข (QC)", 26), ("หมายเหตุ", 20), ("จำนวน", 8), ("ผู้ตรวจ", 14), ("ผู้รับแจ้ง", 14), ("PD Supervisor", 14), ("QC แก้ไขล่าสุด", 22)]
+    ph_cols = [("จำนวนรูป", 9)] + [(f"รูป {k + 1}", DW / 7) for k in range(NIMG)]
+    pd_cols = [("สถานะตอบกลับ PD", 14), ("Containment Action", 30), ("Root Cause Analysis", 30), ("Corrective Action", 30), ("Preventive Action", 30),
+               ("Noti No", 12), ("Due date", 11)] + [(l, 22) for l in xlabs] + [("PD ผู้ตอบ", 14), ("ตอบเมื่อ", 16)]
+    cols = qc_cols + ph_cols + pd_cols
+    PC = len(qc_cols)                      # คอลัมน์ จำนวนรูป
+    pd0 = PC + len(ph_cols)                # เริ่มส่วนของ PD
+    P = wb.add_format({"text_wrap": True, "valign": "top", "border": 1, "bg_color": "#FDF2F8"})   # ช่องรูป (สีชมพู = ส่วนของ QC)
     for i, (t, w) in enumerate(cols):
         ws.write(0, i, t, H)
         ws.set_column(i, i, w)
     ws.set_row(0, 30)
     ws.freeze_panes(1, 0)
     ws.autofilter(0, 0, max(1, len(L)), len(cols) - 1)
-    pd0, pd1 = 23, 28 + len(xlabs) + 2
-    links = []  # (แถว, คอลัมน์จำนวนรูป, case) → ลิงก์ไปชีตรูปภาพ
+    base = str(request.base_url).rstrip("/")
+
+    def edited_txt(x):
+        e = (x.get("edits") or [None])[0]
+        if not x.get("edited_at"):
+            return ""
+        t = x["edited_at"].replace("T", " ")[:16]
+        if not e:
+            return t
+        return f'{t}{" · " + e["by"] if e.get("by") else ""}\nแก้: ' + ", ".join(c["f"] for c in e.get("ch", []))
+
     for r, x in enumerate(L, start=1):
         d = x.get("pdr") or {}
         exd = {e.get("k"): e.get("v", "") for e in d.get("extra") or []}
         st = "-" if x.get("status") != "พบปัญหา" else "ยังไม่ตอบกลับ" if not d else ("เกินกำหนด" if d.get("due") and d["due"] < round_of(now()).isoformat() else "ตอบแล้ว")
-        nimg = len([m for m in x["media"] if m["kind"] == "image"])
-        vals = [x["round"], (x["at"] or "")[11:16], x.get("shift", ""), x.get("plant", ""), x["zone"], "GMP" if x["deck"] == "gmp" else "Process Control", x.get("proc", ""),
-                x["no"], x["name"], x["topic"], x.get("cust", ""), x.get("status", ""), x["note"], x["cause"], x["action"], x.get("remark", ""),
-                "" if x.get("qty") is None else f'{x["qty"]} {x.get("qty_unit", "")}'.strip(), x["inspector"], x.get("notify_to", ""), x.get("supervisor", ""),
-                nimg, "", st,
-                d.get("containment", ""), d.get("rca", ""), d.get("corrective", ""), d.get("preventive", ""), d.get("noti_no", ""), d.get("due", "")] \
+        ims = imgs_of[x["sid"]]
+        nv = vids_of[x["sid"]]
+        qc_vals = [x["round"], (x["at"] or "")[11:16], x.get("shift", ""), x.get("plant", ""), x["zone"], "GMP" if x["deck"] == "gmp" else "Process Control",
+                   x.get("proc", ""), x["no"], x["name"], x["topic"], x.get("cust", ""), x.get("status", ""), x["note"], x["cause"], x["action"], x.get("remark", ""),
+                   "" if x.get("qty") is None else f'{x["qty"]} {x.get("qty_unit", "")}'.strip(), x["inspector"], x.get("notify_to", ""), x.get("supervisor", ""),
+                   edited_txt(x)]
+        pd_vals = [st, d.get("containment", ""), d.get("rca", ""), d.get("corrective", ""), d.get("preventive", ""), d.get("noti_no", ""), d.get("due", "")] \
             + [exd.get(l, "") for l in xlabs] + [d.get("by", ""), (d.get("at") or "").replace("T", " ")[:16]]
-        for c, v in enumerate(vals):
-            ws.write(r, c, v, O if pd0 <= c < pd1 else C)
-        ws.set_row(r, 95)
-        if nimg:
-            links.append((r, PC, x))
-        img = next((m for m in x["media"] if m["kind"] == "image"), None)
-        if img:
-            tp = thumb_path(img["file"])
-            if (not tp.exists()) and not make_thumb(img["file"]):
-                tp = None
-            if tp and tp.exists():
-                try:
-                    ws.insert_image(r, PI, str(tp), {"x_scale": 0.62, "y_scale": 0.62, "object_position": 1, "x_offset": 3, "y_offset": 3})
-                except Exception:  # noqa
-                    pass
-    # ---- ชีต "รูปภาพ": ทุกรูปของแต่ละ case ขนาดใหญ่ 3 รูปต่อแถว · กดรูป = เปิดรูปเต็มในเบราว์เซอร์ · ตารางหลักมีลิงก์ "ดูรูป ›" มาที่นี่
-    if links:
-        base = str(request.base_url).rstrip("/")
-        wp = wb.add_worksheet("รูปภาพ")
-        HH = wb.add_format({"bold": True, "font_size": 13, "font_color": "#FFFFFF", "bg_color": "#1D4ED8", "valign": "vcenter", "text_wrap": True})
-        BK = wb.add_format({"font_color": "#1D4ED8", "underline": 1, "bg_color": "#DBEAFE", "valign": "vcenter"})
-        LK = wb.add_format({"font_color": "#C2410C", "underline": 1, "border": 1, "text_wrap": True, "valign": "top", "bold": True})
-        CAP = wb.add_format({"font_color": "#64748B", "font_size": 9, "valign": "top"})
-        for c in range(3):
-            wp.set_column(c, c, 54)
-        DW = 370  # ความกว้างรูปที่แสดง (px) ≈ ความกว้างคอลัมน์
-        pr = 0
-        for (row, col, x) in links:
-            ims = [m for m in x["media"] if m["kind"] == "image"]
-            title = f'{x["round"]} {(x["at"] or "")[11:16]} · {x.get("plant", "")} {x["zone"]} · {x["no"]} {x["name"]}' + (f' · {x["topic"]}' if x["topic"] else "") + f'  ({len(ims)} รูป)'
-            wp.merge_range(pr, 0, pr, 1, title, HH)
-            wp.write_url(pr, 2, f"internal:'Present ปัญหา'!A{row + 1}", BK, string="‹ กลับไปแถวในตาราง")
-            wp.set_row(pr, 30)
-            ws.write_url(row, col, f"internal:'รูปภาพ'!A{pr + 1}", LK, string=f"{len(ims)} รูป · ดูรูปทั้งหมด ›")
-            pr += 1
-            for k in range(0, len(ims), 3):
-                hmax = 0
-                for j, m in enumerate(ims[k:k + 3]):
-                    got = _xl_img(UPLOAD_DIR / m["file"])
-                    if not got:
-                        continue
-                    b, w, h = got
-                    sc = DW / w
-                    hmax = max(hmax, h * sc)
-                    wp.insert_image(pr, j, m["file"], {"image_data": b, "x_scale": sc, "y_scale": sc, "x_offset": 4, "y_offset": 4,
-                                                      "url": f'{base}/uploads/{m["file"]}', "tip": "กดเพื่อเปิดรูปเต็ม", "object_position": 1})
-                wp.set_row(pr, hmax * 0.75 + 8 if hmax else 20)
-                for j in range(len(ims[k:k + 3])):
-                    wp.write(pr + 1, j, f"รูปที่ {k + j + 1} · กดที่รูปเพื่อเปิดขนาดเต็ม", CAP)
-                pr += 2
-            pr += 1
+        for c, v in enumerate(qc_vals):
+            ws.write(r, c, v, C)
+        ws.write(r, PC, (f"{len(ims)} รูป" if ims else "-") + (f"\n+ วิดีโอ {nv}" if nv else ""), P)
+        for k in range(NIMG):
+            ws.write(r, PC + 1 + k, "", P)
+        for c, v in enumerate(pd_vals):
+            ws.write(r, pd0 + c, v, O if 1 <= c else C)
+        # รูปขนาดใหญ่ 1 รูปต่อ 1 ช่อง ในแถวเดียวกับข้อมูล · กดรูป = เปิดรูปเต็มในเบราว์เซอร์
+        placed = 0
+        for k, m in enumerate(ims[:NIMG]):
+            got = _xl_img(UPLOAD_DIR / m["file"], maxw=720)
+            if not got:
+                continue
+            b, w, h = got
+            sc = min(DW / w, DH / h)
+            ws.insert_image(r, PC + 1 + k, m["file"], {"image_data": b, "x_scale": sc, "y_scale": sc,
+                                                       "x_offset": 4 + (DW - w * sc) / 2, "y_offset": 4 + (DH - h * sc) / 2,
+                                                       "url": f'{base}/uploads/{m["file"]}', "tip": "กดเพื่อเปิดรูปเต็ม", "object_position": 1})
+            placed += 1
+        ws.set_row(r, (DH + 10) * 0.75 if placed else 95)
     wb.close()
     fn = f"present_{(start or '')}_{(end or '')}.xlsx".replace(" ", "")
     return Response(bio.getvalue(), media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
