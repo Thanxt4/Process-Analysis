@@ -41,7 +41,7 @@ function prCols(){
     {k: "inspector", l: "ผู้ตรวจ", v: x => x.inspector || "", show: x => who(x.inspector)},
     {k: "notify_to", l: "ผู้รับแจ้ง", v: x => x.notify_to || "", show: x => who(x.notify_to)},
     {k: "supervisor", l: "PD Supervisor", v: x => x.supervisor || "", show: x => who(x.supervisor)},
-    {k: "photos", l: "รูป", v: x => String(prImgs(x).length), photo: 1},  // รูปที่ QC แนบ → อยู่ต่อจากส่วนของ QC (ก่อนส่วนของ PD)
+    {k: "photos", l: "รูป / วิดีโอ", v: x => String(prMedia(x).length), photo: 1},  // รูปที่ QC แนบ → อยู่ต่อจากส่วนของ QC (ก่อนส่วนของ PD)
     {k: "pdst", l: "สถานะตอบกลับ PD", v: x => ({wait: "ยังไม่ตอบกลับ", done: "ตอบแล้ว", over: "เกินกำหนด", na: "-"})[prState(x)], pd: 1,
       show: (x, i) => prStateTag(x) + (ME && ME.dept === "PD" && isNG(x) ? `<button type="button" class="pr-rep" data-prrep="${i}">✎ ${pdrEmpty(P(x)) ? "ตอบกลับ" : "แก้ไข"}</button>` : "")},
     ...PDR_F.map(([k, l]) => ({k: "p_" + k, l, v: x => P(x)[k] || "", long: 1, pd: 1})),
@@ -70,6 +70,9 @@ function prFilter(skip){
   return L;
 }
 const prImgs = x => (x.media || []).filter(m => m.kind === "image");
+const prMedia = x => (x.media || []).filter(m => m.kind === "image" || m.kind === "video");   // รูป + วิดีโอ (เรียงตามที่แนบ)
+const prThumb = m => `<div${m.kind === "video" ? ' class="isv"' : ""}><img src="${m.thumb || m.poster}" data-full="${m.kind === "video" ? m.poster : m.url}" ${m.kind === "video" ? `data-video="${m.url}"` : ""} loading="lazy" alt="">${m.kind === "video" ? `<span class="vbadge">▶</span>` : ""}</div>`;
+const prMediaCount = L => { const nv = L.filter(m => m.kind === "video").length, ni = L.length - nv; return [ni ? `${ni} รูป` : "", nv ? `${nv} วิดีโอ` : ""].filter(Boolean).join(" · "); };
 const prTitle = x => (x.topic ? x.topic : `${x.no ? x.no + ". " : ""}${x.name}`);
 const prDate = x => `${thDate(x.round)} ${hm(x.at)} น.`;
 function prStateTag(x){ const st = prState(x), d = x.pdr || {}; if(st === "na") return `<span class="prst na">–</span>`;
@@ -100,7 +103,7 @@ function prDraw(){
   $("#prBody").innerHTML = `${Object.keys(cf).length || PR.cs ? `<div class="pr-act">ตัวกรองคอลัมน์: ${Object.keys(cf).map(k => `<span>${esc((CA.find(c => c.k === k) || {}).l || k)} (${cf[k].size})</span>`).join("")}${PR.cs ? `<span>เรียง: ${esc((CA.find(c => c.k === PR.cs.k) || {}).l || "")} ${PR.cs.dir > 0 ? "↑" : "↓"}</span>` : ""}<button type="button" class="linkb" data-prclr="1">ล้างทั้งหมด</button></div>` : ""}
     <div class="pr-tw"><table class="pr-t xl"><thead><tr><th class="eye fz" title="ดูแบบขยายเต็มจอ">👁</th>${C.map(c => `<th data-prcol="${esc(c.k)}" class="${c.pd ? "pdh" : "qch"} ${c.fz ? "fz" : ""} ${cf[c.k] ? "flt" : ""} ${PR.cs && PR.cs.k === c.k ? "srt" : ""}"><span>${c.fz ? "📌 " : ""}${esc(c.l)}</span><i class="fi">${PR.cs && PR.cs.k === c.k ? (PR.cs.dir > 0 ? "▲" : "▼") : cf[c.k] ? "⧩" : "▾"}</i></th>`).join("")}</tr></thead><tbody>`
     + LV.map((x, i) => `<tr class="${isNG(x) ? "ng" : "okr"}"><td class="eye fz"><button type="button" class="pr-eye" data-pri="${i}" title="ดูแบบขยายเต็มจอ" aria-label="ดูแบบขยายเต็มจอ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></td>`
-      + C.map(c => { if(c.photo){ const im = prImgs(x); return `<td class="ph ${cls(c)}">${im.length ? `<div class="thumbs prth">${im.map(m => `<div><img src="${m.thumb}" data-full="${m.url}" loading="lazy" alt=""></div>`).join("")}</div>${im.length > 3 ? `<span class="prmore">+${im.length - 3}</span>` : ""}` : `<span class="muted-s">–</span>`}</td>`; }
+      + C.map(c => { if(c.photo){ const im = prMedia(x); return `<td class="ph ${cls(c)}">${im.length ? `<div class="thumbs prth">${im.map(prThumb).join("")}</div>${im.length > 3 ? `<span class="prmore">+${im.length - 3}</span>` : ""}` : `<span class="muted-s">–</span>`}</td>`; }
         const v = PRV(c, x); return `<td class="${c.long ? "lg" + c.long : ""} ${cls(c)}">${c.show ? c.show(x, i) : v ? `<div class="cv">${esc(v)}</div>` : ""}</td>`; }).join("") + `</tr>`).join("")
     + `</tbody></table>${L.length > lim ? `<div class="pr-more"><button type="button" class="btn ghost sm" data-prmore="1">แสดงเพิ่มอีก ${Math.min(400, L.length - lim)} รายการ (แสดง ${lim} จาก ${L.length})</button></div>` : ""}</div>`;
   requestAnimationFrame(() => { prFreeze(); prFit(); });
@@ -184,14 +187,16 @@ function prEditsHtml(x){
     <small class="muted-s">ประวัติการแก้ไขผลตรวจโดย QC หลังส่งครั้งแรก (ไม่รวมการตอบกลับของ PD)</small></details>`;
 }
 function prCaseBody(x, big){
-  const im = prImgs(x), d = x.pdr || {}, na = `<span class="na">–</span>`;
+  const im = prMedia(x), d = x.pdr || {}, na = `<span class="na">–</span>`;
   const b9 = im.slice(0, 9), rest = im.slice(9), n = b9.length, cols = n <= 1 ? 1 : n <= 4 ? 2 : 3, rows = Math.ceil(n / cols) || 1;
   const kv = (l, v, raw) => `<div class="pc-kv"><span>${l}</span><b>${raw ? (v || na) : v ? esc(v) : na}</b></div>`;
   const pgs = (x.pages || []).filter(p => (p.note || "").trim() || (p.media || []).length);
   return `<div class="pc-main">
-    <div class="pc-ph">${n ? `<div class="pc-grid9 ${rest.length ? "has-rest" : ""}" style="--c:${cols};--r:${rows}">${b9.map((m, k) => `<button type="button" class="pc-g" data-pcbig="${k}" title="กดเพื่อขยาย"><img src="${m.url}" alt="" loading="lazy"><span>${k + 1}</span></button>`).join("")}</div>` : `<div class="pc-noph">ไม่มีรูป</div>`}
-      ${rest.length ? `<div class="pc-strip"><small>อีก ${rest.length} รูป</small>${rest.map((m, k) => `<img src="${m.thumb}" data-pcbig="${k + 9}" alt="" title="กดเพื่อขยาย">`).join("")}</div>` : ""}
-      ${im.length ? `<small class="pc-hint">${im.length} รูป · กดที่รูปเพื่อขยายเต็มจอ</small>` : ""}</div>
+    <div class="pc-ph">${n ? `<div class="pc-grid9 ${rest.length ? "has-rest" : ""}" style="--c:${cols};--r:${rows}">${b9.map((m, k) => m.kind === "video"
+        ? `<button type="button" class="pc-g isv" data-pcbig="${k}" title="วิดีโอ · กดเพื่อดูเต็มจอพร้อมเสียง"><video src="${m.url}" poster="${m.poster}" muted autoplay loop playsinline preload="auto"></video><span>${k + 1}</span><em class="pc-vb">▶ วิดีโอ</em></button>`
+        : `<button type="button" class="pc-g" data-pcbig="${k}" title="กดเพื่อขยาย"><img src="${m.url}" alt="" loading="lazy"><span>${k + 1}</span></button>`).join("")}</div>` : `<div class="pc-noph">ไม่มีรูป</div>`}
+      ${rest.length ? `<div class="pc-strip"><small>อีก ${prMediaCount(rest)}</small>${rest.map((m, k) => `<span class="pc-st${m.kind === "video" ? " isv" : ""}"><img src="${m.thumb || m.poster}" data-pcbig="${k + 9}" alt="" title="กดเพื่อขยาย">${m.kind === "video" ? "<i>▶</i>" : ""}</span>`).join("")}</div>` : ""}
+      ${im.length ? `<small class="pc-hint">${prMediaCount(im)} · กดที่รูป/วิดีโอเพื่อดูเต็มจอ</small>` : ""}</div>
     <div class="pc-info">
       <div class="pc-ckh"><span>หัวข้อ Checklist</span><b>${esc(`${x.no ? x.no + ". " : ""}${x.name}`)}</b>${x.topic ? `<em>เรื่อง: ${esc(x.topic)}</em>` : ""}</div>
       <div class="pc-grid">
@@ -235,7 +240,7 @@ $("#prFull").addEventListener("click", e => {
   const b = e.target.closest("[data-pf],[data-pfgo],[data-pcph],[data-pcbig]"); if(!b) return; const k = b.dataset.pf;
   if(b.dataset.pfgo != null){ PF.i = +b.dataset.pfgo; PF.ph = 0; prFullDraw(); return; }
   if(b.dataset.pcph != null){ PF.ph = +b.dataset.pcph; prFullDraw(); return; }
-  if(b.dataset.pcbig != null){ const im = prImgs(PF.list[PF.i]); LB.list = im.map(m => ({src: m.url, video: ""})); $("#lb").classList.add("on"); lbShow(+b.dataset.pcbig || 0); return; }
+  if(b.dataset.pcbig != null){ const im = prMedia(PF.list[PF.i]); LB.list = im.map(m => ({src: m.kind === "video" ? m.poster : m.url, video: m.kind === "video" ? m.url : ""})); $("#lb").classList.add("on"); lbShow(+b.dataset.pcbig || 0); return; }
   if(k === "reply"){ const x = PF.list[PF.i]; prClose(); prReply(x); return; }
   if(k === "x") prClose(); else if(k === "prev") prStep(-1); else if(k === "next") prStep(1);
   else if(k === "fs"){ const el = $("#prFull"); document.fullscreenElement ? document.exitFullscreen().catch(() => {}) : (el.requestFullscreen ? el.requestFullscreen().catch(() => {}) : 0); }
@@ -288,11 +293,11 @@ function prPdf(list, mode){
     h1.t{font-size:17px;color:#1e40af;margin:0 0 2px}.s{color:#64748b;margin-bottom:6px}table{width:100%;border-collapse:collapse}th{background:#1d4ed8;color:#fff;padding:4px;font-size:9.5px}td{border:1px solid #cbd5e1;padding:4px;vertical-align:top;font-size:9.5px}tr{break-inside:avoid}
     td img{width:56px;height:56px;object-fit:cover;border-radius:3px;margin:0 2px 2px 0}td.qcc{background:#fff7f9}td.pdc{background:#f5f9ff}`;
   const page = (x, i) => {
-    const im = prImgs(x), b9 = im.slice(0, 9), rest = im.slice(9), n = b9.length, cols = n <= 1 ? 1 : n <= 4 ? 2 : 3, rows = Math.ceil(n / cols) || 1, nv = (x.media || []).length - im.length;
+    const im = prMedia(x), b9 = im.slice(0, 9), rest = im.slice(9), n = b9.length, cols = n <= 1 ? 1 : n <= 4 ? 2 : 3, rows = Math.ceil(n / cols) || 1, nv = 0;
     const h = Math.floor((150 - (rows - 1) * 1.5) / rows);
     return `<div class="pg"><div class="hd"><span class="n">${i + 1} / ${list.length}</span><span class="g">${deckN(x)}${x.proc ? " · " + esc(x.proc) : ""}</span><b>${esc(prTitle(x))}</b><span>${sent(x).replace(/<small[^]*<\/small>/, "")}</span></div>
-      <div>${n ? `<div class="ph" style="grid-template-columns:repeat(${cols},1fr)">${b9.map((m, k) => `<div class="im" style="height:${h}mm"><img src="${m.url}"><i>${k + 1}</i></div>`).join("")}</div>` : `<div class="noimg">ไม่มีรูป</div>`}
-        ${rest.length ? `<div class="strip"><small>อีก ${rest.length} รูป:</small>${rest.map(m => `<img src="${m.thumb}">`).join("")}</div>` : ""}${nv > 0 ? `<p class="mut">+ วิดีโอ ${nv} ไฟล์ (ดูในระบบ)</p>` : ""}</div>
+      <div>${n ? `<div class="ph" style="grid-template-columns:repeat(${cols},1fr)">${b9.map((m, k) => `<div class="im" style="height:${h}mm"><img src="${m.kind === "video" ? m.poster : m.url}"><i>${k + 1}${m.kind === "video" ? " · ▶ วิดีโอ (ภาพหน้าปก)" : ""}</i></div>`).join("")}</div>` : `<div class="noimg">ไม่มีรูป</div>`}
+        ${rest.length ? `<div class="strip"><small>อีก ${prMediaCount(rest)}:</small>${rest.map(m => `<img src="${m.thumb || m.poster}">`).join("")}</div>` : ""}${nv > 0 ? `<p class="mut">+ วิดีโอ ${nv} ไฟล์ (ดูในระบบ)</p>` : ""}</div>
       <div><div class="ck"><span>หัวข้อ Checklist</span><b>${esc(`${x.no ? x.no + ". " : ""}${x.name}`)}</b>${x.topic ? `<em>เรื่อง: ${esc(x.topic)}</em>` : ""}</div>
         <div class="kvs">${kv("วันที่ / เวลาที่ QC ส่งผลตรวจ", sent(x), 1)}${kv("กะ", esc(x.shift))}${kv("Plant", esc(x.plant))}${kv("พื้นที่", esc(x.zone))}${kv("ประเภท", deckN(x))}
           ${kv("กระบวนการ", esc(x.proc))}${kv("ลูกค้า", esc(x.cust))}${kv("ผลการตรวจ", esc(x.status || "พบปัญหา"))}${x.qty != null ? kv("จำนวน", esc(`${x.qty} ${x.qty_unit || ""}`)) : ""}

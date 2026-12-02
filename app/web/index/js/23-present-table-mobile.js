@@ -55,7 +55,7 @@ document.querySelectorAll("nav.tabs button").forEach(b => b.addEventListener("cl
 /* ----- มือถือ: แสดงเป็นการ์ด มีช่องกรอก (QC: ผู้รับแจ้ง / Supervisor · PD: ตอบกลับ) แทนตาราง ----- */
 const prCardMode = () => innerWidth < 820;
 function prCardHtml(x, i){
-  const d = x.pdr || {}, ng = isNG(x), im = prImgs(x), isPD = ME && ME.dept === "PD", isQC = ME && ME.dept === "QC";
+  const d = x.pdr || {}, ng = isNG(x), im = prMedia(x), isPD = ME && ME.dept === "PD", isQC = ME && ME.dept === "QC";
   const f = (k, l, sub, type) => { const v = k.startsWith("x:") ? (((d.extra || []).find(e => e.k === k.slice(2))) || {}).v || "" : d[k] || "";
     return `<label class="pcd-l">${esc(l)}${sub ? ` <small>${esc(sub)}</small>` : ""}${type === "date" ? `<input type="date" data-pcdk="${esc(k)}" value="${esc(v)}">` : type === "line" ? `<input type="text" data-pcdk="${esc(k)}" maxlength="300" value="${esc(v)}">` : `<textarea rows="2" data-pcdk="${esc(k)}">${esc(v)}</textarea>`}</label>`; };
   return `<div class="pcd ${ng ? "ng" : "ok"}" data-pcd="${i}">
@@ -63,7 +63,7 @@ function prCardHtml(x, i){
       <button type="button" class="pr-eye" data-pri="${i}" aria-label="ดูแบบขยาย"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
     <b class="pcd-t">${esc(prTitle(x))}</b><small class="pcd-z">${esc([x.plant, x.zone, x.proc].filter(Boolean).join(" · "))} · ผู้ตรวจ ${esc(x.inspector)}</small>
     ${x.note ? `<p class="pcd-n">${esc(x.note)}</p>` : ""}
-    ${im.length ? `<div class="thumbs pcd-ph">${im.map(m => `<div><img src="${m.thumb}" data-full="${m.url}" loading="lazy" alt=""></div>`).join("")}</div>` : ""}
+    ${im.length ? `<div class="thumbs pcd-ph">${im.map(prThumb).join("")}</div>` : ""}
     ${x.cause || x.action ? `<div class="pcd-qc">${x.cause ? `<p><b>สาเหตุ:</b> ${esc(x.cause)}</p>` : ""}${x.action ? `<p><b>การแก้ไข:</b> ${esc(x.action)}</p>` : ""}</div>` : ""}
     ${ng ? (isQC ? `<div class="pcd-f qc"><div class="pcd-ft">ผู้รับแจ้ง / PD Supervisor</div>
         <label class="pcd-l">ผู้รับแจ้ง <b class="req">*</b> <small>แจ้งปัญหานี้ให้ใคร · ต้องกรอก</small><input type="text" list="inspList" data-pcdw="notify_to" maxlength="120" value="${esc(x.notify_to || "")}" placeholder="พิมพ์ชื่อ หรือเลือก"></label>
