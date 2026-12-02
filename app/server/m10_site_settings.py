@@ -200,9 +200,40 @@ async def api_uadmin_update(emp: str, request: Request):
             con.execute("DELETE FROM user_sessions WHERE emp_id=?", (r["emp_id"],))
         if d.get("logout"):
             con.execute("DELETE FROM user_sessions WHERE emp_id=?", (r["emp_id"],))
+        new_emp = str(d.get("emp_id") or "").strip()
+        if new_emp and new_emp != r["emp_id"]:
+            _uadmin_rename(con, r["emp_id"], new_emp)
     for k in [k for k in _login_fail if k[1] == r["emp_id"].lower()]:
         _login_fail.pop(k, None)
-    return {"ok": True}
+    return {"ok": True, "emp_id": new_emp or r["emp_id"]}
+
+
+def _uadmin_rename(con, old: str, new: str):
+    """เปลี่ยนรหัสพนักงาน: ย้ายทุกอย่างที่ผูกกับรหัสเดิมไปรหัสใหม่ (เครื่องที่เข้าระบบอยู่ ค่าที่ตั้งไว้ คลังรูป ลายเซ็น ผู้รับผิดชอบพื้นที่)"""
+    if not _EMP_RE.match(new):
+        raise HTTPException(400, "รหัสพนักงาน 2–20 ตัว (ตัวอักษรอังกฤษ ตัวเลข . _ -)")
+    if con.execute("SELECT 1 FROM users WHERE lower(emp_id)=lower(?) AND emp_id<>?", (new, old)).fetchone():
+        raise HTTPException(409, "รหัสพนักงานนี้มีผู้ใช้อื่นอยู่แล้ว")
+    con.execute("UPDATE users SET emp_id=? WHERE emp_id=?", (new, old))
+    con.execute("UPDATE user_sessions SET emp_id=? WHERE emp_id=?", (new, old))
+    con.execute("UPDATE user_prefs SET emp_id=? WHERE emp_id=?", (new, old))
+    try:
+        con.execute("UPDATE OR IGNORE photo_lib SET emp_id=? WHERE emp_id=?", (new, old))
+    except Exception:
+        pass  # ยังไม่มีตาราง photo_lib
+    try:
+        a, b = _sig_path(old), _sig_path(new)
+        if a.exists() and a != b and not b.exists():
+            a.replace(b)
+    except Exception:
+        pass
+    changed = False
+    for z in AREAS.get("zones", []):
+        if old in (z.get("resp") or []):
+            z["resp"] = [new if x == old else x for x in z["resp"]]
+            changed = True
+    if changed:
+        _save_areas(AREAS, "rename_emp")
 
 
 @app.delete("/api/uadmin/users/{emp}")
