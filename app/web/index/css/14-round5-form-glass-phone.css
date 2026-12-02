@@ -16,17 +16,17 @@ html body main.wrap,html body header .wrap{max-width:none!important;padding-left
 
 /* ---------- พื้นหลัง: ไล่เฉดฟ้าใส → ม่วงอ่อน → ชมพูพีช + ทรงกลมไล่สีสดลอยอยู่ข้างหลัง (ให้กระจกมีของให้เบลอ) ---------- */
 html{background:
-  radial-gradient(760px 560px at -6% -8%,rgba(103,212,255,.55),transparent 62%),
-  radial-gradient(640px 520px at 104% 4%,rgba(186,170,255,.38),transparent 64%),
-  radial-gradient(700px 560px at 104% 104%,rgba(255,176,196,.55),transparent 62%),
-  radial-gradient(480px 420px at -4% 98%,rgba(160,240,200,.4),transparent 64%),
-  linear-gradient(158deg,#e0f4ff 0%,#eaf0ff 38%,#f4edff 66%,#ffeef0 100%) fixed!important;min-height:100%}
+  radial-gradient(760px 560px at -6% -8%,rgba(125,211,252,.55),transparent 62%),
+  radial-gradient(640px 520px at 104% 4%,rgba(255,200,140,.42),transparent 64%),
+  radial-gradient(700px 560px at 104% 104%,rgba(255,186,120,.5),transparent 62%),
+  radial-gradient(480px 420px at -4% 98%,rgba(147,214,255,.45),transparent 64%),
+  linear-gradient(158deg,#ffffff 0%,#eef8ff 38%,#fff6ec 70%,#ffffff 100%) fixed!important;min-height:100%}
 html body{background:transparent!important;min-height:100vh}
 /* ทรงกลมแบบตัวอย่าง Uiverse: ไล่สีส้ม→ชมพูม่วง ขอบขาวโปร่ง เงาด้านในสีขาว ลอยช้า ๆ */
 html::before,body::before,body::after{content:"";position:fixed;z-index:-1;border-radius:50%;pointer-events:none;border:2px solid rgba(255,255,255,.65);box-shadow:inset 10px 0 20px #fff}
-body::after{width:340px;height:340px;left:46%;top:14%;background-image:linear-gradient(135deg,#ffe3c8,#ffd0e6);animation:orbA 28s ease-in-out infinite}
-body::before{width:130px;height:130px;left:12%;top:26%;background-image:linear-gradient(90deg,#ffe3c8,#ffd0e6);animation:orbB 34s ease-in-out infinite}
-html::before{width:250px;height:250px;right:5%;top:18%;background-image:linear-gradient(135deg,#d3eeff,#d2dcff);animation:orbC 40s ease-in-out infinite}
+body::after{width:340px;height:340px;left:46%;top:14%;background-image:linear-gradient(135deg,#ffe6cc,#ffd2a6);animation:orbA 28s ease-in-out infinite}
+body::before{width:130px;height:130px;left:12%;top:26%;background-image:linear-gradient(90deg,#ffe9d2,#ffcf9f);animation:orbB 34s ease-in-out infinite}
+html::before{width:250px;height:250px;right:5%;top:18%;background-image:linear-gradient(135deg,#d6f0ff,#b5e2ff);animation:orbC 40s ease-in-out infinite}
 @keyframes orbA{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(-70%,16%) scale(.82)}}
 @keyframes orbB{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(120%,-40%) scale(1.15)}}
 @keyframes orbC{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(-90%,-30%) scale(.85)}}
