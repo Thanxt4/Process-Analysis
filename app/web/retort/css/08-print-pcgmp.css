@@ -44,9 +44,9 @@
 .hwrap{overflow-x:auto;padding:6px 10px 10px}
 .htab{border-collapse:separate;border-spacing:3px;width:100%;font-size:14px}
 .htab th,.htab td{padding:0;border:0;background:none;line-height:1.3;vertical-align:middle}.htab tr{height:auto}
-.htab th.rh{padding:3px 10px 3px 2px!important}.htab th.rh .rk{vertical-align:1px}
+.htab th.rh{padding:3px 10px 3px 2px!important}.htab th.rh .hrk{vertical-align:1px}
 .htab thead th{font-size:12px;color:var(--mute);font-weight:600;text-align:center;line-height:1.2;white-space:nowrap}.htab thead th.today{color:#1d4ed8;font-weight:800}
-.htab th.rh{text-align:left;font-weight:600;min-width:320px;padding-right:8px}.htab th.rh .rk{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#f1f5f9;font-size:11px;margin-right:6px;color:var(--ink2)}
+.htab th.rh{text-align:left;font-weight:600;min-width:320px;padding-right:8px}.htab th.rh .hrk{display:inline-grid;place-items:center;width:20px;height:20px;line-height:1;font-weight:700;border-radius:50%;background:#f1f5f9;font-size:11px;margin-right:6px;color:var(--ink2)}
 .htab th.rh .rn{font-weight:700;color:var(--ink)}.htab th.rh small{display:block;margin-left:26px;color:var(--mute);font-size:11.5px;font-weight:500}
 .htab .star{font-style:normal;color:#b45309;background:#fef3c7;border-radius:99px;padding:0 6px;font-size:11px}.htab .cu{font-style:normal;color:#9d174d;background:#fce7f3;border-radius:99px;padding:0 7px;font-size:11px}
 .htab td.hc{width:44px;min-width:40px;height:34px;text-align:center;border-radius:7px;font-weight:800;cursor:pointer;background:#f1f5f9}
