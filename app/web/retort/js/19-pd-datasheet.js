@@ -1,6 +1,6 @@
 /* ---------- Process Deviation Data Sheet (F3QCRE18) : กรอกในแอป · พิมพ์ตามแบบฟอร์ม ---------- */
 const PD_PARAMS = ["Process Temperature ( TID/ MIG) ( °C)", "Recorded Process Temperature ( °C)", "Process time ( minutes )", "IT. of product ( °C)", "Venting / Come up time ( minutes )", "Flow rate ( l/sec.)", "Minimum moisture (%)"];
-const PD_FORM_NO = "F3QCRE18-3-20/11/26";  // แบบฟอร์มแก้ไขครั้งที่ 3 (เริ่มใช้ 20/11/26)
+const PD_FORM_NO = "F3QCRE18-4-03/12/26";  // แบบฟอร์มแก้ไขครั้งที่ 4 (เริ่มใช้ 03/12/26) · เพิ่มช่องลงนาม Section Manager / Sr. Section Manager
 const PD_CO = "i-Tail Corporation Public Company Limited", PD_TITLE = "PROCESS DEVIATION REPORT";
 /* Data Sheet ตาม IR: ช่องที่ดึงมาจาก IR และยังไม่ได้แก้เองใน Data Sheet → ใช้ค่าล่าสุดของ IR เสมอ (แก้ IR แล้วตามไปด้วย)
    ช่องที่แก้เองใน Data Sheet → คงค่าที่แก้ไว้ · _auto = ลายนิ้วมือของค่าจาก IR ตอนบันทึก Data Sheet ครั้งล่าสุด */
@@ -54,7 +54,8 @@ function openPDSheet(g) {
         <div class="ps-g ps-sig">${sigRow("Reported by", "rep_by", "ชื่อผู้รายงาน")}</div></section>
       <section class="ps-sec c4"><h4><i>4</i>ACTION TAKEN <small>การดำเนินการที่ได้ทำไปแล้ว · QC/PD Section manager</small></h4>${f("action", "ta")}</section>
       <section class="ps-sec c5"><h4><i>5</i>QC DDM / DM COMMENTS <small>ความเห็นผู้จัดการ QC</small></h4>${f("ddm_cmt", "ta")}
-        <div class="ps-g ps-sig">${sigRow("QC DDM/DM .signature", "ddm_sig", "ชื่อผู้ลงนาม")}${row("Date", "ddm_date", "date")}</div></section>
+        <div class="ps-g ps-sig">${sigRow("Section Manager/ Sr. Section Manager", "sm_sig", "ชื่อผู้ลงนาม")}${row("Date", "sm_date", "date")}
+        ${sigRow("QC DDM/DM .signature", "ddm_sig", "ชื่อผู้ลงนาม")}${row("Date", "ddm_date", "date")}</div></section>
       <section class="ps-sec c6"><h4><i>6</i>PROCESS AUTHORITY DISPOSITION <small>การพิจารณาของ Process Authority</small></h4>${f("pa_disp", "ta")}
         <div class="ps-g ps-sig">${sigRow("Process authority signature", "pa_sig", "ชื่อผู้ลงนาม")}${row("Date", "pa_date", "date")}
         ${sigRow("COO./Sr. QA Department Manager signature", "coo_sig", "ชื่อผู้ลงนาม")}${row("Date", "coo_date", "date")}</div></section>
@@ -107,7 +108,7 @@ function openPDSheet(g) {
     const sigShow = k => { const fn = box.querySelector(`[data-ps="${k}_img"]`).value, el = box.querySelector(`[data-sigimg="${k}"]`);
       el.innerHTML = fn ? `<img src="/api/retort/sign/${encodeURIComponent(fn)}" alt="ลายเซ็น"><button type="button" data-sigdel="${k}" aria-label="เอาลายเซ็นออก">${I("x")}</button>` : "";
       const bt = box.querySelector(`[data-sigfor="${k}"]`); if (bt) bt.innerHTML = `${I("pen")}${fn ? "เปลี่ยนลายเซ็น" : "แนบลายเซ็น"}`; };
-    ["rep_by", "ddm_sig", "pa_sig", "coo_sig"].forEach(sigShow);
+    ["rep_by", "sm_sig", "ddm_sig", "pa_sig", "coo_sig"].forEach(sigShow);
     box.addEventListener("click", async e => {
       const d = e.target.closest("[data-sigdel]"); if (d) { e.preventDefault(); box.querySelector(`[data-ps="${d.dataset.sigdel}_img"]`).value = ""; sigShow(d.dataset.sigdel); return; }
       const b = e.target.closest("[data-sigfor]"); if (!b) return; e.preventDefault(); const k = b.dataset.sigfor;
@@ -176,13 +177,14 @@ function printPDSheet(o) {
     <div class="rb"><span></span><span>Reported by: ${sg("rep_by")}</span></div>
     <div class="bd sec">ACTION TAKEN (การดำเนินการที่ได้ทำไปแล้ว) ( QC/PD Section manager)</div>${lines("action", 2)}
     <div class="bd sec">QC DEPUTY DEPARTMENT MANAGER / QC DEPARTMENT MANAGER COMMENTS</div>${lines("ddm_cmt", 2)}
-    <table class="tbl2 sec"><tr><td class="b g" style="width:32%">QC DDM/DM .signature</td><td style="width:26%">${sg("ddm_sig")}</td><td class="b c g" style="width:8%">Date</td><td>${d("ddm_date")}</td></tr>
+    <table class="tbl2 sec"><tr><td class="b g" style="width:32%">Section Manager/ Sr. Section Manager</td><td style="width:26%">${sg("sm_sig")}</td><td class="b c g" style="width:8%">Date</td><td>${d("sm_date")}</td></tr>
+      <tr><td class="b g">QC DDM/DM .signature</td><td>${sg("ddm_sig")}</td><td class="b c g">Date</td><td>${d("ddm_date")}</td></tr>
       <tr><td class="b c" style="height:22mm">Process Authority Disposition</td><td colspan="3" class="pa"><div class="ml0">${ml("pa_disp")}</div>${Array.from({ length: Math.max(0, 4 - (o.pa_disp || "").split("\n").length) }, () => '<div class="dl"></div>').join("")}</td></tr>
       <tr><td class="b g">Process authority signature</td><td>${sg("pa_sig")}</td><td class="b c g">Date</td><td>${d("pa_date")}</td></tr>
       <tr><td class="b g" style="font-size:8pt">COO./Sr. QA Department Manager signature</td><td>${sg("coo_sig")}</td><td class="b c g">Date</td><td>${d("coo_date")}</td></tr></table>
     <table class="dc"><tr><td>ผู้จัดทำ: (รัฐจินันท์ คงรินทร์)</td><td colspan="2" class="c">หมายเลขเอกสาร: F3QCRE18</td></tr>
-      <tr><td>ผู้อนุมัติ: (ปิยวัจน์ รักช่วย)</td><td>แก้ไขครั้งที่: 3</td><td>หน้าที่ 1/1</td></tr>
-      <tr><td>วันที่อนุมัติ: 17/11/26</td><td colspan="2">วันที่เริ่มใช้: 20/11/26</td></tr></table></div>
+      <tr><td>ผู้อนุมัติ: (ปิยวัจน์ รักช่วย)</td><td>แก้ไขครั้งที่: 4</td><td>หน้าที่ 1/1</td></tr>
+      <tr><td>วันที่อนุมัติ: </td><td colspan="2">วันที่เริ่มใช้: 03/12/26</td></tr></table></div>
     ${(() => { const tags = pdTagsOf(String(o.rno || "").split(",").map(b => ({ b })));
       const lab = (v, t) => { const L = phOrdered(v, tags.concat(phList(v).map(e => phParse(e).tag).filter(x => x && !tags.includes(x)))); const cnt = {}, tot = {}; L.forEach(([, g]) => tot[g] = (tot[g] || 0) + 1);
         return L.map(([f, g]) => { cnt[g] = (cnt[g] || 0) + 1; return [f, `${t}${g ? " · " + g : ""}${tot[g] > 1 ? ` (${cnt[g]}/${tot[g]})` : ""}`]; }); };
