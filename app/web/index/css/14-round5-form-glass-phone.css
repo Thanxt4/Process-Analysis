@@ -223,7 +223,7 @@ html body .hb-head .seg button.on{color:#1e3a8a!important}
 
 /* ===== BG: ขาว + ฟ้าอ่อน แบบเว็บผลิตภัณฑ์ใหญ่ (aurora บนสุด ไล่หายแบบ ease + grain กัน banding) ===== */
 html{background:linear-gradient(180deg,#eaf4ff 0%,#f3f8ff 22%,#f8fbff 48%,#f4f9ff 76%,#eaf3fe 100%) fixed!important;min-height:100%}
-body::after{display:none!important}
+/* (ลูกกลมพาสเทลอยู่ท้ายไฟล์) */
 /* ชั้นสี: แสงฟ้าบนสุด 3 จุด + เงาฟ้าจางมุมล่าง — แต่ละวงไล่หลายจุดหยุด (eased) ไม่มีขอบ */
 html:root::before{content:"";position:fixed;z-index:-2;left:-10%;top:-10%;width:120%;height:120%;right:auto;bottom:auto;border:0;border-radius:0;box-shadow:none;opacity:1;pointer-events:none;
   background:
@@ -239,3 +239,12 @@ body::before{content:"";display:block!important;position:fixed;z-index:-1;inset:
 @keyframes meshDrift{from{transform:translate(0,0) scale(1)}to{transform:translate(1.8%,1.2%) scale(1.04)}}
 @media(prefers-reduced-motion:reduce){html:root::before{animation:none!important}}
 html body ::placeholder{color:#3b4a63!important;opacity:1}
+/* ===== ลูกกลมกระจกพาสเทล (แบบ snippet: ขอบขาว + เงาในสีขาว) ===== */
+body::after,html::after{content:"";display:block!important;position:fixed;z-index:-1;border-radius:50%;pointer-events:none;
+  border:2px solid rgba(255,255,255,.75);box-shadow:inset 10px 0 20px #fff,0 18px 40px -18px rgba(70,110,220,.35)}
+body::after{width:300px;height:300px;left:50%;top:22%;background-image:linear-gradient(#8fd0ff,#b9a8ff)!important;animation:orbAni 28s ease-in-out infinite!important}
+html::after{width:120px;height:120px;left:24%;bottom:18%;background-image:linear-gradient(90deg,#86e3f5,#a8b8ff)!important;animation:orbAni2 34s ease-in-out infinite!important}
+@keyframes orbAni{0%,100%{transform:translateX(0) scale(1)}50%{transform:translateX(-100%) scale(.8)}}
+@keyframes orbAni2{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(120%,-30%) scale(1.12)}}
+@media(max-width:820px){body::after{width:170px;height:170px;left:40%;top:30%}html::after{width:80px;height:80px;left:6%;bottom:22%}}
+@media(prefers-reduced-motion:reduce){body::after,html::after{animation:none!important}}
