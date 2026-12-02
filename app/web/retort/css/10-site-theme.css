@@ -123,3 +123,7 @@ body:has(#lock:not(.hide)) > :not(#lock):not(script){visibility:hidden}   /* ร
   header.top h1#title::before{content:"Retort";font-size:20px;font-weight:800;color:var(--st-blue)}
   .sec .sub,small.hint,.lsn:not(:has(b)){display:none!important}
 }
+
+/* ===== เนื้อหาเต็มความกว้างจอ (ไม่เว้นที่ว่างซ้าย-ขวา) ===== */
+.wrap,.wrap.wide,.wrap.xwide,#main,#main.wide,header.top .wrap,.nav .in,.svx,.rn,.irl,.irf{max-width:none!important}
+@media(min-width:700px){#main.wrap,.wrap.sitebn-w{padding-left:20px!important;padding-right:20px!important}header.top .wrap{padding-left:20px!important;padding-right:20px!important}}
