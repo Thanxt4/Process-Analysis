@@ -44,14 +44,13 @@ async function irLoad() {
 }
 const irDMY = s => { if (!s) return ""; const [y, m, d] = s.split("-"); return `${d}/${m}/${y}`; };  // วว/ดด/ปปปป (ค.ศ.) ให้ Excel อ่านเป็นวันที่
 // แถวสำหรับวางใน Excel (เริ่มที่คอลัมน์ D) · ช่องที่มีขึ้นบรรทัด/แท็บ ใส่ "…" ให้อยู่ในช่องเดียว
-// แบบฟอร์มไฟล์ IR: PF1 = D–AM · PF2 (ชีท IR Retort) มีคอลัมน์ว่างเพิ่ม 2 ช่อง: T (หลัง ปัญหา) และ AF (หลัง วันปิด IR) → D–AO
+// แบบฟอร์มไฟล์ IR: PF1 = D–AM · PF2 (ชีท IR Retort) มีคอลัมน์ว่างเพิ่ม 1 ช่อง: AE (Column1 หลัง วันปิด IR) → D–AN · ไลน์ / ปัญหา เรียงเหมือน PF1
 // แบบฟอร์มตามชีทที่จะวาง: แต่ละชีทในไฟล์ IR มีคอลัมน์ว่างไม่เหมือนกัน
 const IR_LAYOUTS = {
-  // PF2 (หัวตารางล่าสุด): … จำนวน (NRFT) · ปัญหา · Column2 (ว่าง) · ไลน์ · รายละเอียดของปัญหา … วันปิด IR · Column1 (ว่าง) · การตัดสินใจดำเนินการ2 …
-  PF2: { gaps: ["problem", "closeDate"], end: "AO", name: "ไฟล์ PF2", note: "R ปัญหา · S ว่าง (Column2) · T ไลน์ · AF ว่าง (Column1) · D–AO",
-    order: ["nrft", "doc", "market", "irNo", "plant", "prodDate", "prodShift", "repDate", "repShift", "checkpoint", "productCode", "shotCode", "qtyHold", "qtyNrft", "problem", "line"] },
+  // PF2 (หัวตารางล่าสุด): … จำนวน (NRFT) · ไลน์ · ปัญหา · รายละเอียดของปัญหา … วันปิด IR · Column1 (ว่าง) · การตัดสินใจดำเนินการ2 …
+  PF2: { gaps: ["closeDate"], end: "AN", name: "ไฟล์ PF2", note: "R ไลน์ · S ปัญหา · T รายละเอียดของปัญหา · AE ว่าง (Column1) · D–AN" },
   PF1: { gaps: [], end: "AM", name: "ไฟล์ PF1", note: "R ไลน์ · S ปัญหา · ไม่มีคอลัมน์ว่าง · D–AM" } };
-// ลำดับคอลัมน์ของแต่ละไฟล์ (PF2 สลับ ไลน์ ไปไว้หลัง ปัญหา + คอลัมน์ว่าง) · ช่องที่ไม่ได้ระบุใน order เรียงต่อตามแบบฟอร์มเดิม
+// ลำดับคอลัมน์ของแต่ละไฟล์ (ใส่ order เพื่อสลับลำดับ · ปัจจุบัน PF1/PF2 ใช้ลำดับเดียวกัน ต่างกันที่คอลัมน์ว่าง) · ช่องที่ไม่ได้ระบุใน order เรียงต่อตามแบบฟอร์มเดิม
 const irColsOf = lay => { const o = (IR_LAYOUTS[lay] || {}).order; if (!o) return IR_COLS;
   const head = o.map(k => IR_COLS.find(c => c[0] === k)).filter(Boolean); return head.concat(IR_COLS.filter(c => !o.includes(c[0]))); };
 const irLay = (lay, x) => IR_LAYOUTS[lay] ? lay : (x && x.plant === "PF2" ? "PF2" : "PF1");
