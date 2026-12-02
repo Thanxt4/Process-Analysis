@@ -103,12 +103,20 @@ function runKeysOf(x) {
 function probRuns(L) {  // key → กะของรอบนั้น (กะของปัญหาแรกที่พบ)
   const m = new Map(); [...L].sort((a, b) => (a.time || "").localeCompare(b.time || "")).forEach(x => runKeysOf(x).forEach(k => { if (!m.has(k)) m.set(k, x.shift === "DS" ? "DS" : "NS"); })); return m;
 }
+/* รอบที่มีปัญหาของหม้อเดียว: นับตามรอบ (รอบเดียวมีหลายปัญหา = 1 รอบ) · ต่อวันไม่เกินจำนวนรอบที่ใส่ไว้ของวันนั้น
+   คืน { ds, ns, total } · RD = จำนวนรอบรายวัน (วันที่|หม้อ → รอบ) */
+function probRunsCapped(L, RD) {
+  const byDay = new Map(); [...L].sort((a, b) => (a.time || "").localeCompare(b.time || "")).forEach(x => runKeysOf(x).forEach(k => {
+    const d = k.split("|").slice(0, 2).join("|"); if (!byDay.has(d)) byDay.set(d, new Map()); const m = byDay.get(d); if (!m.has(k)) m.set(k, x.shift === "DS" ? "DS" : "NS"); }));
+  let ds = 0, ns = 0; byDay.forEach((m, d) => { const cap = RD && RD[d] != null ? RD[d] : Infinity; [...m.values()].slice(0, cap).forEach(v => v === "DS" ? ds++ : ns++); });
+  return { ds, ns, total: ds + ns };
+}
 function runSection(R, plant) {
   const key = R.f1 + R.t1;
   if (RUNS.key !== key) {
     if (!RUNS.busy) { RUNS.busy = true; api(`/api/retort/runs?from=${R.f1}&to=${R.t1}`).then(r => { RUNS.items = r.items || []; RUNS.key = key; })
       .catch(() => { RUNS.items = []; RUNS.key = key; }).finally(() => { RUNS.busy = false; if (S.view === "analyze" && $("#runSec")) { const y = scrollY; render(); scrollTo(0, y); } }); }
-    return `<div class="card dcard" id="runSec">${sec("target", "อัตราปัญหาต่อรอบ", "กำลังโหลดจำนวนรอบ…")}</div>`;
+    return `<div class="card dcard" id="runSec">${sec("target", "% รอบที่มีปัญหา (แยกตามหม้อ)", "กำลังโหลดจำนวนรอบ…")}</div>`;
   }
   const inPl = r => plant === "all" || plantRetorts(plant).includes(r);
   const RD = runsDaily(RUNS.items), runs = {}; Object.entries(RD).forEach(([k, n]) => { const r = k.split("|")[1]; if (inPl(r)) runs[r] = (runs[r] || 0) + n; });
@@ -116,26 +124,26 @@ function runSection(R, plant) {
   // นับเฉพาะปัญหาของวันที่หม้อนั้นใส่จำนวนรอบแล้ว · วันที่ยังไม่ใส่รอบ ไม่นำมาคิด % (กันตัวเลขเกิน 100%)
   const P = P0.filter(x => RD[prodDate(x) + "|" + x.retort] != null), skipped = P0.length - P.length, skipDays = new Set(P0.filter(x => !P.includes(x)).map(x => prodDate(x))).size;
   const rets = [...new Set([...Object.keys(runs), ...P.map(x => x.retort)])].sort(byRetort);
-  const head = sec("target", "อัตราปัญหาต่อรอบ", `รอบที่ใช้ (รวมทั้งวัน) vs ปัญหาที่พบ · ${thShort(R.f1)} – ${thShort(R.t1)} · แตะหม้อเพื่อดูแนวโน้ม`,
+  const head = sec("target", "% รอบที่มีปัญหา (แยกตามหม้อ)", `รอบที่ใช้ (รวมทั้งวัน) vs รอบที่มีปัญหา · ${thShort(R.f1)} – ${thShort(R.t1)} · แตะหม้อเพื่อดูแนวโน้ม`,
     `<button class="ghost sm" data-view-go2="runs">${I("pen")}ใส่จำนวนรอบ</button>`);
   if (!rets.length) return `<div class="card dcard" id="runSec">${head}<p class="sub">ไม่มีข้อมูลในช่วงนี้</p></div>`;
   const pct = (p, n) => n ? p / n * 100 : null;
   const pctTxt = v => v == null ? `<span class="rt-na">–</span>` : `<b class="${v >= 20 ? "hi" : v >= 10 ? "md" : v > 0 ? "lo" : "ok"}">${v < 10 && v > 0 ? v.toFixed(1) : Math.round(v)}%</b>`;
   const top = (L, f) => { const e = Object.entries(L.reduce((m, x) => { const k = f(x); if (k) m[k] = (m[k] || 0) + 1; return m; }, {})).sort((a, b) => b[1] - a[1])[0]; return e || null; };
-  const rows = rets.map(r => { const L = P.filter(x => x.retort === r), n = runs[r] || 0, PR = [...probRuns(L).values()];
-    const pd = PR.filter(v => v === "DS").length, pn = PR.length - pd;
-    return { r, n, pd, pn, pt: PR.length, np: L.length, L, tc: top(L, x => x.category), tz: top(L, x => causeText(x)) }; })
+  const topR = (L, f) => { const ks = [...new Set(L.map(f).filter(Boolean))].map(k => [k, probRunsCapped(L.filter(x => f(x) === k), RD).total]).sort((a, b) => b[1] - a[1]); return ks[0] || null; };
+  const rows = rets.map(r => { const L = P.filter(x => x.retort === r), n = runs[r] || 0, PR = probRunsCapped(L, RD);
+    return { r, n, pd: PR.ds, pn: PR.ns, pt: PR.total, L, tc: topR(L, x => x.category), tz: topR(L, x => causeText(x)) }; })
     .sort((a, b) => (pct(b.pt, b.n) ?? -1) - (pct(a.pt, a.n) ?? -1) || b.pt - a.pt);
-  const T = rows.reduce((a, x) => ({ n: a.n + x.n, pd: a.pd + x.pd, pn: a.pn + x.pn, np: a.np + x.np }), { n: 0, pd: 0, pn: 0, np: 0 });
+  const T = rows.reduce((a, x) => ({ n: a.n + x.n, pd: a.pd + x.pd, pn: a.pn + x.pn }), { n: 0, pd: 0, pn: 0 });
   const noRuns = skipped;
   return `<div class="card dcard" id="runSec">${head}
-    <div class="rt-sum"><div class="all"><small>% รอบที่มีปัญหา</small><b>${pctTxt(pct(T.pd + T.pn, T.n))}</b><span>${T.pd + T.pn} รอบที่มีปัญหา / ${T.n} รอบ · รวม ${T.np} ปัญหา</span></div>
+    <div class="rt-sum"><div class="all"><small>% รอบที่มีปัญหา</small><b>${pctTxt(pct(T.pd + T.pn, T.n))}</b><span>${T.pd + T.pn} รอบที่มีปัญหา / ${T.n} รอบ</span></div>
       <div class="ds"><small>รอบที่มีปัญหา กะ DS</small><b>${T.pd}</b><span>รอบ</span></div>
       <div class="ns"><small>รอบที่มีปัญหา กะ NS</small><b>${T.pn}</b><span>รอบ</span></div></div>
     <div class="tscroll"><table class="rt-t"><thead>
-      <tr><th class="l">หม้อ</th><th class="all">รอบ</th><th class="ds">รอบมีปัญหา DS</th><th class="ns">รอบมีปัญหา NS</th><th class="all">รอบมีปัญหารวม</th><th class="all">%</th><th class="all">จำนวนปัญหา</th><th class="l">ปัญหาหลัก / สาเหตุหลัก</th></tr></thead><tbody>
-      ${rows.map(x => `<tr data-trend="${esc(x.r)}" data-tby="retort"><td class="l"><b>${esc(x.r)}</b></td><td class="n">${x.n || "–"}</td><td class="n">${x.pd || "–"}</td><td class="n">${x.pn || "–"}</td><td class="n p">${x.pt || "–"}</td><td class="n">${pctTxt(pct(x.pt, x.n))}</td><td class="n">${x.np || "–"}</td>
-        <td class="l mc">${x.tc ? `<b>${esc(catById(x.tc[0])?.name || "-")}</b> <em>${x.tc[1]} ครั้ง</em>${x.tz ? `<small>สาเหตุ: ${esc(x.tz[0])} (${x.tz[1]})</small>` : ""}` : `<span class="rt-na">ไม่พบปัญหา</span>`}</td></tr>`).join("")}
-      </tbody><tfoot><tr><td class="l">รวม ${rows.length} หม้อ</td><td class="n">${T.n || "–"}</td><td class="n">${T.pd || "–"}</td><td class="n">${T.pn || "–"}</td><td class="n p">${T.pd + T.pn || "–"}</td><td class="n">${pctTxt(pct(T.pd + T.pn, T.n))}</td><td class="n">${T.np || "–"}</td><td></td></tr></tfoot></table></div>
-    <p class="sub" style="margin:8px 2px 0">% = รอบที่มีปัญหา ÷ จำนวนรอบ × 100 · รอบเดียวมีหลายปัญหานับเป็น 1 รอบ (แยกรอบจากเลขใน Retort no./รอบหม้อ เช่น RC01/7 · รายงานที่ไม่ใส่เลขรอบนับรายงานละ 1 รอบ) · นับเฉพาะวันที่ใส่จำนวนรอบแล้ว · เรียงจาก % มากไปน้อย</p></div>`;
+      <tr><th class="l">หม้อ</th><th class="all">รอบ</th><th class="ds">รอบมีปัญหา DS</th><th class="ns">รอบมีปัญหา NS</th><th class="all">รอบมีปัญหารวม</th><th class="all">% รอบที่มีปัญหา</th><th class="l">ปัญหาหลัก / สาเหตุหลัก (นับเป็นรอบ)</th></tr></thead><tbody>
+      ${rows.map(x => `<tr data-trend="${esc(x.r)}" data-tby="retort"><td class="l"><b>${esc(x.r)}</b></td><td class="n">${x.n || "–"}</td><td class="n">${x.pd || "–"}</td><td class="n">${x.pn || "–"}</td><td class="n p">${x.pt || "–"}</td><td class="n">${pctTxt(pct(x.pt, x.n))}</td>
+        <td class="l mc">${x.tc ? `<b>${esc(catById(x.tc[0])?.name || "-")}</b> <em>${x.tc[1]} รอบ</em>${x.tz ? `<small>สาเหตุ: ${esc(x.tz[0])} (${x.tz[1]} รอบ)</small>` : ""}` : `<span class="rt-na">ไม่พบปัญหา</span>`}</td></tr>`).join("")}
+      </tbody><tfoot><tr><td class="l">รวม ${rows.length} หม้อ</td><td class="n">${T.n || "–"}</td><td class="n">${T.pd || "–"}</td><td class="n">${T.pn || "–"}</td><td class="n p">${T.pd + T.pn || "–"}</td><td class="n">${pctTxt(pct(T.pd + T.pn, T.n))}</td><td></td></tr></tfoot></table></div>
+    <p class="sub" style="margin:8px 2px 0">% = รอบที่มีปัญหา ÷ จำนวนรอบ × 100 · รอบเดียวมีหลายปัญหานับเป็น 1 รอบ (ไม่นับจำนวนปัญหา) · รอบที่มีปัญหาในแต่ละวันไม่เกินจำนวนรอบที่ใส่ไว้ของวันนั้น (แยกรอบจากเลขใน Retort no./รอบหม้อ เช่น RC01/7 · รายงานที่ไม่ใส่เลขรอบนับรายงานละ 1 รอบ) · นับเฉพาะวันที่ใส่จำนวนรอบแล้ว · เรียงจาก % มากไปน้อย</p></div>`;
 }

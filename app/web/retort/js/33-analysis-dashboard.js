@@ -65,8 +65,10 @@ function viewAnalyze() {
   if (RR) Object.entries(RR).forEach(([k, n]) => { const r = k.split("|")[1]; runN[r] = (runN[r] || 0) + n; });
   const retRun = k => { const L = L1.filter(x => x.retort === k), n = runN[k] || 0;
     if (!RR) return `<span class="rk-run">${L.length} ปัญหา · กำลังโหลดจำนวนรอบ…</span>`;
-    const p = probRuns(L.filter(x => RR[prodDate(x) + "|" + k] != null)).size, pc = n ? p / n * 100 : null;
-    return `<span class="rk-run"><b>${n ? n.toLocaleString() : "–"}</b> รอบ · มีปัญหา <b>${L.length}</b> ปัญหา${pc != null ? ` · <b class="${pc >= 20 ? "hi" : pc >= 10 ? "md" : "lo"}">${pc < 10 && pc > 0 ? pc.toFixed(1) : Math.round(pc)}%</b> <span class="na">(% = รอบที่มีปัญหา ${p} ÷ ${n} รอบ)</span>` : n ? "" : ` <span class="na">(ยังไม่ใส่รอบ)</span>`}</span>`; };
+    const p = probRunsCapped(L.filter(x => RR[prodDate(x) + "|" + k] != null), RR).total, pc = n ? p / n * 100 : null;
+    return `<span class="rk-run"><b>${n ? n.toLocaleString() : "–"}</b> รอบ · มีปัญหา <b>${p}</b> รอบ${pc != null ? ` · <b class="${pc >= 20 ? "hi" : pc >= 10 ? "md" : "lo"}">${pc < 10 && pc > 0 ? pc.toFixed(1) : Math.round(pc)}%</b> <span class="na">(% = รอบที่มีปัญหา ${p} ÷ ${n} รอบ)</span>` : n ? "" : ` <span class="na">(ยังไม่ใส่รอบ)</span>`}</span>`; };
+  // อันดับหม้อ: จำนวนรอบที่มีปัญหา (นับเฉพาะวันที่ใส่จำนวนรอบแล้ว · ไม่เกินจำนวนรอบของวันนั้น)
+  const byRetRun = RR ? [...new Set(L1.map(x => x.retort).filter(Boolean))].map(k => [k, probRunsCapped(L1.filter(x => x.retort === k && RR[prodDate(x) + "|" + k] != null), RR).total]).filter(r => r[1] > 0).sort((a, b) => b[1] - a[1]) : [];
   const rank = (rows, kind) => { if (!rows.length) return `<p class="sub" style="margin:6px 2px">ไม่พบปัญหาในช่วงนี้</p>`;
     const mx = rows[0][1], tot = rows.reduce((a, r) => a + r[1], 0);
     return `<div class="rk-l">${rows.slice(0, 10).map(([k, v], i) => { const c = kind === "cat" ? catById(k) : null, G = c ? grpOf(c) : null;
@@ -105,7 +107,7 @@ function viewAnalyze() {
     <div class="rtt" id="rtTabs"></div><div class="chart" style="height:290px"><div class="svgc" id="cRet"></div></div><div class="legend" id="lRet"></div></div>` : ""}
   <div class="dgrid2">
     <div class="card dcard">${sec("tag", "ปัญหาที่พบบ่อย", `Top 10 · แตะเพื่อดูแนวโน้ม`)}${rank(byCat, "cat")}</div>
-    <div class="card dcard">${sec("grid", "หม้อที่พบปัญหาบ่อย", `Top 10 · แตะเพื่อดูแนวโน้ม`)}${rank(byRet, "retort")}</div>
+    <div class="card dcard">${sec("grid", "หม้อที่มีรอบเกิดปัญหามากที่สุด", RR ? `Top 10 · เรียงตามจำนวนรอบที่มีปัญหา (รอบเดียวหลายปัญหา = 1 รอบ) · แตะเพื่อดูแนวโน้ม` : `Top 10 · กำลังโหลดจำนวนรอบ…`)}${rank(RR ? byRetRun : byRet, "retort")}</div>
   </div>
   ${runSection(R, D.plant)}
   ${UD.groups || UD.hours ? `<div class="dgrid2">${UD.groups ? groupSection(L1) : ""}${UD.hours ? hourSection(L1) : ""}</div>` : ""}
