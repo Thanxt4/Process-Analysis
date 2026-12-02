@@ -27,7 +27,7 @@ function viewSettings() {
   h += `<div class="card">${sec("pie", "Dashboard", "จำนวนอันดับที่แสดงในการ์ด Top (ปัญหา · หม้อ · สาเหตุ · กลุ่ม · Plant)")}
     <div class="row sp" style="flex-wrap:wrap;gap:8px"><span class="lab" style="margin:0">แสดง Top</span><div class="seg" style="width:auto">${BD_TOPS.map(n => `<button data-bdtop="${n}" class="${bdTop() === n ? "on" : ""}" ${ro ? "disabled" : ""}>Top ${n}</button>`).join("")}</div></div></div>`;
   h += "<!--ADDCAT-->";
-  h += `<div class="card catq"><div class="catq-r"><span class="ic">${I("search")}</span><input id="catQ" placeholder="ค้นหาหัวข้อปัญหา…" value="${esc(S.catQ || "")}" autocomplete="off">
+  h += `<div class="card catq"><div class="catq-r"><span class="ic">${I("search")}</span><input id="catQ" type="search" name="catq-find" placeholder="ค้นหาหัวข้อปัญหา…" value="${esc(S.catQ || "")}" autocomplete="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore>
     <button class="ghost sm" data-call="1">กางทั้งหมด</button><button class="ghost sm" data-call="0">ย่อทั้งหมด</button></div></div>`;  // กล่องเพิ่มหัวข้อ: อยู่บนสุดก่อนรายการหัวข้อ (ไม่ลอยตามจอ)
   S.config.categories.forEach((c, ci) => {
     if (c.deleted) return;  // หัวข้อที่ลบแล้ว (เก็บไว้ให้ประวัติเก่าแสดงชื่อได้)
@@ -53,7 +53,7 @@ function viewSettings() {
   const nDemo = Object.values(S.items).filter(x => x.demo).length;
   if (nDemo && !ro) h += `<div class="card">${sec("info", "ข้อมูลตัวอย่าง (Demo)", `มีข้อมูลตัวอย่าง ${nDemo} รายการ ลบออกก่อนเริ่มใช้งานจริง`)}<button class="blk danger" id="delDemo">${I("trash")}ลบข้อมูลตัวอย่างทั้งหมด</button></div>`;
   h += `<div class="card">${sec("spark", "ผู้ช่วย AI", AI.status ? (AI.status.configured ? `ตั้งค่าแล้ว${AI.status.from_env ? " (จาก start_server.bat)" : ""}` : "ยังไม่ได้ตั้งค่า API Key") : "")}
-    <div class="row"><input id="gemKey" type="password" placeholder="วาง API Key (ขึ้นต้นด้วย AIza…)" autocomplete="off" ${ro ? "disabled" : ""}><button class="pri" id="gemSave" style="flex:0 0 auto" ${ro ? "disabled" : ""}>บันทึก</button></div>
+    <div class="row"><input id="gemKey" type="password" name="gemini-api-key" placeholder="วาง API Key (ขึ้นต้นด้วย AIza…)" autocomplete="new-password" ${ro ? "disabled" : ""}><button class="pri" id="gemSave" style="flex:0 0 auto" ${ro ? "disabled" : ""}>บันทึก</button></div>
     <small class="hint">สร้าง Key ได้ที่ Google AI Studio (aistudio.google.com) · Key เก็บไว้ที่เครื่อง server เท่านั้น ไม่ส่งไปที่มือถือ · เว้นว่างแล้วกดบันทึก = ลบ Key</small></div>`;
   h += `<div class="card">${sec("grid", "หม้อของแต่ละพื้นที่", "ใช้แสดงในหน้าบันทึก (เลือกพื้นที่ → หม้อ) คั่นด้วยเครื่องหมายจุลภาค")}
     ${plantsList().map(pl => `<label class="f" style="margin-top:8px"><span class="lab">${pl}</span><input data-plret="${pl}" value="${esc(plantRetorts(pl).join(", "))}" ${ro ? "disabled" : ""}></label>`).join("")}</div>`;
@@ -73,6 +73,8 @@ function viewSettings() {
   const later = () => { clearTimeout(t); t = setTimeout(saveConfig, 700); };
   const catFilter = () => { const q = (S.catQ || "").trim().toLowerCase(); m.querySelectorAll(".catc").forEach(c => { c.hidden = !!q && !c.dataset.catname.includes(q); }); vsetQueue(); };
   catFilter();
+  // เบราว์เซอร์บางตัวเติมชื่อผู้ใช้ที่จำไว้ลงช่องค้นหาเอง (เพราะในหน้ามีช่องรหัส API Key) → ล้างทิ้ง
+  [150, 700, 1500].forEach(ms => setTimeout(() => { const q = $("#catQ"); if (q && q.value !== (S.catQ || "") && document.activeElement !== q) q.value = S.catQ || ""; }, ms));
   m.oninput = e => {
     const x = e.target, ds = x.dataset;
     if (x.id === "catQ") { S.catQ = x.value; catFilter(); return; }
