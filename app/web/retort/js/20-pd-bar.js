@@ -12,6 +12,7 @@ function viewPD() {
   const sk = g => pdDay(g[0]) + " " + (g[0].date || "") + " " + (g[0].time || "") + " " + String(g[0].createdAt || 0).padStart(15, "0");
   const G0 = reportGroups(sortItems(all, "new")).sort((a, b) => (sk(a) < sk(b) ? -1 : sk(a) > sk(b) ? 1 : 0) * (PDV.sort === "old" ? 1 : -1)), q = PDV.q.trim().toLowerCase();
   const G = q ? G0.filter(g => g.some(x => (itemText(x) + " " + ((x.values || {}).ir_pdno || "") + " " + ((x.values || {}).ir_pdnote || "")).toLowerCase().includes(q))) : G0;
+  PDV.order = G.map(g => g[0].id);  // ลำดับตามที่แสดงในรายการ → ปุ่ม ก่อนหน้า / ถัดไป ในหน้าเอกสาร
   const mon = t.slice(0, 7), nMon = reportGroups(Object.values(S.items).filter(x => isPD(x) && pdDay(x).startsWith(mon))).length;
   const nWait = G0.filter(g => !g.every(x => x.approvedBy)).length, nRet = new Set(all.map(x => x.retort).filter(Boolean)).size;
   const card = g => { const x = g[0], v = x.values || {}, names = g.map(y => catById(y.category)?.name || "หัวข้อที่ถูกลบ").join(" · ");

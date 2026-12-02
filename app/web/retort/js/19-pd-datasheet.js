@@ -33,8 +33,11 @@ function openPDSheet(g) {
   // ช่องลงนาม: ชื่อ + ปุ่มแนบลายเซ็นของฉัน (เก็บสำเนารูปไว้กับเอกสาร: <ช่อง>_img)
   const sigRow = (l, k, ph) => `<div class="ps-f"><span>${l}</span><div class="ps-sigrow">${f(k, "text", ph)}<button type="button" class="ps-sigbtn" data-sigfor="${k}">${I("pen")}แนบลายเซ็น</button></div>
     <input type="hidden" data-ps="${k}_img" value="${esc(sh[k + "_img"] || "")}"><div class="ps-sigimg" data-sigimg="${k}"></div></div>`;
+  // ก่อนหน้า / ถัดไป: ตามลำดับในหน้า Process Deviation (เปิดจากรายการเท่านั้น)
+  const ord = S.view === "pd" && typeof PDV !== "undefined" ? (PDV.order || []).filter(id => S.items[id]) : [], oi = ord.findIndex(id => g.some(y => y.id === id));
+  const nav = oi < 0 || ord.length < 2 ? "" : `<div class="ps-nav"><button type="button" class="ghost sm" data-psgo="-1" ${oi ? "" : "disabled"}>‹ ก่อนหน้า</button><span>${oi + 1} / ${ord.length}</span><button type="button" class="ghost sm" data-psgo="1" ${oi < ord.length - 1 ? "" : "disabled"}>ถัดไป ›</button></div>`;
   modal(`<div class="ps">
-    <div class="ps-top"><div><small>${PD_FORM_NO}</small><b>${PD_TITLE}</b><span>${PD_CO}</span></div>
+    <div class="ps-top"><div><small>${PD_FORM_NO}</small><b>${PD_TITLE}</b><span>${PD_CO}</span></div>${nav}
       <label class="ps-att">${I("camera")}รูปอื่น ๆ<em id="psPhN"></em><input type="file" id="psPhIn" accept="image/*" multiple hidden></label>
       <button class="ghost sm" data-close>${I("x")}</button></div>
 
@@ -125,12 +128,12 @@ function openPDSheet(g) {
       b.disabled = false; });
     const read = () => { const o = {}; box.querySelectorAll("[data-ps]").forEach(e => o[e.dataset.ps] = e.value.trim()); o.photos = ph.join(","); o.photo_rep = slot.photo_rep.join(","); o.photo_graph = slot.photo_graph.join(","); return o; };
     box.querySelector("#psPrint").onclick = () => printPDSheet(read());
-    box.querySelector("#psSave").onclick = async e => {
-      const o = read(); if (!o.no) { toast("กรุณากรอก Deviation Number"); box.querySelector('[data-ps="no"]').focus(); return; }
-      if (up || Object.values(busy).some(B => Object.values(B).some(n => n > 0))) { toast("รออัปโหลดรูปให้เสร็จก่อน"); return; }
+    const save = async (btn, quiet) => {
+      const o = read(); if (!o.no) { toast("กรุณากรอก Deviation Number"); box.querySelector('[data-ps="no"]').focus(); return false; }
+      if (up || Object.values(busy).some(B => Object.values(B).some(n => n > 0))) { toast("รออัปโหลดรูปให้เสร็จก่อน"); return false; }
       const miss = SLOTS.filter(([k]) => !o[k]).map(([, l]) => l);
-      if (miss.length && !confirm(`ยังไม่ได้แนบ ${miss.join(" และ ")}\nเมื่อออก Process Deviation ควรแนบรูปรายงานและรูปกราฟ · บันทึกไปก่อนไหม?`)) { box.querySelector("#psSlots").scrollIntoView({ block: "nearest" }); return; }
-      e.target.disabled = true; let ok = true;
+      if (!quiet && miss.length && !confirm(`ยังไม่ได้แนบ ${miss.join(" และ ")}\nเมื่อออก Process Deviation ควรแนบรูปรายงานและรูปกราฟ · บันทึกไปก่อนไหม?`)) { box.querySelector("#psSlots").scrollIntoView({ block: "nearest" }); return false; }
+      btn.disabled = true; let ok = true;
       for (const [i, y] of g.entries()) {
         const z = JSON.parse(JSON.stringify(y)); z.values = Object.assign({}, z.values, { ir_pd: "Y", ir_pdno: o.no.slice(0, 200), ir_pddate: o.dev, ir_pdrep: o.photo_rep || "", ir_pdgraph: o.photo_graph || "" });
         if (!z.values.ir_pdrep) delete z.values.ir_pdrep; if (!z.values.ir_pdgraph) delete z.values.ir_pdgraph;
@@ -139,9 +142,16 @@ function openPDSheet(g) {
           z.pdSheet = Object.assign({}, o, { _at: String(Date.now()), _by: S.user || "", _auto: JSON.stringify(au) }); }
         ok = (await saveItem(z)) && ok;
       }
-      e.target.disabled = false; if (!ok) return;
-      closeModal(); toast("บันทึก Process Deviation Data Sheet แล้ว"); if (S.view === "pd") viewPD();
+      btn.disabled = false; return ok;
     };
+    box.querySelector("#psSave").onclick = async e => { if (!(await save(e.currentTarget))) return; closeModal(); toast("บันทึก Process Deviation Data Sheet แล้ว"); if (S.view === "pd") viewPD(); };
+    const snap = JSON.stringify(read());
+    box.querySelectorAll("[data-psgo]").forEach(b => b.onclick = async () => {
+      const id = ord[oi + +b.dataset.psgo]; if (!id || !S.items[id]) return;
+      if (JSON.stringify(read()) !== snap) {  // มีการแก้ → บันทึกให้ก่อนไปฉบับถัดไป
+        if (!(await save(b, true))) { if (!confirm("บันทึกฉบับนี้ไม่สำเร็จ · ไปฉบับถัดไปโดยไม่บันทึกไหม?")) return; }
+        else toast("บันทึกแล้ว"); }
+      closeModal(); if (S.view === "pd") viewPD(); openPDSheet(groupOf(S.items[id])); });
   }, "wide");
 }
 function printPDSheet(o) {

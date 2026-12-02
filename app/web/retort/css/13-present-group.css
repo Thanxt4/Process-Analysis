@@ -17,3 +17,9 @@
 #pcsFull .pcs-nav{z-index:20;transform:none;top:calc(50% - 32px);touch-action:manipulation}
 #pcsFull .pcs-zoom{z-index:30}
 @media(max-width:900px){#pcsFull .pcs-nav{top:auto}}
+/* ===== Process Deviation Data Sheet: ปุ่ม ก่อนหน้า / ถัดไป บนหัวเอกสาร ===== */
+.ps-top>.ps-nav{display:flex;flex-direction:row;flex:none;align-items:center;gap:6px;margin-left:auto;align-self:center;min-width:0}
+.ps-nav span{font-weight:800;color:#334155;font-size:13.5px;white-space:nowrap;min-width:44px;text-align:center}
+.ps-nav button{white-space:nowrap;border:1.5px solid #bfdbfe!important;background:#eff6ff!important;color:#1d4ed8!important;font-weight:800;padding:7px 12px;border-radius:10px}.ps-nav button:not(:disabled):hover{background:#dbeafe!important}.ps-nav button:disabled{opacity:.4}
+.ps-top>.ps-nav+.ps-att{margin-left:0!important}
+@media(max-width:700px){.ps-top{flex-wrap:wrap}.ps-top>.ps-nav{order:9;flex:1 1 100%;justify-content:space-between;margin:6px 0 0}}
