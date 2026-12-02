@@ -88,10 +88,10 @@ function prDraw(){
     $("#prSup").innerHTML = `<option value="">ทั้งหมด (${sups.length} คน)</option>` + sups.map(v => `<option value="${esc(v)}" ${cur === v ? "selected" : ""}>${v ? esc(v) : "(ยังไม่ระบุ)"}</option>`).join("");
     if(cur === null) $("#prSup").value = ""; $("#prSort").value = PR.cs ? `${PR.cs.k}|${PR.cs.dir}` : ""; if($("#prSort").selectedIndex < 0) $("#prSort").value = "";
     $("#prPend").classList.toggle("on", !!PR.pend); }
-  { const nw = prBase().filter(x => prState(x) === "wait").length; $("#prPend").innerHTML = PR.pend ? `⏳ ค้าง PD ตอบ · ทั้งหมด <b>${nw}</b> เรื่อง <span>· แตะเพื่อกลับ</span>` : "⏳ ค้าง PD ตอบ · ทั้งหมด"; }
+  { const nw = prBase().filter(x => prState(x) === "wait").length; $("#prPend").innerHTML = PR.pend ? `${ic("hourglass", 15)} ค้าง PD ตอบ · ทั้งหมด <b>${nw}</b> เรื่อง <span>· แตะเพื่อกลับ</span>` : `${ic("hourglass", 15)} ค้าง PD ตอบ · ทั้งหมด`; }
   const L = PR.rows = prFilter(), ng = L.filter(isNG), n = ng.length, done = ng.filter(x => prState(x) !== "wait").length, over = ng.filter(x => prState(x) === "over").length;
   const nOk = L.filter(x => x.status === "ปกติ").length, nNa = L.length - n - nOk;
-  $("#prSum").innerHTML = (PR.pend ? `<span class="bad"><b>⏳ ปัญหาที่ PD ยังไม่ตอบกลับ ทุกวันที่</b> (ย้อนหลังถึง ${thDate(start)})</span>` : `<span>ช่วง <b style="color:var(--navy)">${start === end ? thDate(start) : `${thDate(start)} – ${thDate(end)}`}</b></span>`) + `<span>ทั้งหมด <b style="color:var(--navy)">${L.length}</b> รายการ</span>`
+  $("#prSum").innerHTML = (PR.pend ? `<span class="bad"><b>${ic("hourglass", 14)} ปัญหาที่ PD ยังไม่ตอบกลับ ทุกวันที่</b> (ย้อนหลังถึง ${thDate(start)})</span>` : `<span>ช่วง <b style="color:var(--navy)">${start === end ? thDate(start) : `${thDate(start)} – ${thDate(end)}`}</b></span>`) + `<span>ทั้งหมด <b style="color:var(--navy)">${L.length}</b> รายการ</span>`
     + `<span class="bad">พบปัญหา <b>${n}</b></span><span class="ok">ปกติ <b>${nOk}</b></span>${nNa ? `<span>ไม่มีกิจกรรม <b>${nNa}</b></span>` : ""}`
     + `<span class="ok">PD ตอบกลับแล้ว <b>${done}</b></span><span>ยังไม่ตอบกลับ <b>${n - done}</b></span>${over ? `<span class="bad">เกินกำหนด <b>${over}</b></span>` : ""}`
     + `<span title="Present ที่หน้า Retort Analysis › ผลตรวจ PC / GMP">ไม่รวม ${esc((PR.data.rt_procs || ["Retort&Store"]).join(", "))}${PR.data.rt_n ? ` <b>${PR.data.rt_n}</b> รายการ` : ""} · ดูที่ Retort Analysis</span>`;
@@ -101,7 +101,7 @@ function prDraw(){
   const C = prColsView(), cf = PR.cf || {}, CA = prCols(), lim = PR.lim || 400, LV = L.slice(0, lim);
   const cls = c => [c.pd ? "pdc" : "qcc", c.fz ? "fz" : ""].join(" ");
   $("#prBody").innerHTML = `${Object.keys(cf).length || PR.cs ? `<div class="pr-act">ตัวกรองคอลัมน์: ${Object.keys(cf).map(k => `<span>${esc((CA.find(c => c.k === k) || {}).l || k)} (${cf[k].size})</span>`).join("")}${PR.cs ? `<span>เรียง: ${esc((CA.find(c => c.k === PR.cs.k) || {}).l || "")} ${PR.cs.dir > 0 ? "↑" : "↓"}</span>` : ""}<button type="button" class="linkb" data-prclr="1">ล้างทั้งหมด</button></div>` : ""}
-    <div class="pr-tw"><table class="pr-t xl"><thead><tr><th class="eye fz" title="ดูแบบขยายเต็มจอ">👁</th>${C.map(c => `<th data-prcol="${esc(c.k)}" class="${c.pd ? "pdh" : "qch"} ${c.fz ? "fz" : ""} ${cf[c.k] ? "flt" : ""} ${PR.cs && PR.cs.k === c.k ? "srt" : ""}"><span>${c.fz ? "📌 " : ""}${esc(c.l)}</span><i class="fi">${PR.cs && PR.cs.k === c.k ? (PR.cs.dir > 0 ? "▲" : "▼") : cf[c.k] ? "⧩" : "▾"}</i></th>`).join("")}</tr></thead><tbody>`
+    <div class="pr-tw"><table class="pr-t xl"><thead><tr><th class="eye fz" title="ดูแบบขยายเต็มจอ">${ic("eye", 15)}</th>${C.map(c => `<th data-prcol="${esc(c.k)}" class="${c.pd ? "pdh" : "qch"} ${c.fz ? "fz" : ""} ${cf[c.k] ? "flt" : ""} ${PR.cs && PR.cs.k === c.k ? "srt" : ""}"><span>${c.fz ? ic("pushpin", 12) + " " : ""}${esc(c.l)}</span><i class="fi">${PR.cs && PR.cs.k === c.k ? (PR.cs.dir > 0 ? "▲" : "▼") : cf[c.k] ? "⧩" : "▾"}</i></th>`).join("")}</tr></thead><tbody>`
     + LV.map((x, i) => `<tr class="${isNG(x) ? "ng" : "okr"}"><td class="eye fz"><button type="button" class="pr-eye" data-pri="${i}" title="ดูแบบขยายเต็มจอ" aria-label="ดูแบบขยายเต็มจอ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></td>`
       + C.map(c => { if(c.photo){ const im = prMedia(x); return `<td class="ph ${cls(c)}">${im.length ? `<div class="thumbs prth">${im.map(prThumb).join("")}</div>${im.length > 3 ? `<span class="prmore">+${im.length - 3}</span>` : ""}` : `<span class="muted-s">–</span>`}</td>`; }
         const v = PRV(c, x); return `<td class="${c.long ? "lg" + c.long : ""} ${cls(c)}">${c.show ? c.show(x, i) : v ? `<div class="cv">${esc(v)}</div>` : ""}</td>`; }).join("") + `</tr>`).join("")
@@ -130,9 +130,9 @@ function prColPanel(){
   const pos = k => { const i = ord.indexOf(k); return i < 0 ? 1e4 + C.findIndex(c => c.k === k) : i; };
   const L = [...C].sort((a, b) => pos(a.k) - pos(b.k));
   $("#prCols").innerHTML = `<div class="pcf"><div class="pcf-h"><b>☰ จัดการคอลัมน์</b><button type="button" class="pcf-x" data-pcc="x" aria-label="ปิด">✕</button></div>
-    <p class="pcf-s">ติ๊ก = แสดง · 📌 = ตรึงไว้ซ้าย (เลื่อนตารางแล้วยังเห็น) · ▲▼ = ลำดับคอลัมน์ · จำไว้ในเครื่องนี้</p>
+    <p class="pcf-s">ติ๊ก = แสดง · ${ic("pushpin", 13)} = ตรึงไว้ซ้าย (เลื่อนตารางแล้วยังเห็น) · ▲▼ = ลำดับคอลัมน์ · จำไว้ในเครื่องนี้</p>
     <div class="pcc-l">${L.map((c, i) => `<div class="pcc-r ${c.pd ? "pd" : "qc"}"><label><input type="checkbox" data-pccs="${esc(c.k)}" ${hide.has(c.k) ? "" : "checked"}><span>${esc(c.l)}</span><small>${c.pd ? "PD" : "QC"}</small></label>
-      <button type="button" class="pin ${fz.has(c.k) ? "on" : ""}" data-pccf="${esc(c.k)}" title="ตรึงคอลัมน์">📌</button><button type="button" data-pccm="${i}|-1" ${i ? "" : "disabled"} aria-label="เลื่อนขึ้น">▲</button><button type="button" data-pccm="${i}|1" ${i < L.length - 1 ? "" : "disabled"} aria-label="เลื่อนลง">▼</button></div>`).join("")}</div>
+      <button type="button" class="pin ${fz.has(c.k) ? "on" : ""}" data-pccf="${esc(c.k)}" title="ตรึงคอลัมน์">${ic("pushpin", 15)}</button><button type="button" data-pccm="${i}|-1" ${i ? "" : "disabled"} aria-label="เลื่อนขึ้น">▲</button><button type="button" data-pccm="${i}|1" ${i < L.length - 1 ? "" : "disabled"} aria-label="เลื่อนลง">▼</button></div>`).join("")}</div>
     <div class="pcf-f"><button type="button" class="btn ghost" data-pcc="reset">คืนค่าเริ่มต้น</button><button type="button" class="btn pcf-go" data-pcc="x">เสร็จ</button></div></div>`;
   PRCC._list = L.map(c => c.k);
 }

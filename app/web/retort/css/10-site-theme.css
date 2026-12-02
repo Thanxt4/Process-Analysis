@@ -105,7 +105,6 @@ input:focus,select:focus,textarea:focus{border-color:var(--st-blue2)!important;b
 .lockbox a.sub{color:var(--st-blue)!important}
 /* ส่วนที่ยังเป็นสีกรมท่าของธีมเดิม → น้ำเงินไล่สีแบบหน้าหลัก */
 .pdv-head,.rn-head,.svx-hero,.kp.k1{background:radial-gradient(420px 140px at 92% -40px,rgba(251,146,60,.32),transparent 70%),linear-gradient(120deg,var(--st-blue) 0%,var(--st-blue2) 55%,#3b9cff 100%)!important;border-color:transparent!important;box-shadow:0 14px 30px -16px rgba(37,99,235,.55)!important}
-.gic{background:linear-gradient(135deg,var(--st-blue),var(--st-blue3))!important;color:#fff!important}
 button.k-all.on,button.pchip.on,button.chip.on,.rn-bar button.on,.an-bar button.on{background:linear-gradient(135deg,var(--st-blue),var(--st-blue3))!important;border-color:var(--st-blue2)!important;color:#fff!important}
 th.on{background:var(--st-blue2)!important;color:#fff!important}
 .pno{background:linear-gradient(135deg,var(--st-blue),var(--st-blue3))!important;color:#fff!important}
@@ -127,3 +126,6 @@ body:has(#lock:not(.hide)) > :not(#lock):not(script){visibility:hidden}   /* ร
 /* ===== เนื้อหาเต็มความกว้างจอ (ไม่เว้นที่ว่างซ้าย-ขวา) ===== */
 .wrap,.wrap.wide,.wrap.xwide,#main,#main.wide,header.top .wrap,.nav .in,.svx,.rn,.irl,.irf{max-width:none!important}
 @media(min-width:700px){#main.wrap,.wrap.sitebn-w{padding-left:20px!important;padding-right:20px!important}header.top .wrap{padding-left:20px!important;padding-right:20px!important}}
+
+/* ปุ่มค้นหาในช่องเพิ่ม/ค้นหา: สีน้ำเงินของธีม (ไอคอนกลุ่มปัญหาใช้สีของกลุ่มตามเดิม) */
+.addbar .gic{background:linear-gradient(135deg,var(--st-blue),var(--st-blue3))!important;color:#fff!important}

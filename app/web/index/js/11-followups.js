@@ -82,7 +82,7 @@ function renderFollow(){
       ${last ? `<div class="fu-last">${esc(last.text)} <i>· ${esc(last.by)} ${fuAt(last.at)}</i></div>` : ""}</button>`; };
   $("#fuList").innerHTML = list.length ? fuDays.map(d => { const L = list.filter(x => fuDay(x) === d), open = L.filter(x => x.status !== "done").length;
       return `<div class="fu-dayh ${d === today ? "today" : ""}"><b>${d === today ? "วันนี้ · " : d === shiftDay(today, -1) ? "เมื่อวาน · " : ""}รอบ ${thDate(d)}</b><span>${L.length} เรื่อง${open ? ` · ค้าง ${open}` : " · เสร็จหมดแล้ว"}</span></div>` + L.map(fuCard).join(""); }).join("")
-    : `<div class="card fu-empty">${q ? `ไม่พบเรื่องที่ค้นหา "${esc(FU.q.trim())}"` : FU.filter === "active" ? "ไม่มีเรื่องค้าง 👍 กด <b>เพิ่มเรื่อง</b> เพื่อเปิดเรื่องใหม่" : "ไม่มีเรื่องในหมวดนี้"}</div>`;
+    : `<div class="card fu-empty">${q ? `ไม่พบเรื่องที่ค้นหา "${esc(FU.q.trim())}"` : FU.filter === "active" ? "ไม่มีเรื่องค้าง · กด <b>เพิ่มเรื่อง</b> เพื่อเปิดเรื่องใหม่" : "ไม่มีเรื่องในหมวดนี้"}</div>`;
   // ปัญหาที่พบล่าสุด: แสดงเฉพาะเรื่องที่ติดตามแล้ว แยกตามวัน · เรียงวันที่ได้ · มีสถานะการติดตาม
   const asc = FU.issSort === "asc", open = store.get("pc_fuiss", "1") === "1";
   const fl = FU.issues.map(i => ({i, x: fuOf(i.sid)})).filter(r => r.x && (!q || [r.i.no, r.i.name, r.i.zone, r.i.note, r.i.inspector, r.x.owner, r.x.title].join(" ").toLowerCase().includes(q)))

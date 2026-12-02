@@ -7,7 +7,7 @@ function pdrCfgOpen(){
 }
 function pdrCfgClose(){ $("#pdrCfg").hidden = true; if(!document.querySelector(".sheet-bg.on")) document.body.style.overflow = ""; }
 function pdrCfgPin(err){
-  $("#pdrCfg").innerHTML = `<div class="pcf pcf-pin"><div class="pcf-h"><b>⚙ ตั้งค่าหัวข้อตอบกลับของ PD</b><button type="button" class="pcf-x" data-pcf="x" aria-label="ปิด">✕</button></div>
+  $("#pdrCfg").innerHTML = `<div class="pcf pcf-pin"><div class="pcf-h"><b>${ic("gear", 16)} ตั้งค่าหัวข้อตอบกลับของ PD</b><button type="button" class="pcf-x" data-pcf="x" aria-label="ปิด">✕</button></div>
     <p>ใส่รหัสเพื่อแก้ไขหัวข้อ</p><input type="password" id="pcfPin" inputmode="numeric" autocomplete="off" placeholder="รหัส">${err ? `<p class="pcf-err">${esc(err)}</p>` : ""}
     <button type="button" class="btn pcf-go" data-pcf="pin">ยืนยัน</button></div>`;
   setTimeout(() => $("#pcfPin").focus(), 50);
@@ -15,7 +15,7 @@ function pdrCfgPin(err){
 const PCF_T = [["text", "ข้อความยาว"], ["line", "ข้อความสั้น"], ["date", "วันที่"]];
 function pdrCfgDraw(){
   const R = PCFG.rows;
-  $("#pdrCfg").innerHTML = `<div class="pcf"><div class="pcf-h"><b>⚙ ตั้งค่าหัวข้อตอบกลับของ PD</b><button type="button" class="pcf-x" data-pcf="x" aria-label="ปิด">✕</button></div>
+  $("#pdrCfg").innerHTML = `<div class="pcf"><div class="pcf-h"><b>${ic("gear", 16)} ตั้งค่าหัวข้อตอบกลับของ PD</b><button type="button" class="pcf-x" data-pcf="x" aria-label="ปิด">✕</button></div>
     <p class="pcf-s">หัวข้อหลัก (Containment · Root Cause · Corrective · Preventive · Noti No · Due date) มีให้เสมอ · ตั้งหัวข้อเพิ่มเติมได้ที่นี่ ทุกคนจะเห็นชุดเดียวกันในฟอร์มตอบกลับ</p>
     <div class="pcf-l">${R.length ? R.map((f, i) => `<div class="pcf-r"><span class="pcf-n">${i + 1}</span>
       <input type="text" data-pcfl="${i}" maxlength="60" value="${esc(f.label)}" placeholder="ชื่อหัวข้อ เช่น ผู้รับผิดชอบ">

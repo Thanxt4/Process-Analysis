@@ -25,7 +25,7 @@ function pdPanel(s){
       ${pdrExtraDefs(x).map((f, i) => { const v = ((x.extra || []).find(e => e.k === f.label) || {}).v || "";
         return `<label class="pdr-l">${esc(f.label)}${f.hint ? ` <small>(${esc(f.hint)})</small>` : ""}${f.type === "date" ? `<input type="date" data-pdrf="${i}" value="${esc(v)}">`
           : f.type === "line" ? `<input type="text" data-pdrf="${i}" maxlength="300" value="${esc(v)}">` : `<textarea rows="2" data-pdrf="${i}">${esc(v)}</textarea>`}</label>`; }).join("")}
-      <div class="pdr-cfg"><button type="button" class="linkb" data-pdrcfg="1">⚙ ตั้งค่าหัวข้อเพิ่มเติม (ใช้รหัส)</button></div>
+      <div class="pdr-cfg"><button type="button" class="linkb" data-pdrcfg="1">${ic("gear", 14)} ตั้งค่าหัวข้อเพิ่มเติม (ใช้รหัส)</button></div>
       <div class="pdr-acts"><button type="button" class="btn" data-pdrsave="${s.id}">บันทึกคำตอบ</button><button type="button" class="btn ghost" data-pdrcancel="${s.id}">ยกเลิก</button>${pdrEmpty(d) ? "" : `<button type="button" class="btn ghost danger" data-pdrdel="${s.id}">ลบคำตอบ</button>`}</div></div></div>`; }
   return `<div class="pdr" data-pdr="${s.id}">${head}${pdrEmpty(d) ? `<p class="pdr-none">${canPD ? "ยังไม่มีการตอบกลับ · กด “ตอบกลับ” เพื่อบันทึกว่าแก้ไขอะไร อย่างไร" : "ยังไม่มีการตอบกลับจาก PD"}</p>` : pdrReadHtml(d)}</div>`;
 }

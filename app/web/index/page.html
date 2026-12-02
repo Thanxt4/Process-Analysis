@@ -152,11 +152,11 @@
     <div class="card pr-box" id="presentBox">
       <div class="pr-top">
         <div class="pr-ttl"></div>
-        <button type="button" class="btn ghost sm pr-cfg" data-pdrcfg="1" title="ตั้งค่าหัวข้อตอบกลับของ PD (ใช้รหัส)">⚙ ตั้งค่าหัวข้อตอบกลับ</button>
+        <button type="button" class="btn ghost sm pr-cfg" data-pdrcfg="1" title="ตั้งค่าหัวข้อตอบกลับของ PD (ใช้รหัส)"><svg class="ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg> ตั้งค่าหัวข้อตอบกลับ</button>
         <div class="seg pr-view" id="prView"><button data-v="table" class="on">▦ ตาราง</button><button data-v="slide">▶ Present สไลด์</button></div>
       </div>
       <div class="pr-quick">
-        <button type="button" class="pr-pend" id="prPend" title="ปัญหาที่ PD ยังไม่ตอบกลับ ทุกวันที่ (ย้อนหลัง 400 วัน)">⏳ ค้าง PD ตอบ · ทั้งหมด</button>
+        <button type="button" class="pr-pend" id="prPend" title="ปัญหาที่ PD ยังไม่ตอบกลับ ทุกวันที่ (ย้อนหลัง 400 วัน)"><svg class="ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px"><path d="M6 2h12M6 22h12M7 2v4a5 5 0 0 0 10 0V2M7 22v-4a5 5 0 0 1 10 0v4"/></svg> ค้าง PD ตอบ · ทั้งหมด</button>
         <div class="pr-sel"><label>PD Supervisor<select id="prSup"><option value="">ทั้งหมด</option></select></label>
           <label>เรียง<select id="prSort"><option value="">ปัญหาก่อน · ใหม่→เก่า</option><option value="round|-1">วันที่ ใหม่→เก่า</option><option value="round|1">วันที่ เก่า→ใหม่</option><option value="supervisor|1">PD Supervisor ก→ฮ</option><option value="notify_to|1">ผู้รับแจ้ง ก→ฮ</option><option value="zone|1">พื้นที่ ก→ฮ</option><option value="pdst|1">สถานะตอบกลับ PD</option></select></label></div>
       </div>

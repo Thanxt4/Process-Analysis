@@ -42,7 +42,7 @@ function drawProb(){
   const rows = tiles.map(t => { const on = PB.open === t.a.area_id, bad = t.n > 0;
     const srt = [...t.arr].sort((p, q) => String(q.at).localeCompare(String(p.at))), lastX = srt[0], ph = srt.flatMap(x => x.media || []);
     const vid = ph.length && ph[0].kind === "video";
-    const phH = ph.length ? `<span class="pb-ph thumbs">${ph.map((m, k) => `<div${k ? ' class="more"' : ""}><img src="${m.thumb || m.poster}" data-full="${m.poster}" loading="lazy" decoding="async" alt="" ${m.kind === "video" ? `data-video="${m.url}"` : ""}></div>`).join("")}<i class="pb-phn">${vid ? "▶" : "📷"} ${ph.length}</i></span>`
+    const phH = ph.length ? `<span class="pb-ph thumbs">${ph.map((m, k) => `<div${k ? ' class="more"' : ""}><img src="${m.thumb || m.poster}" data-full="${m.poster}" loading="lazy" decoding="async" alt="" ${m.kind === "video" ? `data-video="${m.url}"` : ""}></div>`).join("")}<i class="pb-phn">${vid ? "▶" : ic("camera", 12)} ${ph.length}</i></span>`
       : `<span class="pb-ph none">${bad ? "ไม่มีรูป" : "✓"}</span>`;
     const who = bad ? (lastX && lastX.inspector) : (t.okx && t.okx.inspector);
     const tile = `<button type="button" class="pb-t pbc ${bad ? "lv" + lv(t.n) : "okt"} ${on ? "on" : ""}" data-pa="${esc(t.a.area_id)}" title="${esc(t.a.name)}">${phH}
