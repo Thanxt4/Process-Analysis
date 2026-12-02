@@ -215,3 +215,8 @@ html body .hb-head .seg button.on{color:#1e3a8a!important}
   html body nav.tabs .tab-ind svg{width:18px!important;height:18px!important}
   html body nav.tabs em.tcount{top:6px!important}
 }
+
+/* Items: ตัวกรอง + เรียง อยู่แถวเดียวกับวันที่ (ไม่มีช่องค้นหา) */
+.toolbar.ck-date{align-items:center}
+.toolbar.ck-date #editBtn{margin-left:auto}
+@media(max-width:699px){html body .toolbar.ck-date select#sortSel{display:inline-block!important;max-width:150px}}

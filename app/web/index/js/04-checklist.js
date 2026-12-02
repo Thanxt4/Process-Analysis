@@ -67,7 +67,7 @@ function ckPickDraw(data){
 }
 $("#ckPick").addEventListener("click", e => {
   const d = e.target.closest("[data-ckdeck]"); if(d){ CKV.deck = d.dataset.ckdeck; CKV.zone = ""; CKV.pick = false; store.set("pc_ckdeck", CKV.deck); store.set("pc_ckzone", ""); renderChecklist(); return; }
-  const z = e.target.closest("[data-ckzone]"); if(z){ CKV.zone = z.dataset.ckzone; CKV.pick = true; store.set("pc_ckzone", CKV.zone); renderChecklist().then(() => { const t = $("#ckFilt"); if(t) t.scrollIntoView({behavior: "smooth", block: "start"}); }); }
+  const z = e.target.closest("[data-ckzone]"); if(z){ CKV.zone = z.dataset.ckzone; CKV.pick = true; store.set("pc_ckzone", CKV.zone); renderChecklist().then(() => { const t = $(".ck-date"); if(t) t.scrollIntoView({behavior: "smooth", block: "start"}); }); }
 });
 async function renderChecklist(){
   if($("#tab-check").classList.contains("on")) loadHeatmap();
