@@ -1,6 +1,6 @@
 /* ---------- เข้าสู่ระบบ: หัวหน้า (Supervisor) / พนักงาน ---------- */
 const STAFF_TABS = ["log", "list", "runs", "survey"];  // Process Deviation: เฉพาะรหัสหัวหน้า
-const MOBILE_TABS = ["log", "list", "runs", "survey"];
+const MOBILE_TABS = ["log", "list", "board", "runs", "survey"];  // Dashboard: เฉพาะหัวหน้า
 const MOBILE_MQ = matchMedia("(max-width:700px), (hover:none) and (pointer:coarse) and (max-height:500px)");
 MOBILE_MQ.addEventListener("change", () => { if (typeof renderNav === "function" && S.loaded !== undefined) { renderNav(); render(); } });
 const ROLE_NAME = { sup: "หัวหน้า", staff: "พนักงาน" };

@@ -3,16 +3,17 @@ const UI_DEFAULT = {
   brand: "LINE QC / RETORT ANALYSIS", title: "บันทึกปัญหา Retort", subtitle: "หาสาเหตุ · วิเคราะห์แนวโน้ม",
   stamp: "i-Tail Corporation: Retort Analysis",
   navy: "#1b2a41", amber: "#f59e0b", scale: 100,
-  tabs: [{ k: "log", label: "บันทึก", show: true }, { k: "list", label: "รายการ", show: true }, { k: "pd", label: "Process Deviation", show: true }, { k: "runs", label: "รอบหม้อ", show: true }, { k: "analyze", label: "วิเคราะห์", show: true }, { k: "pcgmp", label: "ผลตรวจ PC / GMP", show: true },
+  tabs: [{ k: "log", label: "บันทึก", show: true }, { k: "list", label: "รายการ", show: true }, { k: "pd", label: "Process Deviation", show: true }, { k: "runs", label: "รอบหม้อ", show: true }, { k: "board", label: "Dashboard", show: true }, { k: "analyze", label: "วิเคราะห์", show: true }, { k: "pcgmp", label: "ผลตรวจ PC / GMP", show: true },
     { k: "progs", label: "โปรแกรม", show: true }, { k: "survey", label: "Survey", show: true }, { k: "ai", label: "AI", show: true }, { k: "settings", label: "ตั้งค่า", show: true }, { k: "ui", label: "ปรับแต่ง", show: true }],
   defaultTab: "log",
   dsStart: "07:00", dsEnd: "17:30",
   steps: ["เวลา", "พื้นที่", "หม้อ", "ปัญหา", "รายละเอียด"],
   form: { photo: true, action: true, impact: true, program: true, more: true, todaybar: true, recent: true, maxPhotos: 8 },
   dash: { insight: true, trend: true, groups: true, hours: true, heat: true, more: true, days: 14 },
+  board: { top: 5 },  // Dashboard: จำนวนอันดับ Top N
   groups: {}, aiQuick: null
 };
-const VIEW_ICON = { pcgmp: "check", log: "plus", list: "list", analyze: "chart", progs: "thermo", survey: "tool", runs: "target", irlist: "alert", pd: "alert", ai: "spark", settings: "settings", ui: "palette" };
+const VIEW_ICON = { board: "pie", pcgmp: "check", log: "plus", list: "list", analyze: "chart", progs: "thermo", survey: "tool", runs: "target", irlist: "alert", pd: "alert", ai: "spark", settings: "settings", ui: "palette" };
 let U = JSON.parse(JSON.stringify(UI_DEFAULT));
 /* รวมค่าตั้งต้นกับค่าที่บันทึกไว้ และตรวจทุกค่า (สี/เวลา/ข้อความ) ก่อนใช้ */
 function uiCfg(raw) {
@@ -39,6 +40,7 @@ function uiCfg(raw) {
     dsStart, dsEnd, steps: D.steps.map((s, i) => { const v = str((c.steps || [])[i], s, 16); return i === 4 && v === "สาเหตุ" ? s : v; }),  // ขั้นที่ 5 ไม่มีสาเหตุแล้ว
     form: Object.fromEntries(Object.entries(D.form).map(([k, v]) => [k, k === "maxPhotos" ? Math.min(8, Math.max(1, parseInt(f[k], 10) || v)) : bool(f[k], v)])),
     dash: Object.fromEntries(Object.entries(D.dash).map(([k, v]) => [k, k === "days" ? ([7, 14, 30, 90].includes(+ds[k]) ? +ds[k] : v) : bool(ds[k], v)])),
+    board: { top: [3, 5, 10, 15, 20].includes(+((c.board || {}).top)) ? +c.board.top : 5 },
     groups, aiQuick: Array.isArray(c.aiQuick) ? c.aiQuick.map(q => str(q, "", 200)).filter(Boolean).slice(0, 12) : null
   };
 }

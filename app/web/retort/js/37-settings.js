@@ -20,6 +20,9 @@ function viewSettings() {
   let h = ro ? `<div class="alert a-warn">${I("info")}<div style="flex:1">ดูได้อย่างเดียว · ผู้ดูแลกดปลดล็อกเพื่อแก้หัวข้อ/สาเหตุ/รายชื่อ Retort</div><button class="pri sm" id="unlock">ปลดล็อกแก้ไข</button></div>` : "";
   h += `<div class="alert a-info">${I("info")}<div>เพิ่มหัวข้อปัญหาและสาเหตุได้ที่นี่ หัวข้อที่ปิดไว้จะไม่ขึ้นในหน้าบันทึก แต่ข้อมูลเก่ายังอยู่ในการวิเคราะห์</div></div>`;
 
+  // Dashboard: จำนวนอันดับ Top N (ทุกเครื่องเห็นเหมือนกัน)
+  h += `<div class="card">${sec("pie", "Dashboard", "จำนวนอันดับที่แสดงในการ์ด Top (ปัญหา · หม้อ · สาเหตุ · กลุ่ม · Plant)")}
+    <div class="row sp" style="flex-wrap:wrap;gap:8px"><span class="lab" style="margin:0">แสดง Top</span><div class="seg" style="width:auto">${BD_TOPS.map(n => `<button data-bdtop="${n}" class="${bdTop() === n ? "on" : ""}" ${ro ? "disabled" : ""}>Top ${n}</button>`).join("")}</div></div></div>`;
   h += "<!--ADDCAT-->";  // กล่องเพิ่มหัวข้อ: อยู่บนสุดก่อนรายการหัวข้อ (ไม่ลอยตามจอ)
   S.config.categories.forEach((c, ci) => {
     if (c.deleted) return;  // หัวข้อที่ลบแล้ว (เก็บไว้ให้ประวัติเก่าแสดงชื่อได้)
@@ -72,6 +75,7 @@ function viewSettings() {
   m.onclick = e => {
     const b = e.target.closest("button"); if (!b) return; const ds = b.dataset; const C = S.config.categories;
     const redo = () => { saveConfig(); const y = window.scrollY; viewSettings(); window.scrollTo(0, y); };
+    if (ds.bdtop) { const c = JSON.parse(JSON.stringify(U)); c.board = { top: +ds.bdtop }; S.config.ui = c; applyUI(); redo(); toast(`Dashboard แสดง Top ${ds.bdtop} แล้ว`); return; }
     if (ds.cact) { C[+ds.cact].active = ds.v === "1"; redo(); }
     else if (ds.cadd) { const inp = $("#newCause" + ds.cadd); const v = inp.value.trim(); if (v && !C[+ds.cadd].causes.includes(v)) { C[+ds.cadd].causes.push(v); redo(); } }
     else if (ds.cdel) { const [ci, i] = ds.cdel.split(".").map(Number); confirmBox(`ลบสาเหตุ "${C[ci].causes[i]}"? รายการเก่ายังเก็บชื่อสาเหตุนี้ไว้`, () => { C[ci].causes.splice(i, 1); redo(); }); }
