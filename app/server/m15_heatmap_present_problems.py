@@ -197,7 +197,7 @@ def api_present_xlsx(request: Request, start: Optional[str] = None, end: Optiona
                 xlabs.append(e["k"])
     cols = [("วันที่", 11), ("เวลา", 7), ("กะ", 5), ("Plant", 8), ("พื้นที่", 16), ("ประเภท", 10), ("กระบวนการ", 12), ("เลขที่", 6), ("หัวข้อ Checklist", 30),
             ("เรื่อง (หัวข้อเพิ่มเติม)", 22), ("ลูกค้า", 12), ("ผลการตรวจ", 10), ("รายละเอียดที่พบ", 40), ("สาเหตุ (QC)", 26), ("การแก้ไข (QC)", 26), ("หมายเหตุ", 20),
-            ("จำนวน", 8), ("ผู้ตรวจ", 14), ("ผู้รับแจ้ง", 14), ("Supervisor", 14), ("จำนวนรูป", 8), ("รูป", 22), ("สถานะตอบกลับ PD", 14),
+            ("จำนวน", 8), ("ผู้ตรวจ", 14), ("ผู้รับแจ้ง", 14), ("PD Supervisor", 14), ("จำนวนรูป", 8), ("รูป", 22), ("สถานะตอบกลับ PD", 14),
             ("Containment Action", 30), ("Root Cause Analysis", 30), ("Corrective Action", 30), ("Preventive Action", 30), ("Noti No", 12), ("Due date", 11)] \
         + [(l, 22) for l in xlabs] + [("PD ผู้ตอบ", 14), ("ตอบเมื่อ", 16)]
     PC, PI = 20, 21  # คอลัมน์ จำนวนรูป / รูป: ต่อจากส่วนของ QC (ก่อนส่วนของ PD)
@@ -277,6 +277,15 @@ def api_present_xlsx(request: Request, start: Optional[str] = None, end: Optiona
                     headers={"Content-Disposition": f'attachment; filename="{fn}"'})
 
 
+def _edits_of(r) -> list:
+    """ประวัติการแก้ไขผลตรวจ (ล่าสุดอยู่หน้า) · ใช้แสดงว่า QC แก้ไขอะไร เมื่อไร โดยใคร"""
+    try:
+        L = json.loads(r.get("edit_log") or "[]")
+        return list(reversed(L))[:10] if isinstance(L, list) else []
+    except ValueError:
+        return []
+
+
 @app.get("/api/problems")
 def api_problems(start: Optional[str] = None, end: Optional[str] = None, all: int = 0):
     """หน้ารวมปัญหา: ผลตรวจที่ "พบปัญหา" ในช่วงวันที่ (รอบ) ที่เลือก · เฉพาะ Checklist ของโรงงานผู้ใช้"""
@@ -315,7 +324,7 @@ def api_problems(start: Optional[str] = None, end: Optional[str] = None, all: in
             except ValueError:
                 q = None
             out.append({"sid": r["id"], "extra": bool(it.get("extra")), "plant": plant_of_zone(it.get("zone_id")), "shift": shift_of(r["created_at"]), "status": r["status"],
-                        "late": bool(r.get("late")), "edited_at": r.get("edited_at") or "", "pages": pgs,
+                        "late": bool(r.get("late")), "edited_at": r.get("edited_at") or "", "edits": _edits_of(r), "pages": pgs,
                         "qty": (q or {}).get("total") if isinstance(q, dict) else None, "qty_unit": ((it.get("qty") or {}).get("unit") or "") if it.get("qty") else "", "round": r["round_date"], "at": r["created_at"], "area_id": r["area_id"],
                         "no": it.get("no", ""), "name": it.get("name", r["area_id"]), "zone": it.get("zone", ""),
                         "deck": zdeck.get(it.get("zone_id"), "pc"), "proc": it.get("proc", ""), "cust": _cust_norm(it.get("cust")), "inspector": r["inspector"],

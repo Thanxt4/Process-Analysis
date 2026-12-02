@@ -90,7 +90,7 @@ def api_notifications(request: Request, name: str = "", days: int = Query(14, ge
         for r in nrows:
             if not item_in_fac(r["area_id"]):
                 continue
-            role = "ผู้รับแจ้ง" if same(r["notify_to"]) else "Supervisor" if same(r["supervisor"]) else ""
+            role = "ผู้รับแจ้ง" if same(r["notify_to"]) else "PD Supervisor" if same(r["supervisor"]) else ""
             if not role or same(r["inspector"]):
                 continue
             try:

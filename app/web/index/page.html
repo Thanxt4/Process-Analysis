@@ -155,6 +155,11 @@
         <button type="button" class="btn ghost sm pr-cfg" data-pdrcfg="1" title="ตั้งค่าหัวข้อตอบกลับของ PD (ใช้รหัส)">⚙ ตั้งค่าหัวข้อตอบกลับ</button>
         <div class="seg pr-view" id="prView"><button data-v="table" class="on">▦ ตาราง</button><button data-v="slide">▶ Present สไลด์</button></div>
       </div>
+      <div class="pr-quick">
+        <button type="button" class="pr-pend" id="prPend" title="ปัญหาที่ PD ยังไม่ตอบกลับ ทุกวันที่ (ย้อนหลัง 400 วัน)">⏳ ค้าง PD ตอบ · ทั้งหมด</button>
+        <div class="pr-sel"><label>PD Supervisor<select id="prSup"><option value="">ทั้งหมด</option></select></label>
+          <label>เรียง<select id="prSort"><option value="">ปัญหาก่อน · ใหม่→เก่า</option><option value="round|-1">วันที่ ใหม่→เก่า</option><option value="round|1">วันที่ เก่า→ใหม่</option><option value="supervisor|1">PD Supervisor ก→ฮ</option><option value="notify_to|1">ผู้รับแจ้ง ก→ฮ</option><option value="zone|1">พื้นที่ ก→ฮ</option><option value="pdst|1">สถานะตอบกลับ PD</option></select></label></div>
+      </div>
       <div class="pb-bar pr-bar">
         <div class="seg" id="prRange"><button data-d="1">วันนี้</button><button data-d="7" class="on">7 วัน</button><button data-d="30">30 วัน</button><button data-d="90">90 วัน</button></div>
         <div class="pb-dates"><input type="date" id="prStart" aria-label="ตั้งแต่วันที่"><span>ถึง</span><input type="date" id="prEnd" aria-label="ถึงวันที่"></div>
@@ -306,7 +311,7 @@
         <div class="who2">
           <div><label class="f" for="notifyTo">ผู้รับแจ้ง <span class="note">(แจ้งปัญหานี้ให้ใคร)</span></label>
             <input type="text" id="notifyTo" maxlength="120" list="inspList" autocomplete="off" placeholder="พิมพ์ชื่อ หรือเลือกจากรายชื่อ"></div>
-          <div><label class="f" for="supervisorIn">Supervisor <span class="note">(ผู้ดูแลพื้นที่)</span></label>
+          <div><label class="f" for="supervisorIn">PD Supervisor <b class="req" title="ต้องกรอก">*</b> <span class="note">(ผู้ดูแลพื้นที่ฝ่ายผลิต · ต้องกรอก)</span></label>
             <input type="text" id="supervisorIn" maxlength="120" list="inspList" autocomplete="off" placeholder="พิมพ์ชื่อ หรือเลือกจากรายชื่อ"></div>
         </div>
       </div>

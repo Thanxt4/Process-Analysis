@@ -140,6 +140,52 @@ def _remove_media(fn: str):
 REPORT_DEPTS = ("QC",)  # แผนกที่ส่ง/แก้ผลตรวจได้ · แผนกอื่น (เช่น PD) ดูผลและคุยในความคิดเห็นได้
 
 
+EDIT_FIELDS = (("status", "ผลการตรวจ"), ("topic", "เรื่อง"), ("note", "รายละเอียดที่พบ"), ("cause", "สาเหตุ"), ("action", "การแก้ไข"),
+               ("remark", "หมายเหตุ"), ("qty", "จำนวน"), ("notify_to", "ผู้รับแจ้ง"), ("supervisor", "PD Supervisor"))
+SUP_LABEL = "PD Supervisor"
+
+
+def _short(v, n: int = 160) -> str:
+    v = str(v or "").strip()
+    return v if len(v) <= n else v[:n - 1] + "…"
+
+
+def _qty_txt(v) -> str:
+    try:
+        q = json.loads(v) if isinstance(v, str) else v
+    except ValueError:
+        return str(v or "")
+    if not q:
+        return ""
+    if isinstance(q, dict):
+        rooms = q.get("rooms") or {}
+        return ", ".join(f"{k} {x}" for k, x in rooms.items()) if rooms else str(q.get("total", ""))
+    return str(q)
+
+
+def edit_log_add(old_log, by: str, old: dict, new: dict, media: str = "") -> tuple:
+    """เทียบค่าเดิมกับค่าใหม่ → (JSON ประวัติใหม่, รายการที่เปลี่ยน) · เก็บย้อนหลัง 30 ครั้ง"""
+    ch = []
+    for k, lab in EDIT_FIELDS:
+        if k not in new:
+            continue
+        a, b = (old.get(k) or ""), (new.get(k) or "")
+        if k == "qty":
+            a, b = _qty_txt(a), _qty_txt(b)
+        if str(a).strip() != str(b).strip():
+            ch.append({"f": lab, "a": _short(a), "b": _short(b)})
+    if media:
+        ch.append({"f": "รูป/วิดีโอ", "a": "", "b": media})
+    try:
+        log = json.loads(old_log or "[]")
+        log = log if isinstance(log, list) else []
+    except ValueError:
+        log = []
+    if ch:
+        log.append({"at": now().isoformat(timespec="seconds"), "by": by, "ch": ch})
+    return json.dumps(log[-30:], ensure_ascii=False), ch
+
+
 def _qc_only(request: Request):
     u = _me(request)
     if u and u.get("dept") not in REPORT_DEPTS:
@@ -171,6 +217,8 @@ async def api_create(request: Request):
         raise HTTPException(400, "กรุณาใส่ชื่อผู้ตรวจ")
     notify_to = _clean(str(form.get("notify_to") or ""))[:120] if status == "พบปัญหา" else ""
     supervisor = _clean(str(form.get("supervisor") or ""))[:120]
+    if status == "พบปัญหา" and not supervisor:
+        raise HTTPException(400, f"กรุณาใส่ {SUP_LABEL} (ผู้ดูแลพื้นที่ฝ่ายผลิต)")
     resp = "QC" if status == "พบปัญหา" else ""  # ผู้ตรวจตอบเอง · ฝ่ายผลิต (PD) ตอบเพิ่มได้ตามสมัครใจ (ไม่มีสถานะรอ)
     if status != "พบปัญหา":
         action = cause = ""
@@ -252,6 +300,8 @@ async def api_update(sid: str, request: Request):
     resp = "QC" if status == "พบปัญหา" else ""
     notify_to = _clean(str(form.get("notify_to") if form.get("notify_to") is not None else (row["notify_to"] or "")))[:120] if status == "พบปัญหา" else ""
     supervisor = _clean(str(form.get("supervisor") if form.get("supervisor") is not None else (row["supervisor"] or "")))[:120]
+    if status == "พบปัญหา" and not supervisor:
+        raise HTTPException(400, f"กรุณาใส่ {SUP_LABEL} (ผู้ดูแลพื้นที่ฝ่ายผลิต)")
     if status != "พบปัญหา":
         action = cause = ""
     qcfg = ITEM_MAP.get(row["area_id"], {}).get("qty")
@@ -283,10 +333,17 @@ async def api_update(sid: str, request: Request):
     if not pages:
         pages = [""]
 
+    kept_old = {fn for _, _, fn in saved} & old_files
+    n_add, n_del = len(saved) - len(kept_old), len(old_files - kept_old)
+    media = " · ".join(x for x in (f"เพิ่ม {n_add} ไฟล์" if n_add else "", f"ลบ {n_del} ไฟล์" if n_del else "") if x)
+    note_new = "\n\n".join(x for x in pages if x)
+    elog, _ = edit_log_add(row["edit_log"] if "edit_log" in row.keys() else None, _me_name(request, inspector), dict(row),
+                           {"status": status, "topic": topic, "note": note_new, "cause": cause, "action": action, "remark": remark,
+                            "qty": qty_s, "notify_to": notify_to, "supervisor": supervisor}, media)
     with db() as con:
-        con.execute("UPDATE submissions SET status=?, topic=?, inspector=?, note=?, pages=?, edited_at=?, remark=?, action=?, cause=?, qty=?, resp=?, notify_to=?, supervisor=? WHERE id=?",
-                    (status, topic, inspector, "\n\n".join(x for x in pages if x),
-                     json.dumps(pages, ensure_ascii=False), now().isoformat(timespec="seconds"), remark, action, cause, qty_s, resp, notify_to, supervisor, sid))
+        con.execute("UPDATE submissions SET status=?, topic=?, inspector=?, note=?, pages=?, edited_at=?, remark=?, action=?, cause=?, qty=?, resp=?, notify_to=?, supervisor=?, edit_log=? WHERE id=?",
+                    (status, topic, inspector, note_new,
+                     json.dumps(pages, ensure_ascii=False), now().isoformat(timespec="seconds"), remark, action, cause, qty_s, resp, notify_to, supervisor, elog, sid))
         con.execute("DELETE FROM images WHERE submission_id=?", (sid,))
         con.executemany("INSERT INTO images(submission_id, filename, seq, page) VALUES(?,?,?,?)",
                         [(sid, fn, seq, pg) for pg, seq, fn in saved])
@@ -325,14 +382,19 @@ async def api_sub_who(sid: str, request: Request):
     d = await request.json()
     nt, sv = _clean(str(d.get("notify_to") or ""))[:120], _clean(str(d.get("supervisor") or ""))[:120]
     with db() as con:
-        row = con.execute("SELECT status, area_id, round_date FROM submissions WHERE id=?", (sid,)).fetchone()
+        row = con.execute("SELECT status, area_id, round_date, notify_to, supervisor, edit_log FROM submissions WHERE id=?", (sid,)).fetchone()
         if not row:
             raise HTTPException(404, "ไม่พบผลตรวจนี้")
         if row["status"] != "พบปัญหา":
             raise HTTPException(400, "ระบุได้เฉพาะผลตรวจที่พบปัญหา")
         if not item_in_fac(row["area_id"]):
             raise HTTPException(403, "ผลตรวจนี้อยู่คนละโรงงาน")
-        con.execute("UPDATE submissions SET notify_to=?, supervisor=? WHERE id=?", (nt, sv, sid))
+        if not sv:
+            raise HTTPException(400, f"กรุณาใส่ {SUP_LABEL} (ผู้ดูแลพื้นที่ฝ่ายผลิต)")
+        elog, ch = edit_log_add(row["edit_log"], _me_name(request, ""), dict(row), {"notify_to": nt, "supervisor": sv})
+        if ch:
+            con.execute("UPDATE submissions SET notify_to=?, supervisor=?, edit_log=?, edited_at=? WHERE id=?",
+                        (nt, sv, elog, now().isoformat(timespec="seconds"), sid))
     regen_if_closed(date.fromisoformat(row["round_date"]))
     return {"ok": True, "notify_to": nt, "supervisor": sv}
 

@@ -1,12 +1,12 @@
 /* ================= Present ปัญหาแต่ละ case: ตาราง + สไลด์ · Excel / PDF ================= */
 const PR = { view: store.get("pc_prview", "table"), days: 7, start: "", end: "", deck: "all", reply: "all", q: "", rows: [], data: null, busy: false, pick: null, sig: "" };
-const prRangeOf = () => { const end = PR.end || CFG.current_round, start = PR.start || isoAdd(end, -(PR.days - 1)); return {start, end}; };
+const prRangeOf = () => { const end = PR.pend ? CFG.current_round : PR.end || CFG.current_round, start = PR.pend ? isoAdd(end, -399) : PR.start || isoAdd(end, -(PR.days - 1)); return {start, end}; };
 async function prLoad(force){
   if(!CFG || PR.busy) return;
-  const {start, end} = prRangeOf(), key = start + end;
+  const {start, end} = prRangeOf(), key = start + end + (PR.pend ? "p" : "");
   if(!force && PR.data && PR.key === key){ prDraw(); return; }
   PR.busy = true; if(!PR.data || PR.key !== key) $("#prBody").innerHTML = `<p class="muted-s">กำลังโหลด…</p>`;
-  try{ const d = await api(`/api/problems?start=${start}&end=${end}&all=1`);
+  try{ const d = await api(`/api/problems?start=${start}&end=${end}${PR.pend ? "" : "&all=1"}`);
     // กระบวนการ Retort&Store ไม่นำมา Present ที่นี่ (Present ที่หน้า Retort Analysis › ผลตรวจ PC / GMP)
     const rp = d.rt_procs || ["Retort&Store"]; d.rt_n = d.items.filter(x => rp.includes(x.proc)).length; d.items = d.items.filter(x => !rp.includes(x.proc));
     PR.data = d; PR.key = key; PR.pick = null; PR.lim = 400; }
@@ -40,7 +40,7 @@ function prCols(){
     {k: "qty", l: "จำนวน", v: x => x.qty == null ? "" : `${x.qty} ${x.qty_unit || ""}`.trim()},
     {k: "inspector", l: "ผู้ตรวจ", v: x => x.inspector || "", show: x => who(x.inspector)},
     {k: "notify_to", l: "ผู้รับแจ้ง", v: x => x.notify_to || "", show: x => who(x.notify_to)},
-    {k: "supervisor", l: "Supervisor", v: x => x.supervisor || "", show: x => who(x.supervisor)},
+    {k: "supervisor", l: "PD Supervisor", v: x => x.supervisor || "", show: x => who(x.supervisor)},
     {k: "photos", l: "รูป", v: x => String(prImgs(x).length), photo: 1},  // รูปที่ QC แนบ → อยู่ต่อจากส่วนของ QC (ก่อนส่วนของ PD)
     {k: "pdst", l: "สถานะตอบกลับ PD", v: x => ({wait: "ยังไม่ตอบกลับ", done: "ตอบแล้ว", over: "เกินกำหนด", na: "-"})[prState(x)], pd: 1,
       show: (x, i) => prStateTag(x) + (ME && ME.dept === "PD" && isNG(x) ? `<button type="button" class="pr-rep" data-prrep="${i}">✎ ${pdrEmpty(P(x)) ? "ตอบกลับ" : "แก้ไข"}</button>` : "")},
@@ -63,7 +63,9 @@ function prFilter(skip){
   const C = prCols(), cf = PR.cf || {};
   let L = prBase().filter(x => Object.entries(cf).every(([k, set]) => { if(k === skip || !set) return true; const c = C.find(y => y.k === k); return !c || set.has(PRV(c, x)); }));
   const cs = PR.cs, c = cs && C.find(y => y.k === cs.k);
-  if(c) L.sort((a, b) => (c.k === "round" ? (a.round + a.at).localeCompare(b.round + b.at) : PRV(c, a).localeCompare(PRV(c, b), "th", {numeric: true})) * cs.dir);
+  if(c) L.sort((a, b) => { if(c.k === "round") return (a.round + a.at).localeCompare(b.round + b.at) * cs.dir;
+    const va = PRV(c, a), vb = PRV(c, b); if(!va !== !vb) return va ? -1 : 1;  // ช่องว่าง (ยังไม่ระบุ) ไว้ท้ายเสมอ
+    return va.localeCompare(vb, "th", {numeric: true}) * cs.dir || (b.round + b.at).localeCompare(a.round + a.at); });
   else L.sort((a, b) => (isNG(b) - isNG(a)) || (b.round + b.at).localeCompare(a.round + a.at));  // เปิดมา: ปัญหาขึ้นก่อน แล้วใหม่ → เก่า
   return L;
 }
@@ -79,9 +81,14 @@ function prDraw(){
   document.querySelectorAll("#prDeck button").forEach(b => b.classList.toggle("on", b.dataset.k === PR.deck));
   document.querySelectorAll("#prReply button").forEach(b => b.classList.toggle("on", b.dataset.k === PR.reply));
   const {start, end} = prRangeOf(); $("#prStart").value = start; $("#prEnd").value = end; $("#prStart").max = $("#prEnd").max = CFG.current_round;
+  { const sups = [...new Set(prBase().map(x => x.supervisor || ""))].sort((a, b) => a.localeCompare(b, "th")), cur = PR.cf && PR.cf.supervisor && PR.cf.supervisor.size === 1 ? [...PR.cf.supervisor][0] : null;
+    $("#prSup").innerHTML = `<option value="">ทั้งหมด (${sups.length} คน)</option>` + sups.map(v => `<option value="${esc(v)}" ${cur === v ? "selected" : ""}>${v ? esc(v) : "(ยังไม่ระบุ)"}</option>`).join("");
+    if(cur === null) $("#prSup").value = ""; $("#prSort").value = PR.cs ? `${PR.cs.k}|${PR.cs.dir}` : ""; if($("#prSort").selectedIndex < 0) $("#prSort").value = "";
+    $("#prPend").classList.toggle("on", !!PR.pend); }
+  { const nw = prBase().filter(x => prState(x) === "wait").length; $("#prPend").innerHTML = PR.pend ? `⏳ ค้าง PD ตอบ · ทั้งหมด <b>${nw}</b> เรื่อง <span>· แตะเพื่อกลับ</span>` : "⏳ ค้าง PD ตอบ · ทั้งหมด"; }
   const L = PR.rows = prFilter(), ng = L.filter(isNG), n = ng.length, done = ng.filter(x => prState(x) !== "wait").length, over = ng.filter(x => prState(x) === "over").length;
   const nOk = L.filter(x => x.status === "ปกติ").length, nNa = L.length - n - nOk;
-  $("#prSum").innerHTML = `<span>ช่วง <b style="color:var(--navy)">${start === end ? thDate(start) : `${thDate(start)} – ${thDate(end)}`}</b></span><span>ทั้งหมด <b style="color:var(--navy)">${L.length}</b> รายการ</span>`
+  $("#prSum").innerHTML = (PR.pend ? `<span class="bad"><b>⏳ ปัญหาที่ PD ยังไม่ตอบกลับ ทุกวันที่</b> (ย้อนหลังถึง ${thDate(start)})</span>` : `<span>ช่วง <b style="color:var(--navy)">${start === end ? thDate(start) : `${thDate(start)} – ${thDate(end)}`}</b></span>`) + `<span>ทั้งหมด <b style="color:var(--navy)">${L.length}</b> รายการ</span>`
     + `<span class="bad">พบปัญหา <b>${n}</b></span><span class="ok">ปกติ <b>${nOk}</b></span>${nNa ? `<span>ไม่มีกิจกรรม <b>${nNa}</b></span>` : ""}`
     + `<span class="ok">PD ตอบกลับแล้ว <b>${done}</b></span><span>ยังไม่ตอบกลับ <b>${n - done}</b></span>${over ? `<span class="bad">เกินกำหนด <b>${over}</b></span>` : ""}`
     + `<span title="Present ที่หน้า Retort Analysis › ผลตรวจ PC / GMP">ไม่รวม ${esc((PR.data.rt_procs || ["Retort&Store"]).join(", "))}${PR.data.rt_n ? ` <b>${PR.data.rt_n}</b> รายการ` : ""} · ดูที่ Retort Analysis</span>`;
@@ -162,6 +169,20 @@ const prSel = () => PR.view === "slide" && PR.pick ? prSlideSort(PR.rows.filter(
 const PF = { list: [], i: 0, cover: false, ph: 0 };
 function prOpen(list, i, cover){ PF.list = list; PF.cover = !!cover; PF.i = cover ? -1 : i; PF.ph = 0; $("#prFull").hidden = false; document.body.style.overflow = "hidden"; prFullDraw(); }
 function prClose(){ $("#prFull").hidden = true; $("#prFull").innerHTML = ""; if(!document.querySelector(".sheet-bg.on")) document.body.style.overflow = ""; if(document.fullscreenElement) document.exitFullscreen().catch(() => {}); }
+// ประวัติการแก้ไขผลตรวจของ QC: แก้เมื่อไร โดยใคร แก้ช่องไหน จากอะไรเป็นอะไร
+function editSummary(s){
+  let L = s.edits; if(!L && s.edit_log){ try{ L = JSON.parse(s.edit_log).reverse(); }catch(e){ L = []; } }
+  const e = (L || [])[0]; if(!e) return `แก้ไขล่าสุด ${hm(s.edited_at)} น. (ไม่มีบันทึกว่าแก้ช่องไหน)`;
+  return `แก้ไขล่าสุด ${hm(e.at)} น.${e.by ? " โดย " + e.by : ""} · แก้: ${e.ch.map(c => c.f).join(", ")}`;
+}
+function prEditsHtml(x){
+  const L = x.edits || [], v = t => t ? esc(t) : `<i class="na">ว่าง</i>`;
+  const one = e => `<div class="pe-r"><div class="pe-h"><b>${thDate(e.at.slice(0, 10))} ${hm(e.at)} น.</b>${e.by ? ` · โดย ${nmd(e.by)}` : ""}</div>
+    <ul>${e.ch.map(c => `<li><b>${esc(c.f)}</b>${c.f === "รูป/วิดีโอ" ? ` ${esc(c.b)}` : `: ${v(c.a)} <span class="pe-ar">→</span> ${v(c.b)}`}</li>`).join("")}</ul></div>`;
+  return `<details class="pc-sec pe" ${L.length ? "" : ""}><summary><b>QC แก้ไขผลตรวจล่าสุด</b> <span>${thDate(x.edited_at.slice(0, 10))} ${hm(x.edited_at)} น.${L[0] && L[0].by ? " · โดย " + esc(L[0].by) : ""}${L[0] ? ` · แก้ ${esc(L[0].ch.map(c => c.f).join(", "))}` : ""}</span></summary>
+    ${L.length ? L.map(one).join("") : `<p class="muted-s">ไม่มีบันทึกว่าแก้ช่องไหน (แก้ไขก่อนระบบเริ่มเก็บประวัติการแก้ไข)</p>`}
+    <small class="muted-s">ประวัติการแก้ไขผลตรวจโดย QC หลังส่งครั้งแรก (ไม่รวมการตอบกลับของ PD)</small></details>`;
+}
 function prCaseBody(x, big){
   const im = prImgs(x), d = x.pdr || {}, na = `<span class="na">–</span>`;
   const b9 = im.slice(0, 9), rest = im.slice(9), n = b9.length, cols = n <= 1 ? 1 : n <= 4 ? 2 : 3, rows = Math.ceil(n / cols) || 1;
@@ -174,13 +195,14 @@ function prCaseBody(x, big){
     <div class="pc-info">
       <div class="pc-ckh"><span>หัวข้อ Checklist</span><b>${esc(`${x.no ? x.no + ". " : ""}${x.name}`)}</b>${x.topic ? `<em>เรื่อง: ${esc(x.topic)}</em>` : ""}</div>
       <div class="pc-grid">
-        ${kv("วันที่ / เวลา", prDate(x))}${kv("กะ", x.shift)}${kv("Plant", x.plant)}${kv("พื้นที่", x.zone)}
+        ${kv("วันที่ / เวลาที่ QC ส่งผลตรวจ", `${thDate((x.at || x.round).slice(0, 10))} ${hm(x.at)} น.` + ((x.at || "").slice(0, 10) !== x.round ? ` <small class="pc-rd">(นับเป็นรอบ ${thDate(x.round)}${x.late ? " · ส่งย้อนหลัง" : ""})</small>` : ""), 1)}${kv("กะ", x.shift)}${kv("Plant", x.plant)}${kv("พื้นที่", x.zone)}
         ${kv("ประเภท", x.deck === "gmp" ? "GMP" : x.deck === "retort" ? "Retort" : "Process Control")}${kv("กระบวนการ", x.proc)}
         ${kv("ลูกค้า", x.cust)}
         ${kv("ผลการตรวจ", `<span class="pill ng">${esc(x.status || "พบปัญหา")}</span>`, 1)}${x.qty != null ? kv("จำนวน", `${x.qty} ${x.qty_unit || ""}`) : ""}
-        ${kv("ผู้ตรวจ", nmd(x.inspector), 1)}${kv("ผู้รับแจ้ง", x.notify_to ? nmd(x.notify_to) : "", 1)}${kv("Supervisor", x.supervisor ? nmd(x.supervisor) : "", 1)}
-        ${x.edited_at ? kv("แก้ไขล่าสุด", `${thDate(bizISO(x.edited_at))} ${hm(x.edited_at)} น.`) : ""}${x.late ? kv("หมายเหตุการส่ง", "ส่งย้อนหลัง") : ""}
+        ${kv("ผู้ตรวจ", nmd(x.inspector), 1)}${kv("ผู้รับแจ้ง", x.notify_to ? nmd(x.notify_to) : "", 1)}${kv("PD Supervisor", x.supervisor ? nmd(x.supervisor) : "", 1)}
+${x.late ? kv("หมายเหตุการส่ง", "ส่งย้อนหลัง") : ""}
       </div>
+      ${x.edited_at ? prEditsHtml(x) : ""}
       <div class="pc-sec"><b>รายละเอียดที่พบ</b>${pgs.length > 1 ? pgs.map((p, i) => `<p><i>สไลด์ ${i + 1}${(p.media || []).length ? ` · ${p.media.length} รูป` : ""}:</i> ${esc(p.note || "-")}</p>`).join("") : `<p>${esc(x.note || "-")}</p>`}</div>
       <div class="pc-sec qc"><b>QC</b><p><i>สาเหตุ:</i> ${x.cause ? esc(x.cause) : na}</p><p><i>การแก้ไข:</i> ${x.action ? esc(x.action) : na}</p>${x.remark ? `<p><i>หมายเหตุ:</i> ${esc(x.remark)}</p>` : ""}</div>
       <div class="pc-sec pd"><b>การตอบกลับของ PD ${prStateTag(x)}${ME && ME.dept === "PD" ? `<button type="button" class="pc-rep" data-pf="reply">✎ ${pdrEmpty(d) ? "ตอบกลับ" : "แก้ไขคำตอบ"}</button>` : ""}</b>${pdrEmpty(d) ? `<p class="muted-s">ยังไม่มีการตอบกลับ</p>` : pdrReadHtml(d, !big)}</div>
@@ -251,7 +273,7 @@ function prPdf(list, mode){
       + list.map(x => `<tr><td>${thDate(x.round)}<br>${hm(x.at)}</td><td>${esc(x.shift || "")}</td><td>${esc(x.plant || "")}<br>${esc(x.zone)}${x.proc ? `<br><small>${esc(x.proc)}</small>` : ""}</td><td><b>${esc(prTitle(x))}</b>${x.note ? `<div>${esc(x.note)}</div>` : ""}${x.cause ? `<div><b>สาเหตุ:</b> ${esc(x.cause)}</div>` : ""}${x.action ? `<div><b>แก้ไข:</b> ${esc(x.action)}</div>` : ""}</td>
         <td>${esc(x.inspector)}</td><td>${esc(x.notify_to || "-")}</td><td>${esc(x.supervisor || "-")}</td><td>${pdrTxt(x.pdr || {})}</td><td>${prImgs(x).slice(0, 4).map(m => `<img src="${m.thumb}">`).join("")}</td></tr>`).join("") + `</tbody></table>`
     : list.map(x => { const im = prImgs(x).slice(0, 4);
-      return `<div class="pg"><div class="hd"><b>${esc(prTitle(x))}</b><span>${esc([x.plant, x.zone, x.proc].filter(Boolean).join(" · "))} · ${prDate(x)}${x.shift ? " · กะ " + esc(x.shift) : ""} · ผู้ตรวจ ${esc(x.inspector)}${x.notify_to ? " · ผู้รับแจ้ง " + esc(x.notify_to) : ""}${x.supervisor ? " · Supervisor " + esc(x.supervisor) : ""}</span></div>
+      return `<div class="pg"><div class="hd"><b>${esc(prTitle(x))}</b><span>${esc([x.plant, x.zone, x.proc].filter(Boolean).join(" · "))} · ${prDate(x)}${x.shift ? " · กะ " + esc(x.shift) : ""} · ผู้ตรวจ ${esc(x.inspector)}${x.notify_to ? " · ผู้รับแจ้ง " + esc(x.notify_to) : ""}${x.supervisor ? " · PD Supervisor " + esc(x.supervisor) : ""}</span></div>
         <div class="ph">${im.length ? im.map(m => `<img src="${m.url}">`).join("") : `<div style="color:#94a3b8">ไม่มีรูป</div>`}</div>
         <div>${x.note ? `<div class="bx"><b>รายละเอียดที่พบ</b>${esc(x.note)}</div>` : ""}<div class="bx qc"><b>QC</b>${x.cause ? `<div>สาเหตุ: ${esc(x.cause)}</div>` : ""}${x.action ? `<div>การแก้ไข: ${esc(x.action)}</div>` : ""}<div>ผู้รับแจ้ง: ${esc(x.notify_to || "ยังไม่ระบุ")}</div><div>Supervisor: ${esc(x.supervisor || "ยังไม่ระบุ")}</div></div><div class="bx"><b>การตอบกลับของ PD</b>${pdrTxt(x.pdr || {})}</div></div></div>`; }).join("");
   const html = `<!doctype html><html><head><meta charset="utf-8"><title>Present ปัญหา ${rng}</title><style>${css}</style></head><body>${rows}</body></html>`;
@@ -263,8 +285,8 @@ function prPdf(list, mode){
 }
 /* ----- ตัวควบคุมแถบด้านบน ----- */
 $("#prView").addEventListener("click", e => { const b = e.target.closest("[data-v]"); if(!b) return; PR.view = b.dataset.v; store.set("pc_prview", PR.view); prDraw(); });
-$("#prRange").addEventListener("click", e => { const b = e.target.closest("[data-d]"); if(!b) return; PR.days = +b.dataset.d; PR.start = PR.end = ""; prLoad(); });
-["#prStart", "#prEnd"].forEach(q => $(q).addEventListener("change", () => { let a = $("#prStart").value, b = $("#prEnd").value; if(!a || !b) return; if(a > b) [a, b] = [b, a]; PR.start = a; PR.end = b; prLoad(); }));
+$("#prRange").addEventListener("click", e => { const b = e.target.closest("[data-d]"); if(!b) return; PR.days = +b.dataset.d; PR.start = PR.end = ""; if(PR.pend){ PR.pend = false; PR.reply = "all"; } prLoad(); });
+["#prStart", "#prEnd"].forEach(q => $(q).addEventListener("change", () => { let a = $("#prStart").value, b = $("#prEnd").value; if(!a || !b) return; if(a > b) [a, b] = [b, a]; PR.start = a; PR.end = b; if(PR.pend){ PR.pend = false; PR.reply = "all"; } prLoad(); }));
 $("#prDeck").addEventListener("click", e => { const b = e.target.closest("[data-k]"); if(!b) return; PR.deck = b.dataset.k; prDraw(); });
 $("#prReply").addEventListener("click", e => { const b = e.target.closest("[data-k]"); if(!b) return; PR.reply = b.dataset.k; prDraw(); });
 $("#prQ").addEventListener("input", e => { clearTimeout(PR.t); PR.t = setTimeout(() => { PR.q = e.target.value.trim(); prDraw(); }, 200); });
@@ -280,3 +302,8 @@ $("#prBody").addEventListener("click", e => {
 });
 ckGo(store.get("pc_ckpg", "present"), true);
 
+
+/* ----- ค้าง PD ตอบทั้งหมด (ทุกวันที่) · กรอง/เรียงตาม PD Supervisor: ใช้ได้ทั้งตารางและการ์ดบนมือถือ ----- */
+$("#prPend").onclick = () => { PR.pend = !PR.pend; if(PR.pend){ PR.reply = "wait"; PR.start = PR.end = ""; } else PR.reply = "all"; PR.lim = 400; prLoad(true); };
+$("#prSup").onchange = e => { const v = e.target.value; PR.cf = PR.cf || {}; if(e.target.selectedIndex === 0) delete PR.cf.supervisor; else PR.cf.supervisor = new Set([v]); PR.lim = 400; prDraw(); };
+$("#prSort").onchange = e => { const v = e.target.value; if(!v) PR.cs = null; else { const [k, d] = v.split("|"); PR.cs = {k, dir: +d}; } prDraw(); };

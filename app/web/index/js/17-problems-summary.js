@@ -77,7 +77,7 @@ const pbWide = matchMedia("(min-width: 900px)");
 pbWide.addEventListener("change", () => { if(PB.data && PB.open) drawProb(); });
 // คำตอบฝ่ายผลิต (PD) ในหน้ารวมปัญหา + ช่องตอบสำหรับคนแผนก PD (ตอบหรือไม่ก็ได้)
 function whoChips(x){ const v = n => n ? nmd(n) : `<i class="na">ยังไม่ระบุ</i>`;
-  return `<div class="who-c"><span><b>ผู้รับแจ้ง</b> ${v(x.notify_to)}</span><span><b>Supervisor</b> ${v(x.supervisor)}</span></div>`; }
+  return `<div class="who-c"><span><b>ผู้รับแจ้ง</b> ${v(x.notify_to)}</span><span><b>PD Supervisor</b> ${v(x.supervisor)}</span></div>`; }
 function pbPD(x){ const h = whoChips(x) + (pdrEmpty(x.pdr) ? "" : `<div class="pdr pdr-sm"><div class="pdr-h"><span class="pdr-t">${I_PD}การตอบกลับของ PD</span></div>${pdrReadHtml(x.pdr, true)}</div>`); return h; }
 // เปิดผลตรวจแบบขยายเต็มจอ (หน้าต่างเดียวกับปุ่ม ขยาย ในฟอร์ม) · ปิดแล้วกลับมาหน้ารวมปัญหา
 var pbFull = false;

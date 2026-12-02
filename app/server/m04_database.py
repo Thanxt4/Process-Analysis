@@ -110,6 +110,8 @@ with db() as con:
         con.execute("ALTER TABLE submissions ADD COLUMN topic TEXT")
     if "edited_at" not in cols:
         con.execute("ALTER TABLE submissions ADD COLUMN edited_at TEXT")
+    if "edit_log" not in cols:  # ประวัติการแก้ไข: [{at, by, ch: [{f: ช่อง, a: เดิม, b: ใหม่}]}] (JSON)
+        con.execute("ALTER TABLE submissions ADD COLUMN edit_log TEXT")
     if "late" not in cols:  # ส่งย้อนหลัง (ส่งหลังรอบนั้นปิดแล้ว)
         con.execute("ALTER TABLE submissions ADD COLUMN late INTEGER NOT NULL DEFAULT 0")
     if "qty" not in cols:  # จำนวนที่นับ เช่น วัตถุดิบ Delay แยกห้อง (JSON)
