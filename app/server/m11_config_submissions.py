@@ -217,6 +217,8 @@ async def api_create(request: Request):
         raise HTTPException(400, "กรุณาใส่ชื่อผู้ตรวจ")
     notify_to = _clean(str(form.get("notify_to") or ""))[:120] if status == "พบปัญหา" else ""
     supervisor = _clean(str(form.get("supervisor") or ""))[:120]
+    if status == "พบปัญหา" and not notify_to:
+        raise HTTPException(400, "กรุณาใส่ผู้รับแจ้ง (แจ้งปัญหานี้ให้ใคร)")
     if status == "พบปัญหา" and not supervisor:
         raise HTTPException(400, f"กรุณาใส่ {SUP_LABEL} (ผู้ดูแลพื้นที่ฝ่ายผลิต)")
     resp = "QC" if status == "พบปัญหา" else ""  # ผู้ตรวจตอบเอง · ฝ่ายผลิต (PD) ตอบเพิ่มได้ตามสมัครใจ (ไม่มีสถานะรอ)
@@ -300,6 +302,8 @@ async def api_update(sid: str, request: Request):
     resp = "QC" if status == "พบปัญหา" else ""
     notify_to = _clean(str(form.get("notify_to") if form.get("notify_to") is not None else (row["notify_to"] or "")))[:120] if status == "พบปัญหา" else ""
     supervisor = _clean(str(form.get("supervisor") if form.get("supervisor") is not None else (row["supervisor"] or "")))[:120]
+    if status == "พบปัญหา" and not notify_to:
+        raise HTTPException(400, "กรุณาใส่ผู้รับแจ้ง (แจ้งปัญหานี้ให้ใคร)")
     if status == "พบปัญหา" and not supervisor:
         raise HTTPException(400, f"กรุณาใส่ {SUP_LABEL} (ผู้ดูแลพื้นที่ฝ่ายผลิต)")
     if status != "พบปัญหา":
@@ -389,6 +393,8 @@ async def api_sub_who(sid: str, request: Request):
             raise HTTPException(400, "ระบุได้เฉพาะผลตรวจที่พบปัญหา")
         if not item_in_fac(row["area_id"]):
             raise HTTPException(403, "ผลตรวจนี้อยู่คนละโรงงาน")
+        if not nt:
+            raise HTTPException(400, "กรุณาใส่ผู้รับแจ้ง (แจ้งปัญหานี้ให้ใคร)")
         if not sv:
             raise HTTPException(400, f"กรุณาใส่ {SUP_LABEL} (ผู้ดูแลพื้นที่ฝ่ายผลิต)")
         elog, ch = edit_log_add(row["edit_log"], _me_name(request, ""), dict(row), {"notify_to": nt, "supervisor": sv})

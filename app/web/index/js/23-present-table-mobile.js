@@ -66,7 +66,7 @@ function prCardHtml(x, i){
     ${im.length ? `<div class="thumbs pcd-ph">${im.map(m => `<div><img src="${m.thumb}" data-full="${m.url}" loading="lazy" alt=""></div>`).join("")}</div>` : ""}
     ${x.cause || x.action ? `<div class="pcd-qc">${x.cause ? `<p><b>สาเหตุ:</b> ${esc(x.cause)}</p>` : ""}${x.action ? `<p><b>การแก้ไข:</b> ${esc(x.action)}</p>` : ""}</div>` : ""}
     ${ng ? (isQC ? `<div class="pcd-f qc"><div class="pcd-ft">ผู้รับแจ้ง / PD Supervisor</div>
-        <label class="pcd-l">ผู้รับแจ้ง <small>แจ้งปัญหานี้ให้ใคร</small><input type="text" list="inspList" data-pcdw="notify_to" maxlength="120" value="${esc(x.notify_to || "")}" placeholder="พิมพ์ชื่อ หรือเลือก"></label>
+        <label class="pcd-l">ผู้รับแจ้ง <b class="req">*</b> <small>แจ้งปัญหานี้ให้ใคร · ต้องกรอก</small><input type="text" list="inspList" data-pcdw="notify_to" maxlength="120" value="${esc(x.notify_to || "")}" placeholder="พิมพ์ชื่อ หรือเลือก"></label>
         <label class="pcd-l">PD Supervisor <b class="req">*</b> <small>ผู้ดูแลพื้นที่ฝ่ายผลิต · ต้องกรอก</small><input type="text" list="inspList" data-pcdw="supervisor" maxlength="120" value="${esc(x.supervisor || "")}" placeholder="พิมพ์ชื่อ หรือเลือก"></label>
         <button type="button" class="btn pcd-save" data-pcdwho="${i}">บันทึก</button></div>`
       : `<div class="pcd-who"><span>ผู้รับแจ้ง: <b>${esc(x.notify_to || "–")}</b></span><span>PD Supervisor: <b>${esc(x.supervisor || "–")}</b></span></div>`) : ""}

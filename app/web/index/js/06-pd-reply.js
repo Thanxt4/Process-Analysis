@@ -345,6 +345,9 @@ $("#entryForm").addEventListener("submit", async e => {
   e.preventDefault();
   const name = $("#inspector").value.trim();
   if(!name){ toast("กรุณาใส่ชื่อผู้ตรวจ", true); return; }
+  if(sheetStatus === "พบปัญหา" && !$("#notifyTo").value.trim()){  // พบปัญหา: ต้องระบุผู้รับแจ้ง
+    const nt = $("#notifyTo"); nt.classList.add("need"); nt.scrollIntoView({block: "center", behavior: "smooth"}); setTimeout(() => nt.focus(), 300);
+    toast("กรุณาใส่ผู้รับแจ้ง (แจ้งปัญหานี้ให้ใคร)", true); return; }
   if(sheetStatus === "พบปัญหา" && !$("#supervisorIn").value.trim()){  // พบปัญหา: ต้องระบุ PD Supervisor ผู้ดูแลพื้นที่
     const sv = $("#supervisorIn"); sv.classList.add("need"); sv.scrollIntoView({block: "center", behavior: "smooth"}); setTimeout(() => sv.focus(), 300);
     toast("กรุณาใส่ PD Supervisor (ผู้ดูแลพื้นที่ฝ่ายผลิต)", true); return; }

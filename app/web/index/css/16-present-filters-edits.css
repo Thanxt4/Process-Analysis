@@ -17,7 +17,7 @@
 .pe-r .na{color:var(--slate-400);font-style:normal}
 /* ฟอร์ม: ช่องที่ต้องกรอก */
 b.req{color:var(--red-600);font-weight:800}
-#supervisorIn.need:placeholder-shown{border-color:var(--red-600)!important;box-shadow:0 0 0 4px rgba(220,38,38,.16)!important;background:var(--red-50)!important}
+#supervisorIn.need:placeholder-shown,#notifyTo.need:placeholder-shown{border-color:var(--red-600)!important;box-shadow:0 0 0 4px rgba(220,38,38,.16)!important;background:var(--red-50)!important}
 /* แถวลัด (อยู่นอกแถบตัวกรองที่เลื่อนด้านข้างบนมือถือ → เห็นเสมอ) */
 .pr-quick{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0 8px}
 .pr-pend b{font-size:16px}.pr-pend span{font-weight:600;font-size:12px;opacity:.85}

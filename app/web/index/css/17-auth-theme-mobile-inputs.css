@@ -1,0 +1,41 @@
+/* ===== หน้าเข้าสู่ระบบ / สมัครสมาชิก: ธีมเดียวกับในเว็บ =====
+   พื้นหลังโปร่ง → เห็นแสงพาสเทล/ลูกแก้วของเว็บ (วาดไว้ที่ html/body) · การ์ดแก้วสีขาว · แถบซ้ายสีน้ำเงินแบบแถบเมนู · ปุ่มส้มแบบปุ่ม Open */
+.auth{background:transparent!important}
+.auth::before{display:none!important}
+body:has(#auth:not([hidden])) > :not(#auth):not(.toast):not(script){visibility:hidden}   /* ซ่อนหน้าแอปด้านหลังตอนยังไม่เข้าสู่ระบบ */
+.authwrap{background:rgba(255,255,255,.74)!important;border:1px solid rgba(255,255,255,.85)!important;border-radius:28px!important;overflow:hidden;
+  box-shadow:0 30px 70px -30px rgba(30,64,175,.45),0 2px 6px rgba(15,23,42,.05)!important;-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5)}
+.authside{background:linear-gradient(160deg,var(--blue-700) 0%,var(--blue-600) 50%,#3b9cff 100%)!important;color:#fff!important}
+.authside::after{background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.9),rgba(255,255,255,0) 40%),linear-gradient(145deg,#ffcf9c,#ff9a3c)!important;opacity:.55!important;filter:none!important}
+.authlogo{background:#fff!important;color:var(--blue-700)!important;box-shadow:0 10px 24px -8px rgba(15,23,42,.45)!important;position:relative}
+.authlogo::after{content:"";position:absolute;top:-4px;right:-4px;width:14px;height:14px;border-radius:50%;background:var(--orange-500);border:3px solid #fff}
+.authside small{color:#fed7aa!important}
+.authside h1{color:#fff!important}
+.authside p{color:rgba(255,255,255,.88)!important}
+.authfeat li{color:#fff!important}
+.authfeat i{background:rgba(255,255,255,.18)!important;color:#fff!important;border:1px solid rgba(255,255,255,.28)}
+.authbox{background:transparent!important}
+.authbrand small{color:var(--orange-700)!important}.authbrand h2{color:var(--slate-900)!important}
+.authhead h2{color:var(--slate-900)!important;font-weight:800}
+.authhead p{color:var(--slate-500)!important}
+.authtabs{background:rgba(226,232,240,.7)!important;border:1px solid rgba(255,255,255,.8)}
+.authtabs::before{background:linear-gradient(135deg,var(--blue-700),var(--blue-500))!important;box-shadow:0 6px 14px -4px rgba(37,99,235,.55)!important}
+.authtabs button{color:var(--slate-600)!important}
+.authtabs button.on{color:#fff!important}
+.alab{color:var(--blue-800)!important}.alab span{color:var(--slate-500)!important}
+.authbox input,.authbox select{background:rgba(255,255,255,.9)!important;border:1.5px solid var(--bd,#c3d3ea)!important;border-radius:12px!important}
+.authbox input:focus,.authbox select:focus{border-color:var(--blue-600)!important;box-shadow:0 0 0 4px rgba(37,99,235,.15)!important;background:#fff!important}
+.authbox .afld svg{color:var(--blue-600)!important}
+.authbox .submit{background:linear-gradient(135deg,var(--orange-500),#fb923c)!important;color:#fff!important;box-shadow:0 12px 24px -10px rgba(249,115,22,.65)!important}
+.alink{color:var(--blue-700)!important}
+.aremember{color:var(--slate-500)!important}.aremember svg{color:var(--green-600)!important}
+@media(max-width:820px){
+  .authwrap{border-radius:24px!important}
+  .authside{padding:18px 20px!important}
+}
+
+/* ===== มือถือ: แตะช่องกรอกแล้วไม่ซูมเข้า =====
+   iPhone/Safari ซูมเข้าอัตโนมัติเมื่อช่องกรอกมีตัวอักษรเล็กกว่า 16px → บนจอเล็กให้ช่องกรอกทุกช่องใช้ 16px */
+@media(max-width:820px){
+  input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),select,textarea{font-size:16px!important}
+}
