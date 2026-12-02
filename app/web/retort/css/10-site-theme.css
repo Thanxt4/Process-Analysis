@@ -129,8 +129,10 @@ body:has(#lock:not(.hide)) > :not(#lock):not(script){visibility:hidden}   /* ร
 
 /* ปุ่มค้นหาในช่องเพิ่ม/ค้นหา: สีน้ำเงินของธีม (ไอคอนกลุ่มปัญหาใช้สีของกลุ่มตามเดิม) */
 .addbar .gic{background:linear-gradient(135deg,var(--st-blue),var(--st-blue3))!important;color:#fff!important}
-/* การ์ด "ปัญหาทั้งหมด" (พื้นน้ำเงิน): ไอคอนขาวบนกรอบแก้ว · กราฟเส้นสีขาว พื้นขาวจาง ๆ · ตัวหนังสือรองสีฟ้าอ่อน */
-.kp.k1 .kp-ic{background:rgba(255,255,255,.2)!important;color:#fff!important;border:1px solid rgba(255,255,255,.3)}
-.kp.k1 small,.kp.k1 .kp-s,.kp.k1>b i{color:#dbeafe!important}
-.kp.k1 .kp-sp path:first-child{fill:rgba(255,255,255,.18)!important}
-.kp.k1 .kp-sp path:last-child{stroke:#fff!important}
+/* การ์ด "ปัญหาทั้งหมด": พื้นแดงอ่อน กรอบแดงเข้ม · ไอคอน/ตัวเลข/กราฟโทนแดง */
+.kp.k1{background:linear-gradient(135deg,#fff1f2,#fee2e2)!important;border:2px solid #b91c1c!important;color:#7f1d1d!important;box-shadow:0 12px 26px -16px rgba(185,28,28,.5)!important}
+.kp.k1 .kp-ic{background:#fecaca!important;color:#b91c1c!important;border:1px solid #fca5a5}
+.kp.k1 small,.kp.k1 .kp-s,.kp.k1>b i{color:#991b1b!important}
+.kp.k1>b{color:#b91c1c!important}
+.kp.k1 .kp-sp path:first-child{fill:rgba(220,38,38,.14)!important}
+.kp.k1 .kp-sp path:last-child{stroke:#dc2626!important}
