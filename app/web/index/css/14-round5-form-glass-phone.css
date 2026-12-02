@@ -221,15 +221,15 @@ html body .hb-head .seg button.on{color:#1e3a8a!important}
 .toolbar.ck-date #editBtn{margin-left:auto}
 @media(max-width:699px){html body .toolbar.ck-date select#sortSel{display:inline-block!important;max-width:150px}}
 
-/* ===== BG ตามภาพอ้างอิง (mesh gradient เบลอ): ส้มอ่อน + ฟ้าอ่อน + ขาว ===== */
-html{background:linear-gradient(135deg,#ffe4d2 0%,#f6f9ff 52%,#d3e8fb 100%) fixed!important;min-height:100%}
+/* ===== BG: mesh gradient เบลอ ขาว + ฟ้าอ่อน ===== */
+html{background:linear-gradient(135deg,#e6f4fe 0%,#fafdff 50%,#d4eafb 100%) fixed!important;min-height:100%}
 body::before,body::after{display:none!important}
 html:root::before{content:"";position:fixed;z-index:-1;left:-8%;top:-8%;width:116%;height:116%;right:auto;bottom:auto;border:0;border-radius:0;box-shadow:none;opacity:1;pointer-events:none;
   background:
-   radial-gradient(52% 46% at 8% 10%,rgba(255,138,84,.62),rgba(255,176,128,.34) 55%,transparent 78%),
-   radial-gradient(40% 42% at 86% 14%,rgba(48,196,246,.72),rgba(88,206,248,.42) 55%,transparent 80%),
+   radial-gradient(52% 46% at 8% 10%,rgba(96,190,246,.55),rgba(140,208,248,.32) 55%,transparent 78%),
+   radial-gradient(40% 42% at 86% 14%,rgba(40,176,244,.62),rgba(88,200,248,.38) 55%,transparent 80%),
    radial-gradient(46% 42% at 12% 100%,rgba(255,255,255,.98),rgba(255,255,255,.6) 60%,transparent 82%),
-   radial-gradient(48% 40% at 94% 100%,rgba(140,194,238,.7),rgba(170,210,244,.4) 58%,transparent 82%)!important;
+   radial-gradient(48% 40% at 94% 100%,rgba(120,184,238,.6),rgba(160,206,244,.36) 58%,transparent 82%)!important;
   filter:blur(26px);animation:meshDrift 40s ease-in-out infinite alternate!important}
 @keyframes meshDrift{from{transform:translate(0,0) scale(1)}to{transform:translate(2.5%,2%) scale(1.06)}}
 @media(prefers-reduced-motion:reduce){html:root::before{animation:none!important}}
