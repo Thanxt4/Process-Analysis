@@ -227,10 +227,10 @@ html{background:#f8f9fb fixed!important;min-height:100%}
 /* ชั้นสี: แสงฟ้าบนสุด 3 จุด + เงาฟ้าจางมุมล่าง — แต่ละวงไล่หลายจุดหยุด (eased) ไม่มีขอบ */
 html:root::before{content:"";position:fixed;z-index:-2;left:-10%;top:-10%;width:120%;height:120%;right:auto;bottom:auto;border:0;border-radius:0;box-shadow:none;opacity:1;pointer-events:none;
   background:
-   radial-gradient(66% 60% at 52% 52%,rgba(186,222,252,.95) 0%,rgba(196,226,252,.80) 20%,rgba(210,232,252,.55) 42%,rgba(226,239,252,.28) 64%,rgba(240,245,252,.08) 82%,transparent 96%),
+   radial-gradient(60% 54% at 52% 52%,rgba(186,222,252,.7) 0%,rgba(196,226,252,.56) 20%,rgba(210,232,252,.36) 42%,rgba(226,239,252,.28) 64%,rgba(240,245,252,.08) 82%,transparent 96%),
    radial-gradient(30% 26% at 64% 34%,rgba(200,226,252,.55) 0%,rgba(210,232,252,.30) 46%,transparent 82%),
    radial-gradient(28% 24% at 38% 30%,rgba(222,236,252,.6) 0%,rgba(230,240,252,.3) 46%,transparent 82%)!important;
-  filter:blur(40px);animation:meshDrift 48s ease-in-out infinite alternate!important}
+  filter:blur(28px);animation:meshDrift 48s ease-in-out infinite alternate!important}
 /* ชั้นบน: grain บางมาก — ทำให้การไล่สีเนียน ไม่เป็นแถบ */
 body::before{content:"";display:block!important;position:fixed;z-index:-1;inset:0;left:0;top:0;width:100%;height:100%;border:0;border-radius:0;box-shadow:none;pointer-events:none;
   opacity:.022;background:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22180%22 height=%22180%22%3E%3Cfilter id=%22n%22%3E%3CfeTurbulence type=%22fractalNoise%22 baseFrequency=%22.9%22 numOctaves=%222%22 stitchTiles=%22stitch%22/%3E%3CfeColorMatrix values=%220 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .55 0%22/%3E%3C/filter%3E%3Crect width=%22100%25%22 height=%22100%25%22 filter=%22url(%23n)%22/%3E%3C/svg%3E") repeat!important;animation:none!important}
@@ -239,9 +239,9 @@ body::before{content:"";display:block!important;position:fixed;z-index:-1;inset:
 html body ::placeholder{color:#3b4a63!important;opacity:1}
 /* ===== ลูกกลมพาสเทลแบบฟุ้ง (เบลอมาก บางมาก ไม่มีขอบ) ===== */
 body::after,html::after{content:"";display:block!important;position:fixed;z-index:-1;border-radius:50%;pointer-events:none;border:0;box-shadow:none}
-body::after{width:380px;height:380px;left:52%;top:16%;background:radial-gradient(circle,rgba(170,214,255,.55),rgba(196,206,255,.32) 50%,transparent 72%)!important;filter:blur(36px);animation:orbAni 28s ease-in-out infinite!important}
-html::after{width:260px;height:260px;left:18%;bottom:10%;background:radial-gradient(circle,rgba(176,232,248,.5),rgba(190,212,255,.26) 52%,transparent 72%)!important;filter:blur(34px);animation:orbAni2 34s ease-in-out infinite!important}
+body::after{width:320px;height:320px;left:58%;top:44%;background:radial-gradient(circle at 38% 34%,rgba(198,228,255,.85),rgba(176,212,255,.72) 45%,rgba(196,200,255,.62) 66%,rgba(196,200,255,0) 71%)!important;filter:blur(10px);animation:orbAni 28s ease-in-out infinite!important}
+html::after{width:180px;height:180px;left:20%;bottom:12%;background:radial-gradient(circle at 38% 34%,rgba(206,242,252,.85),rgba(176,226,248,.7) 45%,rgba(186,206,255,.6) 66%,rgba(186,206,255,0) 71%)!important;filter:blur(9px);animation:orbAni2 34s ease-in-out infinite!important}
 @keyframes orbAni{0%,100%{transform:translateX(0) scale(1)}50%{transform:translateX(-90%) scale(.85)}}
 @keyframes orbAni2{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(110%,-30%) scale(1.1)}}
-@media(max-width:820px){body::after{width:240px;height:240px;left:30%;top:24%}html::after{width:170px;height:170px;left:-4%;bottom:14%}}
+@media(max-width:820px){body::after{width:200px;height:200px;left:44%;top:60%}html::after{width:110px;height:110px;left:8%;bottom:8%}}
 @media(prefers-reduced-motion:reduce){body::after,html::after{animation:none!important}}
