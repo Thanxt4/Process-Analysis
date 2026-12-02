@@ -1,0 +1,92 @@
+
+/* ===== ธีมเดียวกับหน้าหลัก (Process Control & GMP) =====
+   พื้นหลังฟ้าอ่อน + แสงพาสเทล/ลูกแก้ว · หัวสีขาว · แถบเมนูแก้วสีขาว (เมนูที่เลือก = น้ำเงินไล่สี) · การ์ดแก้ว · ปุ่มหลักสีส้ม
+   (ทีม/ของฉันเปลี่ยนสีธีมได้เหมือนเดิมกับส่วนที่ใช้สีเดิม · ส่วนนี้ใช้สีของเว็บหลัก) */
+:root{--bg:#f3f7fd;--st-blue:#1d4ed8;--st-blue2:#2563eb;--st-blue3:#3b82f6;--st-or:#f97316;--st-or2:#fb923c;--st-bd:#d5e0f0;
+  --st-glass:rgba(255,255,255,.78);--st-sh:0 1px 2px rgba(15,23,42,.04),0 14px 34px -18px rgba(30,64,175,.32)}
+html,body{background:
+  radial-gradient(900px 600px at -8% -12%,rgba(59,130,246,.16),transparent 62%),
+  radial-gradient(800px 600px at 108% 108%,rgba(249,115,22,.13),transparent 62%),
+  radial-gradient(700px 480px at 100% 0%,rgba(147,197,253,.16),transparent 65%),
+  linear-gradient(135deg,#edf4ff 0%,#f7faff 48%,#fff6ee 100%)!important;background-attachment:fixed!important}
+body::after{content:"";position:fixed;z-index:-1;pointer-events:none;width:300px;height:300px;right:-90px;bottom:8%;border-radius:50%;opacity:.45;
+  background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.95),rgba(255,255,255,0) 40%),linear-gradient(145deg,#ffd3a6,#ff9a3c)}
+body::before{content:"";position:fixed;z-index:-1;pointer-events:none;width:190px;height:190px;left:-60px;top:30%;border-radius:50%;opacity:.4;
+  background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.95),rgba(255,255,255,0) 40%),linear-gradient(145deg,#bfe6ff,#4cb8f7)}
+
+/* ---- หัว ---- */
+header.top{background:rgba(255,255,255,.9)!important;color:#0f172a!important;box-shadow:0 1px 0 #dbe5f3,0 6px 22px rgba(30,64,175,.07)!important;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+header.top::after{display:none!important}
+header.top .brand{color:var(--st-or)!important}
+header.top h1{color:var(--st-blue)!important}
+header.top .s{color:#64748b!important}
+header.top .back,header.top .tbtn,header.top .lgout{background:#fff!important;border:1.5px solid var(--st-bd)!important;color:var(--st-blue)!important;box-shadow:0 4px 12px -6px rgba(30,64,175,.25)}
+header.top .back:hover,header.top .tbtn:hover,header.top .lgout:hover{border-color:#93b4e6!important;background:#f5f9ff!important}
+header.top .back svg.i,header.top .tbtn svg.i,header.top .lgout svg.i{color:var(--st-blue)!important}
+header.top .onl #onTxt{color:#334155!important}
+header.top .sync{background:#ecfdf5!important;color:#047857!important;border:1px solid #bbf7d0}
+
+/* ---- แถบเมนู: มือถือ (ล่าง) ---- */
+.nav{background:rgba(255,255,255,.92)!important;border-top:1px solid #dbe5f3!important;box-shadow:0 -6px 20px -12px rgba(30,64,175,.28)!important}
+.nav button{color:#64748b!important}
+.nav button.on{background:linear-gradient(135deg,#eff6ff,#e0ecff)!important;color:var(--st-blue)!important}
+.nav button.on svg.i{color:var(--st-blue)!important}
+.nav button.on::before{background:var(--st-or)!important}
+/* แท็บเล็ต (แถบด้านบน) */
+@media(min-width:700px){
+  .nav .in{background:var(--st-glass)!important;border:1px solid var(--st-bd);box-shadow:var(--st-sh)!important;border-radius:16px!important}
+  .nav button.on{background:linear-gradient(135deg,var(--st-blue),var(--st-blue3))!important;color:#fff!important;box-shadow:0 6px 14px -6px rgba(37,99,235,.6)!important}
+  .nav button.on svg.i{color:#fff!important}
+}
+/* คอม: แถบด้านซ้ายเป็นแก้วสีขาว */
+@media(min-width:1100px) and (hover:hover) and (pointer:fine){
+  .nav{background:rgba(255,255,255,.82)!important;border-right:1px solid #dbe5f3!important;box-shadow:4px 0 28px -14px rgba(30,64,175,.3)!important;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+  .nav::after{background:radial-gradient(circle,rgba(249,115,22,.14),rgba(249,115,22,0) 70%)!important}
+  .nav .in{background:transparent!important;border:0!important;box-shadow:none!important}
+  .sb-brand{border-bottom:1px solid #e6edf7!important}
+  .sb-logo{background:linear-gradient(135deg,var(--st-blue),var(--st-blue3))!important;color:#fff!important;box-shadow:0 8px 18px -6px rgba(37,99,235,.55)!important;position:relative}
+  .sb-logo::after{content:"";position:absolute;top:-4px;right:-4px;width:12px;height:12px;border-radius:50%;background:var(--st-or);border:2px solid #fff}
+  .sb-brand b{color:var(--st-blue)!important}
+  .sb-brand small{color:var(--st-or)!important}
+  .sb-lab{color:#94a3b8!important}
+  .nav button{color:#475569!important}
+  .nav button svg.i{color:#7c8ea8!important}
+  .nav button:hover:not(.on){background:#eff6ff!important;color:var(--st-blue)!important}
+  .nav button:hover:not(.on) svg.i{color:var(--st-blue)!important}
+  .nav button.on{background:linear-gradient(135deg,var(--st-blue),var(--st-blue3))!important;color:#fff!important;box-shadow:0 8px 18px -8px rgba(37,99,235,.65)!important}
+  .nav button.on svg.i{color:#fff!important}
+  .nav button.on::before{background:var(--st-or)!important}
+  .sb-home{color:var(--st-blue)!important;border:1px solid var(--st-bd)!important;background:#fff}
+  .sb-home:hover{background:#eff6ff!important}
+}
+
+/* ---- การ์ด / ปุ่ม / ตัวเลือก ---- */
+.card{background:var(--st-glass)!important;border:1px solid var(--st-bd)!important;box-shadow:var(--st-sh)!important;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+button.pri{background:linear-gradient(135deg,var(--st-or),var(--st-or2))!important;border-color:var(--st-or)!important;color:#fff!important;box-shadow:0 10px 20px -10px rgba(249,115,22,.7)!important}
+.seg button.on{background:linear-gradient(135deg,var(--st-blue),var(--st-blue3))!important;color:#fff!important;box-shadow:0 4px 10px -4px rgba(37,99,235,.55)!important}
+.seg button.on.warnc{background:var(--warn)!important}
+input:focus,select:focus,textarea:focus{border-color:var(--st-blue2)!important;box-shadow:0 0 0 4px rgba(37,99,235,.14)!important}
+.dx-head{background:radial-gradient(420px 140px at 92% -40px,rgba(251,146,60,.35),transparent 70%),linear-gradient(120deg,var(--st-blue) 0%,var(--st-blue2) 55%,#3b9cff 100%)!important;box-shadow:0 14px 30px -14px rgba(37,99,235,.55)!important}
+.dx-t span{color:rgba(255,255,255,.88)!important}.dx-t em{color:rgba(255,255,255,.7)!important}
+.dx-bar{background:var(--st-glass)!important;border-color:var(--st-bd)!important;box-shadow:var(--st-sh)!important}
+
+/* ---- หน้าเข้าสู่ระบบ Retort: แบบเดียวกับหน้าเข้าสู่ระบบหลัก ---- */
+.lock{background:transparent!important;-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
+.lockbox{background:rgba(255,255,255,.8)!important;border:1px solid rgba(255,255,255,.9)!important;border-radius:26px!important;box-shadow:0 30px 70px -30px rgba(30,64,175,.45)!important;
+  -webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5);border-top:5px solid var(--st-blue2)!important}
+.lockbox .okic{background:linear-gradient(135deg,var(--st-blue),var(--st-blue3))!important;color:#fff!important;box-shadow:0 10px 22px -8px rgba(37,99,235,.6)}
+.lockbox .lk-brand{color:var(--st-or)!important}
+.lockbox h2{color:var(--st-blue)!important}
+.lk-roles span{background:#f5f9ff!important;border:1px solid var(--st-bd)!important}
+#lockPin{border:1.5px solid var(--st-bd)!important;border-radius:14px!important;background:#fff!important}
+.lockbox a.sub{color:var(--st-blue)!important}
+/* ส่วนที่ยังเป็นสีกรมท่าของธีมเดิม → น้ำเงินไล่สีแบบหน้าหลัก */
+.pdv-head,.rn-head,.svx-hero,.kp.k1{background:radial-gradient(420px 140px at 92% -40px,rgba(251,146,60,.32),transparent 70%),linear-gradient(120deg,var(--st-blue) 0%,var(--st-blue2) 55%,#3b9cff 100%)!important;border-color:transparent!important;box-shadow:0 14px 30px -16px rgba(37,99,235,.55)!important}
+.gic{background:linear-gradient(135deg,var(--st-blue),var(--st-blue3))!important;color:#fff!important}
+button.k-all.on,button.pchip.on,button.chip.on,.rn-bar button.on,.an-bar button.on{background:linear-gradient(135deg,var(--st-blue),var(--st-blue3))!important;border-color:var(--st-blue2)!important;color:#fff!important}
+th.on{background:var(--st-blue2)!important;color:#fff!important}
+.pno{background:linear-gradient(135deg,var(--st-blue),var(--st-blue3))!important;color:#fff!important}
+label.pri,label.blk.pri{background:linear-gradient(135deg,var(--st-or),var(--st-or2))!important;border-color:var(--st-or)!important;color:#fff!important}
+#shiftBig.NS{background:linear-gradient(135deg,#1e3a8a,var(--st-blue))!important;border-color:#1e3a8a!important}
+/* หน้าเข้าสู่ระบบ: พื้นหลังทึบแบบเดียวกับเว็บ (ไม่เห็นหน้าแอปด้านหลัง) */
+.lock{background:radial-gradient(900px 600px at -8% -12%,rgba(59,130,246,.16),transparent 62%),radial-gradient(800px 600px at 108% 108%,rgba(249,115,22,.13),transparent 62%),linear-gradient(135deg,#edf4ff 0%,#f7faff 48%,#fff6ee 100%)!important}
