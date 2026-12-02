@@ -3,10 +3,12 @@
 const LOOK = { p: (() => { try{ return JSON.parse(store.get("pc_look", "{}")) || {}; }catch(e){ return {}; } })(), t: 0 };
 const LOOK_FONT = [["", "Noto Sans Thai", "ค่าเริ่มต้น · สะอาด อ่านง่าย", "'Noto Sans Thai'"], ["plex", "IBM Plex Sans Thai", "ทันสมัย คมชัด", "'IBM Plex Sans Thai'"], ["sarabun", "Sarabun", "สารบรรณ · เป็นทางการ", "Sarabun"],
   ["th", "TH Sarabun New", "แบบเอกสารราชการ", "THSN"], ["sys", "ฟอนต์ของเครื่อง", "Leelawadee UI / Tahoma", "'Leelawadee UI',Tahoma"]];
-const LOOK_PHONE = 80;  // ขนาดบนมือถือ (%)
-const LOOK_DEF = 75;  // ขนาดเริ่มต้น = เหมือนย่อหน้าเว็บ 75% ในเบราว์เซอร์
+const LOOK_PHONE = 100;  // ขนาดบนมือถือ (%) · 100 = ขนาดปกติ
+const LOOK_DEF = 110;  // ขนาดเริ่มต้น 110%
 const LOOK_SIZE = [[75, "75%"], [90, "90%"], [100, "100%"], [110, "110%"], [125, "125%"]];
-const LOOK_W = [["", "ปกติ"], ["bold", "หนาขึ้น"]];
+const LOOK_W = [["normal", "ปกติ"], ["bold", "หนาขึ้น"]];
+const LOOK_WDEF = "bold";  // ความหนาเริ่มต้น = หนาขึ้น
+const lookW = P => P.w === "normal" ? "normal" : P.w === "bold" ? "bold" : LOOK_WDEF;
 function lookCss(){
   const P = LOOK.p, f = LOOK_FONT.find(x => x[0] === (P.font || "")) || LOOK_FONT[0];
   let c = `@font-face{font-family:'THSN';src:url(/fonts/THSarabunNew.woff) format('woff');font-weight:400}@font-face{font-family:'THSN';src:url(/fonts/THSarabunNew-Bold.woff) format('woff');font-weight:500 900}`, m = "";
@@ -14,7 +16,7 @@ function lookCss(){
   if(P.font) m += `header,header *{font-family:'Noto Sans Thai',Sarabun,sans-serif!important;font-size-adjust:none!important}`;  // หัวใช้ฟอนต์เดิม ไม่ล้น
   const sz = P.size || LOOK_DEF;
   if(sz !== 100) m += `html{zoom:${sz / 100}}` + (sz > 100 ? `header{zoom:${(100 / sz).toFixed(4)}}` : "");  // ย่อ/ขยายทั้งหน้า · ขยายเกิน 100% หัวคงขนาดเดิม ไม่ล้น
-  if(P.w === "bold") m += `body{font-weight:500}p,span,small,td,label,input,select,textarea,.muted-s,.sub{font-weight:500}b,strong,h1,h2,h3,h4,th{font-weight:800!important}`;
+  if(lookW(P) === "bold") m += `body{font-weight:500}p,span,small,td,label,input,select,textarea,.muted-s,.sub{font-weight:500}b,strong,h1,h2,h3,h4,th{font-weight:800!important}`;
   if(m) c += `@media(min-width:821px){${m}}`;
   c += `@media(max-width:820px){html{zoom:${LOOK_PHONE / 100}}}`;  // มือถือ: ย่อทั้งหน้าให้เล็กลง แสดงข้อมูลได้มากขึ้น
   let st = document.getElementById("lookCss"); if(!st){ st = document.createElement("style"); st.id = "lookCss"; document.head.appendChild(st); }
@@ -22,7 +24,7 @@ function lookCss(){
   setTimeout(() => { if(typeof stickVars === "function") stickVars(); if(typeof tabInd === "function") tabInd(); }, 60);
 }
 function lookSet(k, v){
-  if(v === "" || v == null || (k === "size" && v === LOOK_DEF)) delete LOOK.p[k]; else LOOK.p[k] = v;
+  if(v === "" || v == null || (k === "size" && v === LOOK_DEF) || (k === "w" && v === LOOK_WDEF)) delete LOOK.p[k]; else LOOK.p[k] = v;
   store.set("pc_look", JSON.stringify(LOOK.p)); lookCss(); lookDraw();
   clearTimeout(LOOK.t); LOOK.t = setTimeout(() => fetch("/api/me/prefs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ app: "main", prefs: LOOK.p }) }).catch(() => {}), 500);
 }
@@ -33,7 +35,7 @@ function lookDraw(){
   const box = $("#lookBody"); if(!box) return; const P = LOOK.p, sz = P.size || LOOK_DEF;
   box.innerHTML = `<div class="lk-sec"><h4>ฟอนต์</h4><div class="lk-fonts">${LOOK_FONT.map(f => `<button type="button" class="lk-f ${(P.font || "") === f[0] ? "on" : ""}" data-lk="font" data-v="${f[0]}" style="font-family:${f[3]},sans-serif"><b>${f[1]}</b><span>กขค ตรวจพื้นที่ 123</span><small>${f[2]}</small></button>`).join("")}</div></div>
     <div class="lk-sec"><h4>ขนาดตัวอักษร <em>${sz}%</em></h4><div class="lk-seg">${LOOK_SIZE.map(s => `<button type="button" class="${sz === s[0] ? "on" : ""}" data-lk="size" data-v="${s[0]}"><span style="font-size:${Math.round(s[0] / 100 * 15)}px">ก</span>${s[1]}</button>`).join("")}</div></div>
-    <div class="lk-sec"><h4>ความหนาตัวอักษร</h4><div class="lk-seg">${LOOK_W.map(s => `<button type="button" class="${(P.w || "") === s[0] ? "on" : ""}" data-lk="w" data-v="${s[0]}" style="font-weight:${s[0] ? 700 : 400}">${s[1]}</button>`).join("")}</div></div>
+    <div class="lk-sec"><h4>ความหนาตัวอักษร</h4><div class="lk-seg">${LOOK_W.map(s => `<button type="button" class="${lookW(P) === s[0] ? "on" : ""}" data-lk="w" data-v="${s[0]}" style="font-weight:${s[0] === "bold" ? 700 : 400}">${s[1]}</button>`).join("")}</div></div>
     <div class="lk-foot"><button type="button" class="btn ghost" data-lkreset>คืนค่าเริ่มต้น</button><span>${ME ? "บันทึกตามบัญชี " + esc(ME.name || "") + " · ใช้ได้ทุกเครื่อง" : "บันทึกไว้ในเครื่องนี้"} · มีผลเฉพาะบนคอม</span></div>`;
 }
 function lookOpen(){ lookDraw(); $("#lookBg").classList.add("on"); }
