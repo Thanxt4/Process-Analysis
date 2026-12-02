@@ -1,0 +1,19 @@
+/* ===== Present สไลด์ (ผลตรวจ PC / GMP): รวมหัวข้อที่พบซ้ำเป็นสไลด์เดียว + ปุ่มเลื่อนที่กดติดแน่นอน ===== */
+.pcs-grp{display:flex;align-items:center;gap:12px;width:100%;margin:12px 0 0;padding:10px 12px;border:1.5px solid #dbe5f3;border-radius:12px;background:#f8fbff;cursor:pointer;text-align:left;justify-content:flex-start;min-height:0;font-weight:400}
+.pcs-grp .sw{flex:none;position:relative;width:42px;height:24px;border-radius:99px;background:#cbd5e1;transition:background .15s}
+.pcs-grp .sw::after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:left .15s}
+.pcs-grp.on{border-color:#93c5fd;background:#eff6ff}.pcs-grp.on .sw{background:#2563eb}.pcs-grp.on .sw::after{left:21px}
+.pcs-grp b{display:block;font-size:14.5px;color:#1e3a8a}.pcs-grp small{display:block;font-size:12.5px;color:#64748b;margin-top:1px}
+.pcs-go{margin-top:12px}
+.pcs-rep{background:#dc2626;color:#fff;border-radius:10px;padding:3px 10px;font-weight:800;font-size:13px;white-space:nowrap}
+.pcs-occ{border:1.5px solid #fecaca;background:#fff5f5;border-radius:14px;padding:8px 10px}
+.pcs-occ-h{display:flex;align-items:baseline;gap:8px;margin-bottom:6px}.pcs-occ-h b{color:#b91c1c;font-size:15px}.pcs-occ-h span{margin-left:auto;font-size:12px;color:#64748b;white-space:nowrap}
+.pcs-occ-l{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
+.pcs-occ-l button{flex:none;display:flex;flex-direction:column;align-items:flex-start;gap:0;position:relative;padding:5px 10px 5px 20px;border:1.5px solid #fecaca;background:#fff;border-radius:10px;font-weight:800;font-size:14px;color:#0f172a;cursor:pointer;min-height:0;line-height:1.25}
+.pcs-occ-l button small{font-weight:600;font-size:11px;color:#64748b}
+.pcs-occ-l button i{position:absolute;left:8px;top:11px;width:7px;height:7px;border-radius:50%}.pcs-occ-l button i.ng{background:#ef4444}.pcs-occ-l button i.ok{background:#16a34a}
+.pcs-occ-l button.on{background:linear-gradient(135deg,#1d4ed8,#3b82f6);border-color:#1d4ed8;color:#fff}.pcs-occ-l button.on small{color:#dbeafe}
+/* ปุ่ม ‹ › อยู่บนสุดเสมอ ไม่ถูกรูป/กล่องข้อมูลทับ */
+#pcsFull .pcs-nav{z-index:20;transform:none;top:calc(50% - 32px);touch-action:manipulation}
+#pcsFull .pcs-zoom{z-index:30}
+@media(max-width:900px){#pcsFull .pcs-nav{top:auto}}

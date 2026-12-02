@@ -33,6 +33,7 @@ function viewPcgmp() {
     const sd = e.target.closest("[data-sday]"); if (sd) { const r = sd.dataset.sday; PCV.ssel.has(r) ? PCV.ssel.delete(r) : PCV.ssel.add(r); pcvDraw(); return; }
     if (e.target.closest("[data-ssall]")) { PCV.ssel = null; PCV.sselKey = ""; pcvDraw(); return; }
     if (e.target.closest("[data-ssnone]")) { PCV.ssel = new Set(); pcvDraw(); return; }
+    if (e.target.closest("[data-sgrp]")) { PCV.sgrp = !pcsGrpOn(); lsSet("rt_pcsgrp", PCV.sgrp); pcvDraw(); return; }
     if (e.target.closest("[data-sgo]")) { pcsOpen(0); return; }
     const more = e.target.closest("[data-hmore]"); if (more) { PCV.all[more.dataset.hmore] = !PCV.all[more.dataset.hmore]; pcvDraw(); } };
   m.onchange = e => { if (e.target.id === "pcvFrom" || e.target.id === "pcvTo") { let f = $("#pcvFrom").value, t = $("#pcvTo").value; if (!f || !t) return; if (f > t) [f, t] = [t, f]; Object.assign(PCV, { range: "custom", from: f, to: t }); viewPcgmp(); pcvLoad(); } };
