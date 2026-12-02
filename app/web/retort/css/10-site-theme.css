@@ -136,3 +136,6 @@ body:has(#lock:not(.hide)) > :not(#lock):not(script){visibility:hidden}   /* ร
 .kp.k1>b{color:#b91c1c!important}
 .kp.k1 .kp-sp path:first-child{fill:rgba(220,38,38,.14)!important}
 .kp.k1 .kp-sp path:last-child{stroke:#dc2626!important}
+/* ฟอนต์เริ่มต้น = IBM Plex Sans Thai (ตามตัวเลือก "ค่าเริ่มต้น" ในของฉัน) */
+html,body{font-family:"IBM Plex Sans Thai","Noto Sans Thai",Sarabun,system-ui,-apple-system,"Segoe UI",sans-serif}
+button,input,select,textarea{font-family:inherit}

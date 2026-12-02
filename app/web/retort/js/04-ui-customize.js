@@ -15,6 +15,8 @@ const UI_DEFAULT = {
 };
 const VIEW_ICON = { board: "pie", pcgmp: "check", log: "plus", list: "list", analyze: "chart", progs: "thermo", survey: "tool", runs: "target", irlist: "alert", pd: "alert", ai: "spark", settings: "settings", ui: "palette" };
 let U = JSON.parse(JSON.stringify(UI_DEFAULT));
+// ขนาดตัวอักษร/ปุ่ม: ของฉัน > ของทีม · ค่าเริ่มต้น 120% (ทีมยังเป็นค่าเดิม 100 = ใช้ 120)
+const myScale = () => MY.p.scale || (U.scale === 100 ? 120 : U.scale);
 /* รวมค่าตั้งต้นกับค่าที่บันทึกไว้ และตรวจทุกค่า (สี/เวลา/ข้อความ) ก่อนใช้ */
 function uiCfg(raw) {
   const c = raw && typeof raw === "object" ? raw : {}, D = UI_DEFAULT;
@@ -75,6 +77,6 @@ function applyUI() {
   Object.keys(U.groups).forEach(g => { GROUPS[g] = Object.assign(GROUPS[g] || {}, U.groups[g]); });
   const P = MY.p;  // ตกแต่งของฉัน (แยกตามบัญชี) ทับค่าเริ่มต้นของทีม
   applyTheme(P.navy || U.navy, P.amber || U.amber);
-  const sc = P.scale || U.scale; document.body.style.zoom = sc === 100 ? "" : String(sc / 100);
+  const sc = myScale(); document.body.style.zoom = sc === 100 || MOBILE_MQ.matches ? "" : String(sc / 100);  // มือถือ: ใช้ขนาดมือถือ (ย่อทั้งหน้า) แทน
   myCss();
 }

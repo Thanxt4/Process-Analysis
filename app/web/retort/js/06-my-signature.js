@@ -79,11 +79,11 @@ function sigWire(host) {
       catch (err) { toast("ลบไม่สำเร็จ: " + err.message); } } };
 }
 function myPanel() {
-  const P = MY.p, nav = P.navy || U.navy, amb = P.amber || U.amber, sc = P.scale || U.scale;
+  const P = MY.p, nav = P.navy || U.navy, amb = P.amber || U.amber, sc = myScale();
   const seg = (k, opts) => `<div class="seg segfit">${opts.map(([v, l]) => `<button data-my="${k}" data-v="${v}" class="${(P[k] || "") === v ? "on" : ""}">${l}</button>`).join("")}</div>`;
   const tabs = (S.role === "sup" ? U.tabs.filter(t => t.show) : U.tabs.filter(t => STAFF_TABS.includes(t.k)));
   modal("", box => {
-    const draw = () => { const P = MY.p, nav = P.navy || U.navy, amb = P.amber || U.amber, sc = P.scale || U.scale;
+    const draw = () => { const P = MY.p, nav = P.navy || U.navy, amb = P.amber || U.amber, sc = myScale();
       box.innerHTML = `<div class="my-h"><div class="av my-av">${esc(initials(S.user))}</div><div><b>ของฉัน</b><small>${MY.acct ? `บัญชี ${esc(MY.acct.name)} (${esc(MY.acct.emp_id)}) · ใช้ได้ทุกเครื่องที่เข้าสู่ระบบบัญชีนี้` : "ตั้งค่าเฉพาะเครื่องนี้ · เข้าสู่ระบบที่หน้าหลักเพื่อใช้กับบัญชีของคุณทุกเครื่อง"}</small></div><button class="tm-x" data-close aria-label="ปิด">${I("x")}</button></div>
       <label class="f"><span class="lab">ชื่อผู้บันทึก</span><div class="row"><input id="myName" value="${esc(S.user || "")}" maxlength="40" autocomplete="off"><button class="soft sm" id="myNameOk" style="flex:0 0 auto">บันทึกชื่อ</button></div></label>
       <div id="mySig"></div>
