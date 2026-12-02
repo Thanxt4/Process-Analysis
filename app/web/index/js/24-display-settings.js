@@ -3,6 +3,7 @@
 const LOOK = { p: (() => { try{ return JSON.parse(store.get("pc_look", "{}")) || {}; }catch(e){ return {}; } })(), t: 0 };
 const LOOK_FONT = [["", "Noto Sans Thai", "ค่าเริ่มต้น · สะอาด อ่านง่าย", "'Noto Sans Thai'"], ["plex", "IBM Plex Sans Thai", "ทันสมัย คมชัด", "'IBM Plex Sans Thai'"], ["sarabun", "Sarabun", "สารบรรณ · เป็นทางการ", "Sarabun"],
   ["th", "TH Sarabun New", "แบบเอกสารราชการ", "THSN"], ["sys", "ฟอนต์ของเครื่อง", "Leelawadee UI / Tahoma", "'Leelawadee UI',Tahoma"]];
+const LOOK_PHONE = 80;  // ขนาดบนมือถือ (%)
 const LOOK_DEF = 75;  // ขนาดเริ่มต้น = เหมือนย่อหน้าเว็บ 75% ในเบราว์เซอร์
 const LOOK_SIZE = [[75, "75%"], [90, "90%"], [100, "100%"], [110, "110%"], [125, "125%"]];
 const LOOK_W = [["", "ปกติ"], ["bold", "หนาขึ้น"]];
@@ -15,6 +16,7 @@ function lookCss(){
   if(sz !== 100) m += `html{zoom:${sz / 100}}` + (sz > 100 ? `header{zoom:${(100 / sz).toFixed(4)}}` : "");  // ย่อ/ขยายทั้งหน้า · ขยายเกิน 100% หัวคงขนาดเดิม ไม่ล้น
   if(P.w === "bold") m += `body{font-weight:500}p,span,small,td,label,input,select,textarea,.muted-s,.sub{font-weight:500}b,strong,h1,h2,h3,h4,th{font-weight:800!important}`;
   if(m) c += `@media(min-width:821px){${m}}`;
+  c += `@media(max-width:820px){html{zoom:${LOOK_PHONE / 100}}}`;  // มือถือ: ย่อทั้งหน้าให้เล็กลง แสดงข้อมูลได้มากขึ้น
   let st = document.getElementById("lookCss"); if(!st){ st = document.createElement("style"); st.id = "lookCss"; document.head.appendChild(st); }
   if(st.textContent !== c) st.textContent = c;
   setTimeout(() => { if(typeof stickVars === "function") stickVars(); if(typeof tabInd === "function") tabInd(); }, 60);

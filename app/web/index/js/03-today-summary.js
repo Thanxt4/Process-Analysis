@@ -55,7 +55,6 @@ function renderForm(){
   // การ์ดแบบ "Upgrade card": วงกลม 3D โผล่ในรอยนูนด้านบน · แผงด้านในสีเทาอ่อน · ปุ่มส้มด้านล่าง
   const FC = ["o", "b", "c", "v"];  // ส้ม · ฟ้า · ฟ้าอมเขียว · ม่วง
   const fcard = (tag, attrs, cls, color, title, chip, badge, d, t, full, sub) => `<${tag} class="zbtn fc fc-${color} ${cls}" ${attrs}>
-      <span class="fc-bump" aria-hidden="true"></span><span class="fc-orb" aria-hidden="true"></span>
       <span class="fc-panel"><b class="fc-t">${title}${chip ? `<span class="gtag">${chip}</span>` : ""}</b>${sub ? `<span class="fc-sub">${sub}</span>` : ""}
         <span class="badge">${badge}</span>
         <span class="zrow"><span class="bar"><i style="width:${t?d/t*100:0}%"></i></span><em>${d}/${t}</em></span>
@@ -110,7 +109,6 @@ let RT_SUM = null;
 function retortCard(){
   const s = RT_SUM;
   return `<a class="zbtn fc fc-c grp rt" href="/retort.html">
-      <span class="fc-bump" aria-hidden="true"></span><span class="fc-orb" aria-hidden="true"></span>
       <span class="fc-panel"><b class="fc-t">Retort Analysis<span class="gtag">บันทึกปัญหา</span></b>
         <span class="badge ${s && s.today ? "" : "ok"}">${!s ? "แตะเพื่อเปิด" : s.today ? `วันนี้พบปัญหา ${s.today} ครั้ง` : "วันนี้ยังไม่มีปัญหา ✓"}${s ? ` · 7 วัน ${s.week} ครั้ง` : ""}</span>
         <span class="fc-go">Open</span></span></a>`;

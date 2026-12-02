@@ -14,34 +14,46 @@ html body main.wrap,html body header .wrap{max-width:none!important;padding-left
 #stepTitle,#pbSum,#prSum,#prRange,.pr-ttl,#todaySum,.ckp-h{display:none!important}
 .pr-top{justify-content:flex-end}
 
-/* ---------- พื้นหลัง: ไล่เฉดนุ่ม ฟ้าใส → ม่วงอ่อน → ชมพูพีช (แบบหน้า DocHUB) · วางที่ html เพื่อให้เต็มจอแม้ย่อ 75% ---------- */
+/* ---------- พื้นหลัง: ไล่เฉดฟ้าใส → ม่วงอ่อน → ชมพูพีช + ทรงกลมไล่สีสดลอยอยู่ข้างหลัง (ให้กระจกมีของให้เบลอ) ---------- */
 html{background:
-  radial-gradient(760px 560px at -6% -8%,rgba(103,212,255,.62),transparent 62%),
-  radial-gradient(640px 520px at 104% 4%,rgba(186,170,255,.42),transparent 64%),
-  radial-gradient(520px 420px at 22% 46%,rgba(255,255,255,.55),transparent 70%),
-  radial-gradient(700px 560px at 104% 104%,rgba(255,176,196,.62),transparent 62%),
-  radial-gradient(560px 460px at 56% 108%,rgba(255,213,168,.55),transparent 64%),
-  radial-gradient(480px 420px at -4% 98%,rgba(160,240,200,.45),transparent 64%),
+  radial-gradient(760px 560px at -6% -8%,rgba(103,212,255,.55),transparent 62%),
+  radial-gradient(640px 520px at 104% 4%,rgba(186,170,255,.38),transparent 64%),
+  radial-gradient(700px 560px at 104% 104%,rgba(255,176,196,.55),transparent 62%),
+  radial-gradient(480px 420px at -4% 98%,rgba(160,240,200,.4),transparent 64%),
   linear-gradient(158deg,#e0f4ff 0%,#eaf0ff 38%,#f4edff 66%,#ffeef0 100%) fixed!important;min-height:100%}
 html body{background:transparent!important;min-height:100vh}
+/* ทรงกลมแบบตัวอย่าง Uiverse: ไล่สีส้ม→ชมพูม่วง ขอบขาวโปร่ง เงาด้านในสีขาว ลอยช้า ๆ */
+html::before,body::before,body::after{content:"";position:fixed;z-index:-1;border-radius:50%;pointer-events:none;border:2px solid rgba(255,255,255,.65);box-shadow:inset 10px 0 20px #fff}
+body::after{width:190px;height:190px;left:44%;top:22%;background-image:linear-gradient(135deg,#ff9a1f,#ff2fa0);animation:orbA 28s ease-in-out infinite}
+body::before{width:96px;height:96px;left:15%;top:28%;background-image:linear-gradient(90deg,#ff9a1f,#ff2fa0);animation:orbB 34s ease-in-out infinite}
+html::before{width:150px;height:150px;right:9%;top:25%;background-image:linear-gradient(135deg,#3ec6ff,#2563eb);animation:orbC 40s ease-in-out infinite}
+@keyframes orbA{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(-70%,16%) scale(.82)}}
+@keyframes orbB{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(120%,-40%) scale(1.15)}}
+@keyframes orbC{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(-90%,-30%) scale(.85)}}
+@media(max-width:820px){body::after{width:110px;height:110px;left:44%;top:26%}body::before{width:64px;height:64px;left:4%;top:40%}html::before{width:92px;height:92px;right:3%;top:44%}}
+@media(prefers-reduced-motion:reduce){html::before,body::before,body::after{animation:none}}
 
-/* ---------- กระจกใส (glass) ---------- */
-:root{--gl-a:rgba(255,255,255,.34);--gl-b:rgba(255,255,255,.5);--gl-c:rgba(255,255,255,.78);--gl-bd:rgba(255,255,255,.72);
-  --gl-sh:inset 0 1px 0 rgba(255,255,255,.85),0 18px 44px -26px rgba(30,64,175,.38);--gl-blur:blur(22px) saturate(1.75)}
-html body header{background:rgba(255,255,255,.4)!important;-webkit-backdrop-filter:blur(26px) saturate(1.8);backdrop-filter:blur(26px) saturate(1.8);
-  border-bottom:1px solid rgba(255,255,255,.7);box-shadow:0 10px 34px -26px rgba(30,64,175,.5)!important}
+/* ---------- กระจกใส (glass): พื้นโปร่ง 84% + เบลอ + ขอบขาว + เงาในด้านบนซ้าย ---------- */
+:root{--gl-a:rgba(255,255,255,.16);--gl-b:rgba(255,255,255,.3);--gl-dense:rgba(255,255,255,.52);--gl-bd:rgba(255,255,255,.62);
+  --gl-sh:inset 2px 1px 6px rgba(255,255,255,.5),0 16px 38px -22px rgba(30,64,175,.42);--gl-blur:blur(12px) saturate(1.6)}
+html body header{background:rgba(255,255,255,.26)!important;-webkit-backdrop-filter:blur(18px) saturate(1.7);backdrop-filter:blur(18px) saturate(1.7);
+  border-bottom:1px solid rgba(255,255,255,.62);box-shadow:inset 0 -1px 6px rgba(255,255,255,.4),0 10px 34px -26px rgba(30,64,175,.5)!important}
 html body header .overall,html body header .clock,html body header .onl,html body header .merow .bell,html body header #helpBtn,html body header .me{
-  background:rgba(255,255,255,.5)!important;border:1px solid rgba(255,255,255,.85)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 6px 16px -12px rgba(30,64,175,.4)!important}
-html body .card,html body .zcard,html body .dash,html body .pr-box,html body .cknav,html body .tsum,html body .sub,html body .ckp-z,html body .ckp-deck:not(.on),
-html body .pdstat>div,html body .pb-t.pbc,html body .pb-x,html body .pb-side,html body .roundpick select,html body .toolbar .search input,html body .toolbar select,
-html body .seg,html body .pb-bar .search input,html body .datepick input,html body .datepick button{
-  background:var(--gl-a)!important;border:1px solid var(--gl-bd)!important;box-shadow:var(--gl-sh)!important}
-html body .ckp-z.on{background:var(--gl-c)!important;border-color:var(--blue-500)!important}
-html body #formSearch,html body .search input{background:var(--gl-b)!important;border:1px solid var(--gl-bd)!important;box-shadow:var(--gl-sh)!important}
-@media(min-width:821px) and (hover:hover){
-  html body .card,html body .zcard,html body .dash,html body .pr-box,html body .cknav,html body .tsum,html body .sub,html body .ckp-z,html body .ckp-deck:not(.on),
-  html body .pdstat>div,html body .pb-t.pbc,html body .pb-x,html body .pb-side,html body #formSearch,html body .roundpick select,html body .seg{
-    -webkit-backdrop-filter:var(--gl-blur);backdrop-filter:var(--gl-blur)}
+  background:rgba(255,255,255,.28)!important;border:1px solid rgba(255,255,255,.7)!important;box-shadow:inset 2px 1px 6px rgba(255,255,255,.5)!important;
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+/* กระจกใสเต็มที่: การ์ดพื้นที่ · ผลตรวจ · ช่องกรอก · แถบเลือก */
+html body .cknav,html body .pdstat>div,html body .seg,html body .toolbar select,
+html body .datepick input,html body .datepick button,html body .roundpick select{
+  background:var(--gl-a)!important;border:1px solid var(--gl-bd)!important;box-shadow:var(--gl-sh)!important;-webkit-backdrop-filter:var(--gl-blur);backdrop-filter:var(--gl-blur)}
+html body #formSearch,html body .search input{background:var(--gl-b)!important;border:1px solid var(--gl-bd)!important;box-shadow:var(--gl-sh)!important;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+/* กล่องที่มีข้อความ/ตารางเยอะ: โปร่งน้อยลงเพื่อให้อ่านง่าย */
+html body .ckp-z,html body .ckp-deck:not(.on),html body .pb-t.pbc,html body .card,html body .zcard,html body .dash,html body .pr-box,html body .tsum,html body .sub,html body .pb-x,html body .pb-side{
+  background:var(--gl-dense)!important;border:1px solid var(--gl-bd)!important;box-shadow:var(--gl-sh)!important;-webkit-backdrop-filter:blur(14px) saturate(1.5);backdrop-filter:blur(14px) saturate(1.5)}
+html body .ckp-z.on{background:var(--gl-dense)!important;border-color:var(--blue-500)!important}
+html body nav.tabs{background:linear-gradient(90deg,rgba(29,78,216,.96),rgba(30,92,225,.94) 55%,rgba(26,104,230,.93))!important;border:1px solid rgba(255,255,255,.45)!important;
+  -webkit-backdrop-filter:blur(14px) saturate(1.6);backdrop-filter:blur(14px) saturate(1.6);box-shadow:inset 2px 1px 8px rgba(255,255,255,.4),0 14px 30px rgba(37,99,235,.28)!important}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  :root{--gl-a:rgba(255,255,255,.7);--gl-b:rgba(255,255,255,.8);--gl-dense:rgba(255,255,255,.88)}
 }
 html body .sheet,html body .modal .box,html body .lk-box{background:rgba(255,255,255,.86)!important;-webkit-backdrop-filter:blur(28px) saturate(1.8);backdrop-filter:blur(28px) saturate(1.8);border:1px solid rgba(255,255,255,.8)}
 html body .pr-tw{background:rgba(255,255,255,.7)!important;border:1px solid var(--gl-bd)!important;box-shadow:var(--gl-sh)}
@@ -60,56 +72,48 @@ html body .pr-t.xl th .fi{color:#12306b;opacity:.6}
 .pb-split .pb-side{position:static;min-width:0;min-height:0;overflow:auto;padding:2px 2px 14px;scrollbar-width:thin}
 .pb-split .pb-side .pb-x{grid-column:auto;max-height:none;overflow:visible;margin:0;border-radius:20px}
 
-/* ---------- การ์ดหน้า Form: แบบ "Upgrade card" (รอยนูนด้านบน · วงกลม 3D · แผงเทาอ่อน · ปุ่มส้ม) ---------- */
-.zgrid{--R:58px;--f:18px;--orb:88px;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:calc(var(--R) + 28px) 18px;padding-top:calc(var(--R) + 4px);align-items:stretch}
-.zgrid.groups{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+/* ---------- การ์ดหน้า Form: กระจกใส แบบตัวอย่าง (ไม่มีลูกกลมบนการ์ด) ---------- */
+.zgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:18px;align-items:stretch}
+.zgrid.groups{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
 .zgrid>.empty,.zgrid>.fac-empty{grid-column:1/-1}
-html body .zgrid.groups,html body .zgrid{gap:calc(var(--R) + 28px) 18px!important}
-html body .zgrid .zbtn.fc{position:relative;display:block;text-align:center;cursor:pointer;color:var(--slate-900);text-decoration:none;
-  border:0!important;border-top:0!important;border-radius:26px!important;padding:0!important;min-height:0;
-  background:rgba(255,255,255,.78)!important;box-shadow:0 20px 40px -24px rgba(30,64,175,.5),inset 0 1px 0 rgba(255,255,255,.9)!important;
-  --C:rgba(255,255,255,.78);--o1:#ffc681;--o2:#ff8f1f;--o3:#e45a0a;--osh:rgba(255,122,0,.7);transition:transform .22s cubic-bezier(.34,1.5,.5,1),box-shadow .22s}
-.zbtn.fc.fc-b{--o1:#8cbcff;--o2:#2f7bff;--o3:#1448d6;--osh:rgba(37,99,235,.7)}
-.zbtn.fc.fc-c{--o1:#92edf7;--o2:#1fb7d8;--o3:#0a80a8;--osh:rgba(8,145,178,.7)}
-.zbtn.fc.fc-v{--o1:#cdb9ff;--o2:#8d5cff;--o3:#5a2fd0;--osh:rgba(109,40,217,.65)}
-html body .zgrid .zbtn.fc:hover{transform:translateY(-4px);box-shadow:0 28px 46px -24px rgba(30,64,175,.6),inset 0 1px 0 #fff!important}
+html body .zgrid.groups,html body .zgrid{gap:18px!important}
+html body .zgrid .zbtn.fc{position:relative;display:flex;flex-direction:column;text-align:left;cursor:pointer;color:#1e293b;text-decoration:none;min-height:196px;
+  padding:18px 18px 16px!important;border-radius:14px!important;overflow:hidden;z-index:0;
+  background:var(--gl-a)!important;border:1px solid rgba(255,255,255,.62)!important;border-top:1px solid rgba(255,255,255,.62)!important;
+  box-shadow:inset 2px 1px 6px rgba(255,255,255,.55),0 18px 40px -24px rgba(30,64,175,.5)!important;
+  -webkit-backdrop-filter:blur(12px) saturate(1.6);backdrop-filter:blur(12px) saturate(1.6);transition:transform .2s ease,box-shadow .2s ease}
+/* แสงวาบพาดผ่านการ์ด (เฉพาะจอคอม) */
+html body .zgrid .zbtn.fc::after{content:"";position:absolute;z-index:-1;width:150%;height:10px;top:0;left:20%;background:#fff;opacity:.7;transform:rotate(50deg);filter:blur(30px);pointer-events:none}
+@media(min-width:821px) and (hover:hover) and (prefers-reduced-motion:no-preference){
+  html body .zgrid .zbtn.fc::after{animation:fcshine 10s ease infinite}
+}
+@keyframes fcshine{0%{top:100%;left:-100%}50%,100%{top:0;left:70%}}
+html body .zgrid .zbtn.fc:hover{transform:translateY(-3px);box-shadow:inset 2px 1px 8px rgba(255,255,255,.7),0 26px 46px -24px rgba(30,64,175,.6)!important}
 html body .zgrid .zbtn.fc:active{transform:scale(.985)}
-.fc-bump{position:absolute;left:50%;bottom:calc(100% - 1.5px);width:calc(2 * (var(--R) + var(--f)));height:var(--R);transform:translateX(-50%);pointer-events:none;
-  background:
-    radial-gradient(circle at 50% 100%,var(--C) calc(var(--R) - .5px),transparent var(--R)) center/100% 100% no-repeat,
-    radial-gradient(circle at 0 0,transparent calc(var(--f) - .5px),var(--C) var(--f)) left bottom/var(--f) var(--f) no-repeat,
-    radial-gradient(circle at 100% 0,transparent calc(var(--f) - .5px),var(--C) var(--f)) right bottom/var(--f) var(--f) no-repeat}
-.fc-orb{position:absolute;left:50%;top:0;width:var(--orb);height:var(--orb);transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;z-index:1;
-  background:
-    radial-gradient(circle at 33% 25%,rgba(255,255,255,.9) 0 4%,rgba(255,255,255,0) 21%),
-    radial-gradient(circle at 50% 50%,var(--o1) 0%,var(--o2) 56%,var(--o3) 100%);
-  box-shadow:inset -8px -10px 18px rgba(90,30,0,.28),0 18px 24px -10px var(--osh);transition:transform .35s cubic-bezier(.34,1.7,.5,1)}
-.fc-orb::after{content:"";position:absolute;inset:0;border-radius:50%;
-  background:radial-gradient(circle at 50% 50%,rgba(255,255,255,.5) 0 1.7px,rgba(255,255,255,0) 2.5px) 0 0/9px 9px;mix-blend-mode:soft-light;
-  -webkit-mask:radial-gradient(circle,#000 0 64%,transparent 78%);mask:radial-gradient(circle,#000 0 64%,transparent 78%)}
-.zbtn.fc:hover .fc-orb{transform:translate(-50%,-56%) scale(1.06)}
-.fc-panel{display:flex;flex-direction:column;align-items:center;gap:9px;margin:12px;padding:calc(var(--orb) / 2 + 2px) 14px 14px;border-radius:20px;background:rgba(236,241,248,.72);box-shadow:inset 0 1px 0 rgba(255,255,255,.7)}
-html body .zgrid .zbtn.fc .fc-t{display:block;font-size:20px!important;font-weight:800;line-height:1.25;color:#0f1b3d!important;margin:0}
-html body .zgrid .zbtn.fc .fc-t .gtag{display:inline-block;margin-left:8px;vertical-align:3px;font-size:11.5px!important;font-weight:700;color:#fff;background:var(--blue-600)!important;border-radius:99px;padding:1px 9px!important}
-html body .zgrid .zbtn.fc.fc-o .fc-t .gtag{background:var(--orange-500)!important}
-html body .zgrid .zbtn.fc .fc-sub{display:block;margin-top:-4px;font-size:13px!important;color:#64748b!important;line-height:1.3}
-html body .zgrid .zbtn.fc .badge{display:inline-block;font-size:13px!important;font-weight:700;color:#b45309!important;background:rgba(255,255,255,.85)!important;border:1px solid rgba(251,146,60,.55);border-radius:99px!important;padding:3px 12px!important;box-shadow:none!important}
-html body .zgrid .zbtn.fc.full .badge,html body .zgrid .zbtn.fc .badge.ok{color:#fff!important;background:var(--green-600)!important;border-color:transparent}
-html body .zgrid .zbtn.fc .zrow{display:flex;align-items:center;gap:10px;width:100%;margin:0}
-html body .zgrid .zbtn.fc .zrow .bar{flex:1;display:block;height:8px;border-radius:99px;background:rgba(15,27,61,.1)!important;overflow:hidden}
+.fc-panel{display:flex;flex-direction:column;align-items:flex-start;gap:10px;flex:1;margin:0;padding:0;background:none;box-shadow:none}
+html body .zgrid .zbtn.fc .fc-t{display:block;margin:0;font-size:28px!important;font-weight:800;line-height:1.1;letter-spacing:-.01em;
+  background-image:linear-gradient(90deg,#0f172a,#64748b);-webkit-background-clip:text;background-clip:text;color:transparent!important;-webkit-text-fill-color:transparent}
+html body .zgrid .zbtn.fc .fc-t .gtag{display:inline-block;margin-left:8px;vertical-align:6px;font-size:11.5px!important;font-weight:700;border-radius:99px;padding:1px 9px!important;
+  color:#fff!important;-webkit-text-fill-color:#fff;background:var(--blue-600)!important}
+html body .zgrid .zbtn.fc.fc-o .fc-t .gtag,html body .zgrid .zbtn.fc.fc-c .fc-t .gtag{background:#c94f06!important;color:#fff}
+html body .zgrid .zbtn.fc .fc-sub{display:block;margin:-2px 0 0;font-size:14px!important;color:#3a3939!important;line-height:1.3}
+html body .zgrid .zbtn.fc .badge{display:inline-block;font-size:13px!important;font-weight:700;color:#9a3412!important;background:rgba(255,255,255,.7)!important;border:1px solid rgba(251,146,60,.6);border-radius:99px!important;padding:3px 12px!important;box-shadow:none!important}
+html body .zgrid .zbtn.fc.full .badge,html body .zgrid .zbtn.fc .badge.ok{color:#fff!important;background:#15803d!important;border-color:transparent}
+html body .zgrid .zbtn.fc .zrow{display:flex;align-items:center;gap:10px;width:100%;margin:auto 0 0}
+html body .zgrid .zbtn.fc .zrow .bar{flex:1;display:block;height:8px;border-radius:99px;background:rgba(15,27,61,.12)!important;overflow:hidden}
 html body .zgrid .zbtn.fc .zrow .bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--blue-700),var(--blue-500))!important}
 html body .zgrid .zbtn.fc .zrow em{font-style:normal;font-weight:800;font-size:15px!important;color:#0f1b3d!important;white-space:nowrap}
 html body .zgrid .zbtn.fc .fc-go{display:block;width:100%;margin-top:2px;padding:10px 0;border-radius:99px;text-align:center;font-size:15px;font-weight:800;letter-spacing:.01em;color:#fff;
-  background:linear-gradient(180deg,#f08a17 0%,#d45f00 100%);box-shadow:0 12px 20px -12px rgba(212,95,0,.95),inset 0 1px 0 rgba(255,255,255,.45)}
+  background:linear-gradient(180deg,#cf6407 0%,#a84400 100%);box-shadow:0 12px 20px -12px rgba(168,68,0,.95),inset 0 1px 0 rgba(255,255,255,.45)}
 html body .zgrid .zbtn.fc.full .fc-go{background:linear-gradient(180deg,#16a34a,#15803d);box-shadow:0 12px 20px -12px rgba(21,128,61,.9),inset 0 1px 0 rgba(255,255,255,.4)}
 @media(max-width:699px){
-  .zgrid{--R:38px;--f:12px;--orb:62px;grid-template-columns:1fr 1fr;gap:calc(var(--R) + 14px) 10px;padding-top:calc(var(--R) + 2px)}
-  .zgrid.groups{grid-template-columns:1fr 1fr}
-  html body .zgrid.groups,html body .zgrid{gap:calc(var(--R) + 16px) 10px!important}
-  html body .zgrid .zbtn.fc{border-radius:20px!important}
-  .fc-panel{margin:8px;padding:calc(var(--orb) / 2 + 2px) 8px 10px;gap:7px;border-radius:15px}
-  html body .zgrid .zbtn.fc .fc-t{font-size:15px!important}
-  html body .zgrid .zbtn.fc .fc-t .gtag{display:block;margin:4px auto 0;width:max-content;font-size:10.5px!important}
+  .zgrid,.zgrid.groups{grid-template-columns:1fr 1fr}
+  html body .zgrid.groups,html body .zgrid{gap:10px!important}
+  html body .zgrid .zbtn.fc{min-height:150px;padding:12px 12px 12px!important;border-radius:12px!important}
+  .fc-panel{gap:7px}
+  html body .zgrid .zbtn.fc .fc-t{font-size:20px!important}
+  html body .zgrid .zbtn.fc .fc-t .gtag{display:block;margin:4px 0 0;width:max-content;font-size:10.5px!important;vertical-align:0}
+  html body .zgrid .zbtn.fc .fc-sub{font-size:12px!important}
   html body .zgrid .zbtn.fc .badge{font-size:11.5px!important;padding:2px 9px!important}
   html body .zgrid .zbtn.fc .zrow em{font-size:13px!important}
   html body .zgrid .zbtn.fc .fc-go{padding:7px 0;font-size:13px}
@@ -187,3 +191,16 @@ html body main .search input#formSearch{min-height:48px!important;font-size:15px
 
 /* ตัวอักษรส้มบนกระจก: ใช้เฉดเข้มขึ้นให้อ่านชัด */
 html body header .me em,html body header .clock .cd{color:#c2410c!important}
+
+/* ---------- ความชัดของตัวอักษรบนกระจก (วัดจากพิกเซลจริงแล้วแก้) ---------- */
+html body small,html body .pb-t.pbc .pb-fl small,html body .pb-t.pbc .pb-meta,html body .ckp-z small{color:#475569!important}
+html body .hb-ax span,html body .hb-ax-r,html body .pb-dates span,html body .dash-range span,html body .dash-cmp span{color:#475569!important}
+html body .ckp-n span:last-child{color:#334155!important}html body .ckp-n .pc{color:#1e3a8a!important}
+html body .pb-t.pbc .pb-ft em{background:linear-gradient(135deg,#dc2626,#b91c1c)!important}
+html body .pb-t.pbc .pb-ft em.g{background:linear-gradient(135deg,#16a34a,#15803d)!important}
+html body .pb-proc button em{background:#fff!important;color:#7f1d1d!important}
+html body .pb-proc button.on em{background:#fff!important;color:#1e3a8a!important}
+html body .hb-ax .g,html body .tr-up .g,html body b.g{color:#15803d!important}
+:root{--muted:#4b5a72;--slate-500:#52607a;--ink-muted:#52607a}
+html body .hb-head .seg button:not(.on){color:#fff!important}
+html body .hb-head .seg button.on{color:#1e3a8a!important}
