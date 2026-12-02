@@ -1,0 +1,17 @@
+
+/* ===== ตั้งค่า: หัวข้อปัญหาแบบแถวย่อ (กด "แก้ไข" เพื่อกาง) · ค้นหาหัวข้อ ===== */
+.catq{padding:10px 14px!important}.catq-r{display:flex;align-items:center;gap:8px}.catq-r .ic{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,#1d4ed8,#3b82f6);color:#fff}
+.catq-r input{flex:1;min-width:0}
+.catc{padding:12px 14px!important;border-left:4px solid var(--gc)!important}
+.catc.off{opacity:.62}
+.catc-h{display:flex;align-items:center;gap:10px}
+.catc-h .ic{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:12px}
+.catc-t{flex:1;min-width:0;display:flex;flex-direction:column}.catc-t b{font-size:16px;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.catc-t small{font-size:12.5px;color:#64748b}.catc-t em{font-style:normal;color:#b91c1c;font-weight:700}
+.catc-sw{flex:none;position:relative;width:46px;height:26px;min-height:0!important;padding:0!important;border-radius:99px;border:0!important;background:#cbd5e1!important;cursor:pointer;transition:background .15s}
+.catc-sw i{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:left .15s}
+.catc-sw.on{background:#16a34a!important}.catc-sw.on i{left:23px}
+.catc-tg{flex:none;min-width:64px}
+.catc .catc-b{display:none;margin-top:12px;padding-top:12px;border-top:1px dashed #dbe5f3}
+.catc.open .catc-b{display:block}
+.catc.open .catc-tg{background:#eff6ff!important;color:#1d4ed8!important}
