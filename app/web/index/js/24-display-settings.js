@@ -4,7 +4,7 @@ const LOOK = { p: (() => { try{ return JSON.parse(store.get("pc_look", "{}")) ||
 const LOOK_FONT = [["", "Noto Sans Thai", "ค่าเริ่มต้น · สะอาด อ่านง่าย", "'Noto Sans Thai'"], ["plex", "IBM Plex Sans Thai", "ทันสมัย คมชัด", "'IBM Plex Sans Thai'"], ["sarabun", "Sarabun", "สารบรรณ · เป็นทางการ", "Sarabun"],
   ["th", "TH Sarabun New", "แบบเอกสารราชการ", "THSN"], ["sys", "ฟอนต์ของเครื่อง", "Leelawadee UI / Tahoma", "'Leelawadee UI',Tahoma"]];
 const LOOK_PHONE = 100;  // ขนาดบนมือถือ (%) · 100 = ขนาดปกติ
-const LOOK_DEF = 110;  // ขนาดเริ่มต้น 110%
+const LOOK_DEF = 90;  // ขนาดเริ่มต้นบนคอม 90%
 const LOOK_SIZE = [[75, "75%"], [90, "90%"], [100, "100%"], [110, "110%"], [125, "125%"]];
 const LOOK_W = [["normal", "ปกติ"], ["bold", "หนาขึ้น"]];
 const LOOK_WDEF = "bold";  // ความหนาเริ่มต้น = หนาขึ้น

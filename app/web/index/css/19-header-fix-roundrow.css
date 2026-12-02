@@ -1,0 +1,25 @@
+/* ===== หัวเว็บ (คอม): กล่อง "ตรวจแล้ว / พบปัญหา" ไม่ถูกบีบจนตัวหนังสือล้นไปทับนาฬิการอบ ===== */
+@media(min-width:821px){
+  html body header .overall{flex:none!important;min-width:max-content;overflow:hidden}
+  html body header .clock{flex:none;min-width:max-content}
+  html body header .onl{flex:none}
+}
+/* จอไม่กว้างมาก: ย่อข้อมูลบนหัวตามลำดับความสำคัญ (เวลาตัดรอบยังอยู่) */
+@media(min-width:821px) and (max-width:1560px){
+  html body header .onl #onTxt{display:none!important}
+  html body header .clock .cdl,html body header .clock .sep{display:none!important}
+}
+@media(min-width:821px) and (max-width:1380px){
+  html body header .clock #roundLbl{display:none!important}
+  html body header .me span#meName{max-width:90px!important;overflow:hidden;text-overflow:ellipsis}
+}
+@media(min-width:821px) and (max-width:1180px){
+  html body header .clock{display:none!important}
+}
+
+/* ===== หน้า Form: "รอบที่จะส่ง" กับช่องค้นหาอยู่บรรทัดเดียวกัน ===== */
+#zonePick{display:flex;flex-wrap:wrap;align-items:stretch;column-gap:12px}
+#zonePick>*{flex:1 1 100%;order:3}
+#zonePick>.roundpick{flex:0 0 auto;order:1;margin-bottom:12px}
+#zonePick>.search{flex:1 1 280px;order:2;min-width:0}
+#zonePick>.search input{width:100%}
