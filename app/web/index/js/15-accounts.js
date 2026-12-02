@@ -45,7 +45,7 @@ function openAcct(){
   if(!ME) return showAuth();
   $("#acName").textContent = ME.name;
   $("#acInfo").innerHTML = `<span>รหัสพนักงาน</span><b>${esc(ME.emp_id)}</b><span>แผนก</span><b>${esc(ME.dept)}</b>`;
-  $("#acctBg").classList.add("on"); document.body.style.overflow = "hidden";
+  if(typeof acLookDraw === "function") acLookDraw(); $("#acctBg").classList.add("on"); document.body.style.overflow = "hidden";
 }
 function closeAcct(){ $("#acctBg").classList.remove("on"); document.body.style.overflow = ""; }
 $("#acX").onclick = closeAcct;

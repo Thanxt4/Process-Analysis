@@ -1,0 +1,14 @@
+/* ===== บัญชีของฉัน: ตัวอักษรบนมือถือ (ขนาด · ฟอนต์) · บนคอมใช้ปุ่มเฟืองบนหัวแทน ===== */
+.aclook{margin:12px 0 4px;padding:12px;border:1px solid #dbe5f3;border-radius:14px;background:#f8fbff}
+@media(min-width:821px){.aclook{display:none}}
+.acl-h{display:flex;align-items:center;gap:6px;font-weight:800;color:#1e3a8a;font-size:15px;margin-bottom:8px}.acl-h small{font-weight:500;color:#64748b;font-size:12px;margin-left:auto}
+.acl-l{font-size:13px;font-weight:700;color:#334155;margin:8px 0 5px}.acl-l em{font-style:normal;color:#f97316;margin-left:4px}
+.acl-seg{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+.acl-seg button{display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 2px;border:1.5px solid #d5e0f0;background:#fff;border-radius:10px;font-size:11px;color:#334155;cursor:pointer;min-height:0}
+.acl-seg button span{font-weight:800;color:#2563eb;line-height:1.1}
+.acl-seg button.on{background:linear-gradient(135deg,#1d4ed8,#3b82f6);border-color:#1d4ed8;color:#fff}.acl-seg button.on span{color:#fff}
+.acl-f{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.acl-f button{display:flex;flex-direction:column;align-items:flex-start;gap:1px;text-align:left;padding:8px 10px;border:1.5px solid #d5e0f0;background:#fff;border-radius:12px;cursor:pointer;min-height:0}
+.acl-f button b{font-size:13px;color:#0f172a}.acl-f button span{font-size:14px;color:#475569}
+.acl-f button.on{border-color:#2563eb;background:#eff6ff;box-shadow:0 0 0 3px rgba(37,99,235,.15)}
+.acl-rs{display:block;margin:10px auto 0;font-size:13px}

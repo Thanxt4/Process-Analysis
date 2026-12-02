@@ -18,14 +18,30 @@ function lookCss(){
   if(sz !== 100) m += `html{zoom:${sz / 100}}` + (sz > 100 ? `header{zoom:${(100 / sz).toFixed(4)}}` : "");  // ย่อ/ขยายทั้งหน้า · ขยายเกิน 100% หัวคงขนาดเดิม ไม่ล้น
   if(lookW(P) === "bold") m += `body{font-weight:500}p,span,small,td,label,input,select,textarea,.muted-s,.sub{font-weight:500}b,strong,h1,h2,h3,h4,th{font-weight:800!important}`;
   if(m) c += `@media(min-width:821px){${m}}`;
-  c += `@media(max-width:820px){html{zoom:${LOOK_PHONE / 100}}}`;  // มือถือ: ย่อทั้งหน้าให้เล็กลง แสดงข้อมูลได้มากขึ้น
+  // มือถือ: ตั้งแยกจากคอม (บัญชีของฉัน → ตัวอักษรบนมือถือ) · mfont / msize
+  const mf = LOOK_FONT.find(x => x[0] === (P.mfont || "")) || LOOK_FONT[0], msz = P.msize || LOOK_PHONE;
+  let mm = msz !== 100 ? `html{zoom:${msz / 100}}` : "";
+  if(P.mfont) mm += `html,body,button,input,select,textarea{font-family:${mf[3]},Sarabun,sans-serif!important}` + (P.mfont === "th" ? `html,body,button,input,select,textarea{font-size-adjust:.56}` : "")
+    + `header,header *,nav.tabs,nav.tabs *{font-family:'Noto Sans Thai',Sarabun,sans-serif!important;font-size-adjust:none!important}`;
+  if(mm) c += `@media(max-width:820px){${mm}}`;
   let st = document.getElementById("lookCss"); if(!st){ st = document.createElement("style"); st.id = "lookCss"; document.head.appendChild(st); }
   if(st.textContent !== c) st.textContent = c;
   setTimeout(() => { if(typeof stickVars === "function") stickVars(); if(typeof tabInd === "function") tabInd(); }, 60);
 }
+const LOOK_MSIZE = [[80, "เล็ก"], [90, "ค่อนข้างเล็ก"], [100, "ปกติ"], [110, "ใหญ่"], [125, "ใหญ่มาก"]];
+function acLookDraw(){
+  const box = $("#acLook"); if(!box) return; const P = LOOK.p, sz = P.msize || LOOK_PHONE, fk = P.mfont || "";
+  box.innerHTML = `<div class="acl-h">${ic("pen", 15)} ตัวอักษรบนมือถือ <small>มีผลเฉพาะเครื่องมือถือ</small></div>
+    <div class="acl-l">ขนาด <em>${sz}%</em></div><div class="acl-seg">${LOOK_MSIZE.map(([v, l]) => `<button type="button" data-mlk="msize" data-v="${v}" class="${sz === v ? "on" : ""}"><span style="font-size:${Math.round(v / 100 * 16)}px">ก</span>${l}</button>`).join("")}</div>
+    <div class="acl-l">ฟอนต์</div><div class="acl-f">${LOOK_FONT.map(f => `<button type="button" data-mlk="mfont" data-v="${f[0]}" class="${fk === f[0] ? "on" : ""}" style="font-family:${f[3]},sans-serif"><b>${f[1]}</b><span>กขค ตรวจพื้นที่ 123</span></button>`).join("")}</div>
+    ${P.msize || P.mfont ? `<button type="button" class="alink acl-rs" data-mlk="reset">คืนค่าเริ่มต้น</button>` : ""}`;
+}
+document.addEventListener("click", e => { const b = e.target.closest("#acLook [data-mlk]"); if(!b) return;
+  if(b.dataset.mlk === "reset"){ delete LOOK.p.msize; delete LOOK.p.mfont; lookSet("_", ""); return; }
+  lookSet(b.dataset.mlk, b.dataset.mlk === "msize" ? +b.dataset.v : b.dataset.v); });
 function lookSet(k, v){
-  if(v === "" || v == null || (k === "size" && v === LOOK_DEF) || (k === "w" && v === LOOK_WDEF)) delete LOOK.p[k]; else LOOK.p[k] = v;
-  store.set("pc_look", JSON.stringify(LOOK.p)); lookCss(); lookDraw();
+  if(v === "" || v == null || (k === "size" && v === LOOK_DEF) || (k === "w" && v === LOOK_WDEF) || (k === "msize" && v === LOOK_PHONE)) delete LOOK.p[k]; else LOOK.p[k] = v;
+  store.set("pc_look", JSON.stringify(LOOK.p)); lookCss(); lookDraw(); acLookDraw();
   clearTimeout(LOOK.t); LOOK.t = setTimeout(() => fetch("/api/me/prefs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ app: "main", prefs: LOOK.p }) }).catch(() => {}), 500);
 }
 async function lookLoad(){
