@@ -1,16 +1,17 @@
+@font-face{font-family:'THSN';src:url(/fonts/THSarabunNew.woff) format('woff');font-weight:400}@font-face{font-family:'THSN';src:url(/fonts/THSarabunNew-Bold.woff) format('woff');font-weight:700}
 /* ===== Process Deviation Data Sheet: หน้ากรอกหน้าตาเหมือนเอกสารที่พิมพ์ (F3QCRE18) · กรอกลงในช่องตารางได้เลย ===== */
 .pdp{background:#fff;border:1px solid #cbd5e1;border-radius:6px;padding:18px 20px 22px;margin-top:10px;box-shadow:0 10px 30px -18px rgba(15,23,42,.45);
-  font-family:"Times New Roman","Sarabun",serif;color:#000;font-size:14.5px}
+  font-family:"TH SarabunPSK","THSN","TH Sarabun New",sans-serif;color:#000;font-size:17.5px}
 .pdp-fn{text-align:right;font-weight:700;font-size:14px}
 .pdp-co{text-align:center;font-weight:700;font-size:19px;margin:2px 0 10px}
 .pdp-t{width:100%;border-collapse:collapse;table-layout:fixed}
 .pdp-t th,.pdp-t td{border:1px solid #000;padding:0;height:34px;vertical-align:middle;text-align:left;font-weight:400}
-.pdp-t th{font-weight:700;padding:3px 6px;background:#fff}.pdp-t th.c{text-align:center}.pdp-t th.nw{white-space:nowrap;font-size:13.5px}
+.pdp-t th{font-weight:700;padding:3px 6px;background:#fff}.pdp-t th.c{text-align:center}.pdp-t th.nw{white-space:nowrap;font-size:16.5px}
 .pdp-t td.g{background:#d9d9d9;text-align:center;font-weight:700;padding:4px}
-.pdp-t th.gg{background:#d9d9d9}.pdp-t th.sm{font-size:12.5px}
+.pdp-t th.gg{background:#d9d9d9}.pdp-t th.sm{font-size:16.5px}
 .pdp-t td.pl{padding:3px 6px}
 .pdp-g{background:#d9d9d9;border:1px solid #000;border-top:0;text-align:center;font-weight:700;padding:5px 6px;line-height:1.35}
-.pdp-g small{display:block;font-size:13px;font-weight:700}
+.pdp-g small{display:block;font-size:17px;font-weight:700}
 .pdp-ta,.pdp-rb{border:1px solid #000;border-top:0}
 .pdp-rb{display:grid;grid-template-columns:52% 48%}.pdp-rb>span{padding:4px 6px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.pdp-rb>span+span{border-left:1px solid #000}
 .pdp-rb>span>b{white-space:nowrap}.pdp-rb .ps-sigrow{flex:1;min-width:200px}
@@ -28,7 +29,7 @@
 .pdp .ps-sigbtn{font-family:"Noto Sans Thai",Sarabun,sans-serif;font-size:12px;padding:4px 8px;white-space:nowrap;min-height:0}
 .pdp .ps-sigimg img{max-height:40px}
 @media(max-width:760px){
-  .pdp{padding:10px 8px;font-size:13px;overflow-x:auto}.pdp-t{min-width:640px}.pdp-co{font-size:16px}
+  .pdp{padding:10px 8px;font-size:17px;overflow-x:auto}.pdp-t{min-width:640px}.pdp-co{font-size:16px}
   .pdp-rb{grid-template-columns:1fr}.pdp-rb>span+span{border-left:0;border-top:1px solid #000}.pdp-rb>span:first-child{display:none}
 }
 /* ===== คอม: รูปอยู่ซ้าย · ฟอร์มอยู่ขวา · เลื่อนแยกกัน ===== */
