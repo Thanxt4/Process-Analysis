@@ -101,6 +101,22 @@ function viewBoard() {
       ${bdRank("แยกตาม Plant", "target", "จำนวนปัญหาของแต่ละพื้นที่", plRows, plPrev, n, k => k, null, "#16a34a")}
     </div>
     <p class="bd-foot">Top ${N}: เปลี่ยนจำนวนอันดับได้ที่หน้า <b>ตั้งค่า → Dashboard</b> · กดชื่อปัญหาในหน้า วิเคราะห์ เพื่อดูรายละเอียดเพิ่ม</p></div>`;
+  bdWatch();
   $("#main").onclick = e => { const b = e.target.closest(".bd-seg [data-v]"); if (!b) return; const k = b.parentElement.dataset.bd;
     BD[k] = b.dataset.v; lsSet(k === "range" ? "rt_bd_range" : "rt_bd_plant", BD[k]); viewBoard(); };
+}
+
+/* การ์ดต่อกันแนวตั้ง (masonry): แถวกริดสูง 2px · การ์ดกินแถวตามความสูงจริง → ไม่มีช่องว่างใต้การ์ดที่สั้นกว่า · ลำดับซ้าย→ขวาเหมือนเดิม */
+let BD_LT = 0, BD_RO = null;
+function bdLayout() {
+  const g = document.querySelector("#main .bd-grid"); if (!g) return;
+  const cols = getComputedStyle(g).gridTemplateColumns.split(" ").filter(Boolean).length, on = cols > 1;
+  g.classList.toggle("bd-mas", on);
+  [...g.children].forEach(c => { c.style.gridRowEnd = on ? "span " + Math.max(1, Math.ceil((c.offsetHeight + 12) / 2)) : ""; });  // offsetHeight = ขนาดก่อนซูม (ตรงกับหน่วยของกริด)
+}
+const bdQueue = () => { cancelAnimationFrame(BD_LT); BD_LT = requestAnimationFrame(bdLayout); };
+function bdWatch() {
+  const g = document.querySelector("#main .bd-grid"); if (!g) return; bdLayout();
+  if (typeof ResizeObserver === "undefined") return;
+  if (BD_RO) BD_RO.disconnect(); BD_RO = new ResizeObserver(bdQueue); [g, ...g.children].forEach(c => BD_RO.observe(c));
 }

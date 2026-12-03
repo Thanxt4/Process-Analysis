@@ -13,3 +13,9 @@
 .bd-tip li i{grid-column:1/-1;height:5px;border-radius:99px;background:#f1f5f9;overflow:hidden}.bd-tip li i u{display:block;height:100%;border-radius:99px}
 .bd-tip>small{display:block;margin-top:6px;font-size:12px;color:#64748b}
 @media(max-width:700px){.bd-tip{left:0}}
+/* ===== Dashboard: การ์ดต่อกันแนวตั้ง (masonry · คำนวณใน js/44-board.js) ===== */
+.bd-grid.bd-mas{grid-auto-rows:2px;row-gap:0;align-items:start}
+.bd-grid.bd-mas>.bd-card{margin-bottom:12px!important}
+/* การ์ดที่กำลังจ่อ/แตะ อยู่บนการ์ดอื่น → กล่องรายละเอียดไม่ถูกการ์ดด้านล่างทับ */
+.bd-grid>.bd-card{position:relative}
+.bd-grid>.bd-card:hover,.bd-grid>.bd-card:focus-within{z-index:50}
