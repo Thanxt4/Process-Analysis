@@ -46,7 +46,7 @@ function openPDSheet(g) {
       <div class="ps-photos" id="psPh"></div></div>
       <div class="pdp" title="กรอกลงในช่องได้เลย · หน้าตาเหมือนเอกสารที่พิมพ์ออกมา">
         <div class="pdp-fn">${PD_FORM_NO}</div><div class="pdp-co">${PD_CO}</div>
-        <table class="pdp-t"><colgroup><col style="width:23%"><col style="width:21%"><col style="width:16%"><col style="width:14%"><col style="width:14%"><col style="width:12%"></colgroup>
+        <table class="pdp-t"><colgroup><col style="width:27%"><col style="width:17%"><col style="width:16%"><col style="width:14%"><col style="width:14%"><col style="width:12%"></colgroup>
           <tr><td colspan="6" class="g">${PD_TITLE}</td></tr>
           <tr><th>Deviation Number</th><td colspan="5">${f("no", "text", "เช่น 12-019/26")}</td></tr>
           <tr><th>Production Date</th><td colspan="5">${f("prod", "date")}</td></tr>
@@ -54,7 +54,7 @@ function openPDSheet(g) {
           <tr><th>Plant</th><td colspan="2">${f("plant")}</td><th class="c">Shift</th><td colspan="2">${f("shift")}</td></tr>
           <tr><th>Product Name</th><td colspan="2">${f("product")}</td><th class="c">Code</th><td colspan="2">${f("code")}</td></tr>
           <tr><th>Packaging size</th><td colspan="2">${f("pack")}</td><th class="c">Quntity</th><td>${f("qty")}</td><td>${f("unit", "text", "Units")}</td></tr>
-          <tr><th class="nw">Formulation document# No.</th><td colspan="5">${f("ref")}</td></tr>
+          <tr><th>Formulation document# No.</th><td colspan="5">${f("ref")}</td></tr>
           <tr><td colspan="6" class="g">DETAIL OF DEVIATION</td></tr>
           <tr><th>Retort type</th><td colspan="2">${f("rtype", "text", "เลือกหรือพิมพ์")}</td><th class="c">Retort no./Batch</th><td colspan="2">${f("rno")}</td></tr>
           <tr><th>Deviation step</th><td colspan="5">${f("step", "text", "เช่น Come up / Cooking / Cooling")}</td></tr>
@@ -182,7 +182,7 @@ function printPDSheet(o) {
   // ช่องข้อความหลายบรรทัด = ตารางจริง (เส้นขอบข้างพิมพ์ติดเหมือนตารางด้านบน · เดิมเป็น div เส้นข้างหายในบางเครื่องพิมพ์)
   const lines = (k, n) => `<table class="lt"><tr><td class="lm">${ml(k)}</td></tr>${Array.from({ length: Math.max(0, n - Math.ceil((o[k] || "").length / 95) - (o[k] || "").split("\n").length + 1) }, () => '<tr><td class="ld"></td></tr>').join("")}</table>`;
   const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Process Deviation ${v("no")}</title><style>
-    @font-face{font-family:'THSN';src:url(/fonts/THSarabunNew.woff) format('woff');font-weight:400}@font-face{font-family:'THSN';src:url(/fonts/THSarabunNew-Bold.woff) format('woff');font-weight:700}@page{size:A4;margin:0}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}html,body{margin:0}body{font:13pt "TH SarabunPSK","THSN","TH Sarabun New",sans-serif;line-height:1.15;color:#000;padding:0 1px}.fit1{width:100%;transform-origin:top left}
+    @font-face{font-family:'THSN';src:url(/fonts/THSarabunNew.woff) format('woff');font-weight:400}@font-face{font-family:'THSN';src:url(/fonts/THSarabunNew-Bold.woff) format('woff');font-weight:700}@page{size:A4;margin:0}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}html,body{margin:0}body{font:13pt "TH SarabunPSK","THSN","TH Sarabun New",sans-serif;line-height:1.4;color:#000;padding:0 1px}.fit1{width:100%;transform-origin:top left}
     .fn{text-align:right;font-weight:bold;font-size:13pt}.co{text-align:center;font-weight:bold;font-size:16pt;margin:4px 0 8px}
     table{width:100%;border-collapse:collapse;table-layout:fixed}td,th{border:1px solid #000;padding:1px 4px;height:5.6mm;vertical-align:middle;word-break:break-word}
     .bd{background:#d9d9d9;text-align:center;font-weight:bold;border:1px solid #000;padding:2px;margin-top:-1px}.b{font-weight:bold}.c{text-align:center}
@@ -192,14 +192,14 @@ function printPDSheet(o) {
     .dc{width:72%;margin:8mm auto 0;font-weight:bold;font-size:12pt;border:1.5px solid #000}.dc td{height:6mm;white-space:nowrap}.pg{page-break-before:always}.ph{display:grid;grid-template-columns:1fr 1fr;gap:4mm;margin-top:4mm}
     .ph figure{margin:0;break-inside:avoid;border:1px solid #000;padding:2mm;text-align:center}.ph img{max-width:100%;max-height:100mm;object-fit:contain}.ph figcaption{font-size:12pt;margin-top:1mm}table.lt{margin-top:-1px}table.lt td{border:1px solid #000;border-top:0;border-bottom:1px dotted #000;height:5.4mm;padding:1px 4px}table.lt td.lm{line-height:1.5;height:5.6mm}table.lt tr:last-child td,table.rbt td{border-bottom-style:solid}table.rbt td{height:5.8mm}table.pgt{table-layout:auto}table.pgt>*>tr>td{border:0;padding:0;height:auto}@media print{body{padding:0 10mm}.fit1{margin-top:10mm}table.pgt>thead td,table.pgt>tfoot td{height:10mm}}</style></head><body>
     <div class="fit1"><div class="fn">${PD_FORM_NO}</div><div class="co">${PD_CO}</div>
-    <table><colgroup><col style="width:23%"><col style="width:21%"><col style="width:16%"><col style="width:14%"><col style="width:14%"><col style="width:12%"></colgroup><tr><td colspan="6" class="bd">${PD_TITLE}</td></tr>
+    <table><colgroup><col style="width:27%"><col style="width:17%"><col style="width:16%"><col style="width:14%"><col style="width:14%"><col style="width:12%"></colgroup><tr><td colspan="6" class="bd">${PD_TITLE}</td></tr>
       <tr><td class="b">Deviation Number</td><td colspan="5">${v("no")}</td></tr>
       <tr><td class="b">Production Date</td><td colspan="5">${d("prod")}</td></tr>
       <tr><td class="b">Deviation Date</td><td colspan="5">${d("dev")}</td></tr>
       <tr><td class="b">Plant</td><td colspan="2">${v("plant")}</td><td class="b c">Shift</td><td colspan="2">${v("shift")}</td></tr>
       <tr><td class="b">Product Name</td><td colspan="2">${v("product")}</td><td class="b c">Code</td><td colspan="2">${v("code")}</td></tr>
       <tr><td class="b">Packaging size</td><td colspan="2">${v("pack")}</td><td class="b c">Quntity</td><td>${v("qty")}</td><td class="b c">${v("unit") || "Units"}</td></tr>
-      <tr><td class="b" style="white-space:nowrap">Formulation document# No.</td><td colspan="5">${v("ref")}</td></tr>
+      <tr><td class="b">Formulation document# No.</td><td colspan="5">${v("ref")}</td></tr>
       <tr><td colspan="6" class="bd">DETAIL OF DEVIATION</td></tr>
       <tr><td class="b">Retort type</td><td colspan="2">${v("rtype")}</td><td class="b c">Retort no./Batch</td><td colspan="2">${v("rno")}</td></tr>
       <tr><td class="b">Deviation step</td><td colspan="5">${v("step")}</td></tr>
