@@ -9,6 +9,18 @@ def api_inspectors():
     return [r["inspector"] for r in rows if r["inspector"]]
 
 
+@app.get("/api/pd-names")
+def api_pd_names():
+    """ชื่อที่เคยใส่ในช่องผู้รับแจ้ง / PD Supervisor (ล่าสุดก่อน) · หน้าเว็บกรองชื่อบัญชีฝ่ายอื่นออก เหลือเฉพาะฝ่าย PD"""
+    since = (now() - timedelta(days=90)).isoformat()
+    with db() as con:
+        rows = con.execute(
+            "SELECT n, MAX(last) last FROM (SELECT notify_to n, created_at last FROM submissions WHERE created_at >= ? "
+            "UNION ALL SELECT supervisor n, created_at last FROM submissions WHERE created_at >= ?) "
+            "WHERE n IS NOT NULL AND TRIM(n) != '' GROUP BY n ORDER BY last DESC LIMIT 60", (since, since)).fetchall()
+    return [r["n"].strip() for r in rows]
+
+
 @app.get("/api/rounds")
 def api_rounds(days: int = Query(ROUNDS_LIMIT, ge=1, le=3660)):
     """รายการรอบย้อนหลัง (ค่าเริ่มต้น 60 วันล่าสุด — วันเก่ากว่านั้นเลือกจากปฏิทินในแท็บสไลด์)"""

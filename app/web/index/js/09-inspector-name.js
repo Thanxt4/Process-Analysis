@@ -1,14 +1,24 @@
 /* ---------- ชื่อผู้ตรวจของเครื่องนี้ ---------- */
-let knownNames = [];
+let knownNames = [], pdNames = [];
 // รายชื่อให้เลือกในช่องชื่อ (ผู้ตรวจ / ผู้รับแจ้ง / Supervisor): ผู้ตรวจเดิม + บัญชีที่ลงทะเบียน (พร้อมแผนก)
 function drawNames(){
   const seen = new Set(), out = [];
   const add = (n, d) => { const k = String(n || "").trim(); if(!k || seen.has(k.toLowerCase())) return; seen.add(k.toLowerCase()); out.push(`<option value="${esc(k)}"${d ? ` label="${esc(k)} · ${esc(d)}"` : ""}>`); };
   ((typeof PPL !== "undefined" && PPL.users) || []).forEach(u => add(u.name, u.dept)); knownNames.forEach(n => add(n));
   $("#inspList").innerHTML = out.join("");
+  drawPdNames();
+}
+// ช่องผู้รับแจ้ง / PD Supervisor: เฉพาะบัญชีฝ่าย PD + ชื่อที่เคยใส่ในสองช่องนี้ (ตัดชื่อที่เป็นบัญชีฝ่ายอื่น เช่น QC ออก)
+function drawPdNames(){
+  const users = (typeof PPL !== "undefined" && PPL.users) || [], other = new Set(), seen = new Set(), out = [];
+  users.forEach(u => { if(u.dept !== "PD") other.add(String(u.name || "").trim().toLowerCase()); });
+  const add = (n, d) => { const k = String(n || "").trim(), l = k.toLowerCase(); if(!k || seen.has(l) || (!d && other.has(l))) return; seen.add(l); out.push(`<option value="${esc(k)}"${d ? ` label="${esc(k)} · ${esc(d)}"` : ""}>`); };
+  users.forEach(u => { if(u.dept === "PD") add(u.name, u.dept); }); pdNames.forEach(n => add(n));
+  $("#pdList").innerHTML = out.join("");
 }
 async function loadNames(){
-  try{ knownNames = await api("/api/inspectors"); }catch{ knownNames = []; }
+  const [a, b] = await Promise.all([api("/api/inspectors").catch(() => []), api("/api/pd-names").catch(() => [])]);
+  knownNames = a || []; pdNames = b || [];
   drawNames();
 }
 function openNameBox(){
