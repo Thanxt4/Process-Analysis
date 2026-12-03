@@ -31,11 +31,11 @@ function openPDSheet(g) {
     : `<input data-ps="${k}" type="${type || "text"}" value="${esc(sh[k] || "")}" placeholder="${esc(ph || "")}" ${k === "rtype" ? 'list="pdRtypes"' : ""} autocomplete="off">`;
   const row = (l, k, type, ph) => `<label class="ps-f"><span>${l}</span>${f(k, type, ph)}</label>`;
   // ช่องลงนาม: ชื่อ + ปุ่มแนบลายเซ็นของฉัน (เก็บสำเนารูปไว้กับเอกสาร: <ช่อง>_img)
-  const sigRow = (l, k, ph) => `<div class="ps-f"><span>${l}</span><div class="ps-sigrow">${f(k, "text", ph)}<button type="button" class="ps-sigbtn" data-sigfor="${k}">${I("pen")}แนบลายเซ็น</button></div>
-    <input type="hidden" data-ps="${k}_img" value="${esc(sh[k + "_img"] || "")}"><div class="ps-sigimg" data-sigimg="${k}"></div></div>`;
   // ก่อนหน้า / ถัดไป: ตามลำดับในหน้า Process Deviation (เปิดจากรายการเท่านั้น)
   const ord = S.view === "pd" && typeof PDV !== "undefined" ? (PDV.order || []).filter(id => S.items[id]) : [], oi = ord.findIndex(id => g.some(y => y.id === id));
   const nav = oi < 0 || ord.length < 2 ? "" : `<div class="ps-nav"><button type="button" class="ghost sm" data-psgo="-1" ${oi ? "" : "disabled"}>‹ ก่อนหน้า</button><span>${oi + 1} / ${ord.length}</span><button type="button" class="ghost sm" data-psgo="1" ${oi < ord.length - 1 ? "" : "disabled"}>ถัดไป ›</button></div>`;
+  const sigCell = (k, ph) => `<div class="ps-sigrow">${f(k, "text", ph)}<button type="button" class="ps-sigbtn" data-sigfor="${k}">${I("pen")}แนบลายเซ็น</button></div>
+    <input type="hidden" data-ps="${k}_img" value="${esc(sh[k + "_img"] || "")}"><div class="ps-sigimg" data-sigimg="${k}"></div>`;
   modal(`<div class="ps">
     <div class="ps-top"><div><small>${PD_FORM_NO}</small><b>${PD_TITLE}</b><span>${PD_CO}</span></div>${nav}
       <label class="ps-att">${I("camera")}รูปอื่น ๆ<em id="psPhN"></em><input type="file" id="psPhIn" accept="image/*" multiple hidden></label>
@@ -44,28 +44,43 @@ function openPDSheet(g) {
     <div class="ps-body">
       <div class="ps-slots" id="psSlots"></div>
       <div class="ps-photos" id="psPh"></div>
-      <section class="ps-sec c1"><h4><i>1</i>ข้อมูลทั่วไป <small>General</small></h4>
-        <div class="ps-g">${row("Deviation Number", "no", "text", "เช่น PD-PF2-001")}${row("Production Date", "prod", "date")}${row("Deviation Date", "dev", "date")}
-        ${row("Plant", "plant")}${row("Shift", "shift")}${row("Product Name", "product")}${row("Code", "code")}${row("Packaging size", "pack")}
-        <label class="ps-f"><span>Quantity / Units</span><div class="ps-qu">${f("qty", "text")}${f("unit", "text", "Units")}</div></label>${row("Formulation document# No.", "ref")}</div></section>
-      <section class="ps-sec c2"><h4><i>2</i>DETAIL OF DEVIATION <small>หม้อ / ค่าที่เบี่ยงเบน</small></h4>
-        <div class="ps-g">${row("Retort type", "rtype", "text", "เลือกหรือพิมพ์")}${row("Retort no./Batch", "rno")}<label class="ps-f ps-wide"><span>Deviation step</span>${f("step", "text", "เช่น Come up / Cooking / Cooling")}</label></div>
+      <div class="pdp" title="กรอกลงในช่องได้เลย · หน้าตาเหมือนเอกสารที่พิมพ์ออกมา">
+        <div class="pdp-fn">${PD_FORM_NO}</div><div class="pdp-co">${PD_CO}</div>
+        <table class="pdp-t"><colgroup><col style="width:23%"><col style="width:21%"><col style="width:16%"><col style="width:14%"><col style="width:14%"><col style="width:12%"></colgroup>
+          <tr><td colspan="6" class="g">${PD_TITLE}</td></tr>
+          <tr><th>Deviation Number</th><td colspan="5">${f("no", "text", "เช่น 12-019/26")}</td></tr>
+          <tr><th>Production Date</th><td colspan="5">${f("prod", "date")}</td></tr>
+          <tr><th>Deviation Date</th><td colspan="5">${f("dev", "date")}</td></tr>
+          <tr><th>Plant</th><td colspan="2">${f("plant")}</td><th class="c">Shift</th><td colspan="2">${f("shift")}</td></tr>
+          <tr><th>Product Name</th><td colspan="2">${f("product")}</td><th class="c">Code</th><td colspan="2">${f("code")}</td></tr>
+          <tr><th>Packaging size</th><td colspan="2">${f("pack")}</td><th class="c">Quntity</th><td>${f("qty")}</td><td>${f("unit", "text", "Units")}</td></tr>
+          <tr><th class="nw">Formulation document# No.</th><td colspan="5">${f("ref")}</td></tr>
+          <tr><td colspan="6" class="g">DETAIL OF DEVIATION</td></tr>
+          <tr><th>Retort type</th><td colspan="2">${f("rtype", "text", "เลือกหรือพิมพ์")}</td><th class="c">Retort no./Batch</th><td colspan="2">${f("rno")}</td></tr>
+          <tr><th>Deviation step</th><td colspan="5">${f("step", "text", "เช่น Come up / Cooking / Cooling")}</td></tr>
+          <tr><th colspan="2" class="c">Process Parameters</th><th colspan="2" class="c">Official (ค่าที่กำหนด)</th><th colspan="2" class="c">Actual (ค่าจริง)</th></tr>
+          ${PD_PARAMS.map((p, i) => `<tr><td colspan="2" class="pl">${esc(p)}</td><td colspan="2" class="ce">${f("p" + i + "o")}</td><td colspan="2" class="ce act">${f("p" + i + "a")}</td></tr>`).join("")}
+        </table>
         <datalist id="pdRtypes"><option value="Water Spray"><option value="Water Immersion"><option value="Steam / Air"><option value="Rotary"><option value="Static"></datalist>
-        <table class="ps-t"><thead><tr><th>Process Parameters</th><th>Official <small>(ค่าที่กำหนด)</small></th><th>Actual <small>(ค่าจริง)</small></th></tr></thead><tbody>
-          ${PD_PARAMS.map((p, i) => `<tr><td>${esc(p)}</td><td>${f("p" + i + "o")}</td><td class="act">${f("p" + i + "a")}</td></tr>`).join("")}</tbody></table></section>
-      <section class="ps-sec c3"><h4><i>3</i>DETAIL OF DEVIATION WITH EXACT CAUSE(S) <small>รายละเอียดความเบี่ยงเบนพร้อมระบุสาเหตุที่แน่ชัด เหตุใดจึงไม่มีการปฏิบัติตามกระบวนการที่เป็นทางการ</small></h4>${f("cause", "ta")}
-        <div class="ps-g ps-sig">${sigRow("Reported by", "rep_by", "ชื่อผู้รายงาน")}</div></section>
-      <section class="ps-sec c4"><h4><i>4</i>ACTION TAKEN <small>การดำเนินการที่ได้ทำไปแล้ว · QC/PD Section manager</small></h4>${f("action", "ta")}</section>
-      <section class="ps-sec c5"><h4><i>5</i>QC DDM / DM COMMENTS <small>ความเห็นผู้จัดการ QC</small></h4>${f("ddm_cmt", "ta")}
-        <div class="ps-g ps-sig">${sigRow("Section Manager/ Sr. Section Manager", "sm_sig", "ชื่อผู้ลงนาม")}${row("Date", "sm_date", "date")}
-        ${sigRow("QC DDM/DM .signature", "ddm_sig", "ชื่อผู้ลงนาม")}${row("Date", "ddm_date", "date")}</div></section>
-      <section class="ps-sec c6"><h4><i>6</i>PROCESS AUTHORITY DISPOSITION <small>การพิจารณาของ Process Authority</small></h4>${f("pa_disp", "ta")}
-        <div class="ps-g ps-sig">${sigRow("Process authority signature", "pa_sig", "ชื่อผู้ลงนาม")}${row("Date", "pa_date", "date")}
-        ${sigRow("COO./Sr. QA Department Manager signature", "coo_sig", "ชื่อผู้ลงนาม")}${row("Date", "coo_date", "date")}</div></section>
+        <div class="pdp-g">DETAIL OF DEVIATION WITH EXACT CAUSE(S). WHY OFFICIAL PROCESS WAS NOT FOLLOWED?<small>(รายละเอียดของความเบี่ยงเบนพร้อมระบุสาเหตุที่แน่ชัด เหตุใดจึงไม่มีการปฏิบัติตามกระบวนการที่เป็นทางการ?)</small></div>
+        <div class="pdp-ta">${f("cause", "ta")}</div>
+        <div class="pdp-rb"><span></span><span><b>Reported by:</b>${sigCell("rep_by", "ชื่อผู้รายงาน")}</span></div>
+        <div class="pdp-g">ACTION TAKEN (การดำเนินการที่ได้ทำไปแล้ว) ( QC/PD Section manager)</div>
+        <div class="pdp-ta">${f("action", "ta")}</div>
+        <div class="pdp-g">QC DEPUTY DEPARTMENT MANAGER / QC DEPARTMENT MANAGER COMMENTS</div>
+        <div class="pdp-ta">${f("ddm_cmt", "ta")}</div>
+        <table class="pdp-t pdp-s"><colgroup><col style="width:30%"><col style="width:38%"><col style="width:8%"><col></colgroup>
+          <tr><th class="gg">Section Manager/ Sr. Section Manager</th><td>${sigCell("sm_sig", "ชื่อผู้ลงนาม")}</td><th class="gg c">Date</th><td>${f("sm_date", "date")}</td></tr>
+          <tr><th class="gg">QC DDM/DM .signature</th><td>${sigCell("ddm_sig", "ชื่อผู้ลงนาม")}</td><th class="gg c">Date</th><td>${f("ddm_date", "date")}</td></tr>
+          <tr><th class="c">Process Authority Disposition</th><td colspan="3" class="tac">${f("pa_disp", "ta")}</td></tr>
+          <tr><th class="gg">Process authority signature</th><td>${sigCell("pa_sig", "ชื่อผู้ลงนาม")}</td><th class="gg c">Date</th><td>${f("pa_date", "date")}</td></tr>
+          <tr><th class="gg sm">COO./Sr. QA Department Manager signature</th><td>${sigCell("coo_sig", "ชื่อผู้ลงนาม")}</td><th class="gg c">Date</th><td>${f("coo_date", "date")}</td></tr>
+        </table>
+      </div>
     </div>
     <div class="ps-foot"><button class="ghost" id="psPrint">${I("printer")}พิมพ์ / PDF</button><span style="flex:1"></span><button class="ghost" data-close>ยกเลิก</button><button class="pri" id="psSave">${I("check")}บันทึก Data Sheet</button></div></div>`, box => {
     // ช่องข้อความยาว: ขยายตามเนื้อหาอัตโนมัติ (อย่างน้อย ~5 บรรทัด)
-    const grow = t => { t.style.height = "auto"; t.style.height = Math.max(130, t.scrollHeight + 4) + "px"; };
+    const grow = t => { t.style.height = "auto"; t.style.height = Math.max(t.closest(".pdp") ? 62 : 130, t.scrollHeight + 4) + "px"; };
     box.querySelectorAll("textarea[data-ps]").forEach(t => { grow(t); t.addEventListener("input", () => grow(t)); });
     // รูปแนบ (เก็บชื่อไฟล์ใน pdSheet.photos คั่นด้วย ,) · อัปโหลดแบบเดียวกับรูปปัญหา (ประทับเวลา)
     let ph = String(sh.photos || "").split(",").filter(Boolean), up = 0; const PH_MAX = 12;
@@ -160,7 +175,7 @@ function printPDSheet(o) {
   const sg = k => o[k + "_img"] ? `<img class="sg" src="/api/retort/sign/${encodeURIComponent(o[k + "_img"])}" alt=""><span class="sgn">${brk(o[k])}</span>` : v(k);
   const lines = (k, n) => `<div class="ml">${ml(k)}</div>${Array.from({ length: Math.max(0, n - Math.ceil((o[k] || "").length / 95) - (o[k] || "").split("\n").length + 1) }, () => '<div class="dl"></div>').join("")}`;
   const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Process Deviation ${v("no")}</title><style>
-    @page{size:A4;margin:10mm}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}html,body{margin:0}body{font:9.5pt "Times New Roman","Sarabun",serif;color:#000;padding:0 1px}.fit1{width:100%;transform-origin:top left}
+    @page{size:A4;margin:0}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}html,body{margin:0}body{font:9.5pt "Times New Roman","Sarabun",serif;color:#000;padding:0 1px}.fit1{width:100%;transform-origin:top left}
     .fn{text-align:right;font-weight:bold;font-size:9.5pt}.co{text-align:center;font-weight:bold;font-size:12pt;margin:4px 0 8px}
     table{width:100%;border-collapse:collapse;table-layout:fixed}td,th{border:1px solid #000;padding:1px 4px;height:5.6mm;vertical-align:middle;word-break:break-word}
     .bd{background:#d9d9d9;text-align:center;font-weight:bold;border:1px solid #000;padding:2px;margin-top:-1px}.b{font-weight:bold}.c{text-align:center}
@@ -168,7 +183,7 @@ function printPDSheet(o) {
     .tbl2 td{height:5.8mm}.sgn{white-space:nowrap}img.sg{height:9mm;max-width:38mm;object-fit:contain;vertical-align:middle;margin-right:4px}.g{background:#d9d9d9}.th{font-size:8.5pt}.rb{display:grid;grid-template-columns:66% 34%;border:1px solid #000;border-top:0}.rb span{padding:2px 4px;min-height:5.4mm}.rb span+span{border-left:1px solid #000}
     td.pa{padding:0;vertical-align:top}td.pa .ml0{padding:2px 4px;line-height:1.5;border-bottom:1px dotted #000;min-height:5mm}td.pa .dl:last-child{border-bottom:0}
     .dc{width:72%;margin:8mm auto 0;font-weight:bold;font-size:9pt;border:1.5px solid #000}.dc td{height:6mm;white-space:nowrap}.pg{page-break-before:always}.ph{display:grid;grid-template-columns:1fr 1fr;gap:4mm;margin-top:4mm}
-    .ph figure{margin:0;break-inside:avoid;border:1px solid #000;padding:2mm;text-align:center}.ph img{max-width:100%;max-height:100mm;object-fit:contain}.ph figcaption{font-size:9pt;margin-top:1mm}</style></head><body>
+    .ph figure{margin:0;break-inside:avoid;border:1px solid #000;padding:2mm;text-align:center}.ph img{max-width:100%;max-height:100mm;object-fit:contain}.ph figcaption{font-size:9pt;margin-top:1mm}table.pgt{table-layout:auto}table.pgt>*>tr>td{border:0;padding:0;height:auto}@media print{body{padding:0 10mm}.fit1{margin-top:10mm}table.pgt>thead td,table.pgt>tfoot td{height:10mm}}</style></head><body>
     <div class="fit1"><div class="fn">${PD_FORM_NO}</div><div class="co">${PD_CO}</div>
     <table><colgroup><col style="width:23%"><col style="width:21%"><col style="width:16%"><col style="width:14%"><col style="width:14%"><col style="width:12%"></colgroup><tr><td colspan="6" class="bd">${PD_TITLE}</td></tr>
       <tr><td class="b">Deviation Number</td><td colspan="5">${v("no")}</td></tr>
@@ -192,14 +207,12 @@ function printPDSheet(o) {
       <tr><td class="b c" style="height:22mm">Process Authority Disposition</td><td colspan="3" class="pa"><div class="ml0">${ml("pa_disp")}</div>${Array.from({ length: Math.max(0, 4 - (o.pa_disp || "").split("\n").length) }, () => '<div class="dl"></div>').join("")}</td></tr>
       <tr><td class="b g">Process authority signature</td><td>${sg("pa_sig")}</td><td class="b c g">Date</td><td>${d("pa_date")}</td></tr>
       <tr><td class="b g" style="font-size:8pt">COO./Sr. QA Department Manager signature</td><td>${sg("coo_sig")}</td><td class="b c g">Date</td><td>${d("coo_date")}</td></tr></table>
-    <table class="dc"><tr><td>ผู้จัดทำ: (รัฐจินันท์ คงรินทร์)</td><td colspan="2" class="c">หมายเลขเอกสาร: F3QCRE18</td></tr>
-      <tr><td>ผู้อนุมัติ: (ปิยวัจน์ รักช่วย)</td><td>แก้ไขครั้งที่: 4</td><td>หน้าที่ 1/1</td></tr>
-      <tr><td>วันที่อนุมัติ: </td><td colspan="2">วันที่เริ่มใช้: 03/12/26</td></tr></table></div>
+</div>
     ${(() => { const tags = pdTagsOf(String(o.rno || "").split(",").map(b => ({ b })));
       const lab = (v, t) => { const L = phOrdered(v, tags.concat(phList(v).map(e => phParse(e).tag).filter(x => x && !tags.includes(x)))); const cnt = {}, tot = {}; L.forEach(([, g]) => tot[g] = (tot[g] || 0) + 1);
         return L.map(([f, g]) => { cnt[g] = (cnt[g] || 0) + 1; return [f, `${t}${g ? " · " + g : ""}${tot[g] > 1 ? ` (${cnt[g]}/${tot[g]})` : ""}`]; }); };
-      const P = [...lab(o.photo_rep, "รูปรายงาน"), ...lab(o.photo_graph, "รูปกราฟ"), ...phList(o.photos).map(f => [f, ""])]; return P.length ? `<div class="pg"><div class="fn">${PD_FORM_NO}</div><div class="bd">ภาพประกอบ / Attached photos · ${v("no")}</div>
-      <div class="ph">${P.map(([fn, l], i) => `<figure><img src="${photoUrl(fn)}" alt=""><figcaption>รูปที่ ${i + 1}${l ? ` · ${l}` : ""}</figcaption></figure>`).join("")}</div></div>` : ""; })()}
+      const P = [...lab(o.photo_rep, "รูปรายงาน"), ...lab(o.photo_graph, "รูปกราฟ"), ...phList(o.photos).map(f => [f, ""])]; return P.length ? `<table class="pg pgt"><thead><tr><td></td></tr></thead><tfoot><tr><td></td></tr></tfoot><tbody><tr><td><div class="fn">${PD_FORM_NO}</div><div class="bd">ภาพประกอบ / Attached photos · ${v("no")}</div>
+      <div class="ph">${P.map(([fn, l], i) => `<figure><img src="${photoUrl(fn)}" alt=""><figcaption>รูปที่ ${i + 1}${l ? ` · ${l}` : ""}</figcaption></figure>`).join("")}</div></td></tr></tbody></table>` : ""; })()}
     <script>onload=()=>setTimeout(()=>print(),300)<\/script></body></html>`;
   printHTML(html);
 }
