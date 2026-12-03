@@ -173,7 +173,8 @@ function printPDSheet(o) {
   const v = k => esc(o[k] || ""), d = k => esc(o[k] ? dmy(o[k]) : ""), ml = k => esc(o[k] || "").replace(/\n/g, "<br>");
   const brk = t => !t ? "" : /^\s*[\[(]/.test(t) ? esc(t) : `[ ${esc(t)} ]`;
   const sg = k => o[k + "_img"] ? `<img class="sg" src="/api/retort/sign/${encodeURIComponent(o[k + "_img"])}" alt=""><span class="sgn">${brk(o[k])}</span>` : v(k);
-  const lines = (k, n) => `<div class="ml">${ml(k)}</div>${Array.from({ length: Math.max(0, n - Math.ceil((o[k] || "").length / 95) - (o[k] || "").split("\n").length + 1) }, () => '<div class="dl"></div>').join("")}`;
+  // ช่องข้อความหลายบรรทัด = ตารางจริง (เส้นขอบข้างพิมพ์ติดเหมือนตารางด้านบน · เดิมเป็น div เส้นข้างหายในบางเครื่องพิมพ์)
+  const lines = (k, n) => `<table class="lt"><tr><td class="lm">${ml(k)}</td></tr>${Array.from({ length: Math.max(0, n - Math.ceil((o[k] || "").length / 95) - (o[k] || "").split("\n").length + 1) }, () => '<tr><td class="ld"></td></tr>').join("")}</table>`;
   const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Process Deviation ${v("no")}</title><style>
     @page{size:A4;margin:0}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}html,body{margin:0}body{font:9.5pt "Times New Roman","Sarabun",serif;color:#000;padding:0 1px}.fit1{width:100%;transform-origin:top left}
     .fn{text-align:right;font-weight:bold;font-size:9.5pt}.co{text-align:center;font-weight:bold;font-size:12pt;margin:4px 0 8px}
@@ -183,7 +184,7 @@ function printPDSheet(o) {
     .tbl2 td{height:5.8mm}.sgn{white-space:nowrap}img.sg{height:9mm;max-width:38mm;object-fit:contain;vertical-align:middle;margin-right:4px}.g{background:#d9d9d9}.th{font-size:8.5pt}.rb{display:grid;grid-template-columns:66% 34%;border:1px solid #000;border-top:0}.rb span{padding:2px 4px;min-height:5.4mm}.rb span+span{border-left:1px solid #000}
     td.pa{padding:0;vertical-align:top}td.pa .ml0{padding:2px 4px;line-height:1.5;border-bottom:1px dotted #000;min-height:5mm}td.pa .dl:last-child{border-bottom:0}
     .dc{width:72%;margin:8mm auto 0;font-weight:bold;font-size:9pt;border:1.5px solid #000}.dc td{height:6mm;white-space:nowrap}.pg{page-break-before:always}.ph{display:grid;grid-template-columns:1fr 1fr;gap:4mm;margin-top:4mm}
-    .ph figure{margin:0;break-inside:avoid;border:1px solid #000;padding:2mm;text-align:center}.ph img{max-width:100%;max-height:100mm;object-fit:contain}.ph figcaption{font-size:9pt;margin-top:1mm}table.pgt{table-layout:auto}table.pgt>*>tr>td{border:0;padding:0;height:auto}@media print{body{padding:0 10mm}.fit1{margin-top:10mm}table.pgt>thead td,table.pgt>tfoot td{height:10mm}}</style></head><body>
+    .ph figure{margin:0;break-inside:avoid;border:1px solid #000;padding:2mm;text-align:center}.ph img{max-width:100%;max-height:100mm;object-fit:contain}.ph figcaption{font-size:9pt;margin-top:1mm}table.lt{margin-top:-1px}table.lt td{border:1px solid #000;border-top:0;border-bottom:1px dotted #000;height:5.4mm;padding:1px 4px}table.lt td.lm{line-height:1.5;height:5.6mm}table.lt tr:last-child td,table.rbt td{border-bottom-style:solid}table.rbt td{height:5.8mm}table.pgt{table-layout:auto}table.pgt>*>tr>td{border:0;padding:0;height:auto}@media print{body{padding:0 10mm}.fit1{margin-top:10mm}table.pgt>thead td,table.pgt>tfoot td{height:10mm}}</style></head><body>
     <div class="fit1"><div class="fn">${PD_FORM_NO}</div><div class="co">${PD_CO}</div>
     <table><colgroup><col style="width:23%"><col style="width:21%"><col style="width:16%"><col style="width:14%"><col style="width:14%"><col style="width:12%"></colgroup><tr><td colspan="6" class="bd">${PD_TITLE}</td></tr>
       <tr><td class="b">Deviation Number</td><td colspan="5">${v("no")}</td></tr>
@@ -199,7 +200,7 @@ function printPDSheet(o) {
       <tr><td colspan="2" class="b c">Process Parameters</td><td colspan="2" class="b c">Official (ค่าที่กำหนด)</td><td colspan="2" class="b c">Actual (ค่าจริง)</td></tr>
       ${PD_PARAMS.map((p, i) => `<tr><td colspan="2">${esc(p)}</td><td colspan="2" class="c">${v("p" + i + "o")}</td><td colspan="2" class="c">${v("p" + i + "a")}</td></tr>`).join("")}</table>
     <div class="bd">DETAIL OF DEVIATION WITH EXACT CAUSE(S). WHY OFFICIAL PROCESS WAS NOT FOLLOWED?<br><span class="th">(รายละเอียดของความเบี่ยงเบนพร้อมระบุสาเหตุที่แน่ชัด เหตุใดจึงไม่มีการปฏิบัติตามกระบวนการที่เป็นทางการ?)</span></div>${lines("cause", 2)}
-    <div class="rb"><span></span><span>Reported by: ${sg("rep_by")}</span></div>
+    <table class="lt rbt"><tr><td style="width:66%"></td><td>Reported by: ${sg("rep_by")}</td></tr></table>
     <div class="bd sec">ACTION TAKEN (การดำเนินการที่ได้ทำไปแล้ว) ( QC/PD Section manager)</div>${lines("action", 2)}
     <div class="bd sec">QC DEPUTY DEPARTMENT MANAGER / QC DEPARTMENT MANAGER COMMENTS</div>${lines("ddm_cmt", 2)}
     <table class="tbl2 sec"><tr><td class="b g" style="width:32%">Section Manager/ Sr. Section Manager</td><td style="width:26%">${sg("sm_sig")}</td><td class="b c g" style="width:8%">Date</td><td>${d("sm_date")}</td></tr>
