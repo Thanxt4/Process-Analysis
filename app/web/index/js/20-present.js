@@ -1,5 +1,5 @@
 /* ================= Present ปัญหาแต่ละ case: ตาราง + สไลด์ · Excel / PDF ================= */
-const PR = { view: store.get("pc_prview", "table"), days: 7, start: "", end: "", deck: "all", reply: "all", q: "", rows: [], data: null, busy: false, pick: null, sig: "" };
+const PR = { cust: store.get("pc_prcust", ""), view: store.get("pc_prview", "table"), days: 7, start: "", end: "", deck: "all", reply: "all", q: "", rows: [], data: null, busy: false, pick: null, sig: "" };
 const prRangeOf = () => { const end = PR.pend ? CFG.current_round : PR.end || CFG.current_round, start = PR.pend ? isoAdd(end, -399) : PR.start || isoAdd(end, -(PR.days - 1)); return {start, end}; };
 async function prLoad(force){
   if(!CFG || PR.busy) return;
@@ -55,7 +55,8 @@ function prCols(){
 const PRV = (c, x) => String(c.v(x) ?? "");
 function prBase(){
   const q = norm(PR.q);
-  return (PR.data ? PR.data.items : []).filter(x => (PR.deck === "all" || x.deck === PR.deck)
+  const cm = x => { if(!PR.cust) return true; const L = custList(x.cust); return PR.cust === "any" ? L.length > 0 : PR.cust === "none" ? !L.length : L.includes(PR.cust); };
+  return (PR.data ? PR.data.items : []).filter(x => (PR.deck === "all" || x.deck === PR.deck) && cm(x)
     && (PR.reply === "all" || (PR.reply === "done" ? ["done", "over"].includes(prState(x)) : prState(x) === PR.reply))
     && (!q || norm([x.no, x.name, x.zone, x.plant, x.shift, x.topic, x.note, x.inspector, x.notify_to, x.supervisor, x.cause, x.action, x.remark, ...Object.values(x.pdr || {}).map(v => typeof v === "string" ? v : ""), ...((x.pdr || {}).extra || []).map(e => e.v)].join(" ")).includes(q)));
 }
@@ -343,5 +344,9 @@ ckGo(store.get("pc_ckpg", "present"), true);
 
 /* ----- ค้าง PD ตอบทั้งหมด (ทุกวันที่) · กรอง/เรียงตาม PD Supervisor: ใช้ได้ทั้งตารางและการ์ดบนมือถือ ----- */
 $("#prPend").onclick = () => { PR.pend = !PR.pend; if(PR.pend){ PR.reply = "wait"; PR.start = PR.end = ""; } else PR.reply = "all"; PR.lim = 400; prLoad(true); };
+/* ----- Present เฉพาะลูกค้า (ใช้กับตาราง · สไลด์ · Excel/PDF) ----- */
+$("#prCust").innerHTML = [["", "ทั้งหมด"], ["any", "เฉพาะหัวข้อลูกค้า (ทุกลูกค้า)"], ...CUSTS.map(c => [c, c]), ["none", "ไม่มีลูกค้า"]].map(([v, l]) => `<option value="${v}">${l}</option>`).join("");
+$("#prCust").value = PR.cust; if($("#prCust").selectedIndex < 0){ PR.cust = ""; $("#prCust").value = ""; }
+$("#prCust").onchange = e => { PR.cust = e.target.value; store.set("pc_prcust", PR.cust); PR.pick = null; PR.lim = 400; prDraw(); };
 $("#prSup").onchange = e => { const v = e.target.value; PR.cf = PR.cf || {}; if(e.target.selectedIndex === 0) delete PR.cf.supervisor; else PR.cf.supervisor = new Set([v]); PR.lim = 400; prDraw(); };
 $("#prSort").onchange = e => { const v = e.target.value; if(!v) PR.cs = null; else { const [k, d] = v.split("|"); PR.cs = {k, dir: +d}; } prDraw(); };
