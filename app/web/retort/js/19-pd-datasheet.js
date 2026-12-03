@@ -54,9 +54,9 @@ function openPDSheet(g) {
           <tr><th>Plant</th><td colspan="2">${f("plant")}</td><th class="c">Shift</th><td colspan="2">${f("shift")}</td></tr>
           <tr><th>Product Name</th><td colspan="2">${f("product")}</td><th class="c">Code</th><td colspan="2">${f("code")}</td></tr>
           <tr><th>Packaging size</th><td colspan="2">${f("pack")}</td><th class="c">Quntity</th><td>${f("qty")}</td><td>${f("unit", "text", "Units")}</td></tr>
-          <tr><th class="nw">Formulation document# No.</th><td colspan="5">${f("ref")}</td></tr>
+          <tr><th>Formulation document# No.</th><td colspan="5">${f("ref")}</td></tr>
           <tr><td colspan="6" class="g">DETAIL OF DEVIATION</td></tr>
-          <tr><th>Retort type</th><td colspan="2">${f("rtype", "text", "เลือกหรือพิมพ์")}</td><th class="c nw">Retort no./Batch</th><td colspan="2">${f("rno")}</td></tr>
+          <tr><th>Retort type</th><td colspan="2">${f("rtype", "text", "เลือกหรือพิมพ์")}</td><th class="c">Retort no./Batch</th><td colspan="2">${f("rno")}</td></tr>
           <tr><th>Deviation step</th><td colspan="5">${f("step", "text", "เช่น Come up / Cooking / Cooling")}</td></tr>
           <tr><th colspan="2" class="c">Process Parameters</th><th colspan="2" class="c">Official (ค่าที่กำหนด)</th><th colspan="2" class="c">Actual (ค่าจริง)</th></tr>
           ${PD_PARAMS.map((p, i) => `<tr><td colspan="2" class="pl">${esc(p)}</td><td colspan="2" class="ce">${f("p" + i + "o")}</td><td colspan="2" class="ce act">${f("p" + i + "a")}</td></tr>`).join("")}
@@ -70,7 +70,7 @@ function openPDSheet(g) {
         <div class="pdp-g">QC DEPUTY DEPARTMENT MANAGER / QC DEPARTMENT MANAGER COMMENTS</div>
         <div class="pdp-ta">${f("ddm_cmt", "ta")}</div>
         <table class="pdp-t pdp-s"><colgroup><col style="width:30%"><col style="width:38%"><col style="width:8%"><col></colgroup>
-          <tr><th class="gg nw">Section Manager/ Sr. Section Manager</th><td>${sigCell("sm_sig", "ชื่อผู้ลงนาม")}</td><th class="gg c">Date</th><td>${f("sm_date", "date")}</td></tr>
+          <tr><th class="gg">Section Manager/ Sr. Section Manager</th><td>${sigCell("sm_sig", "ชื่อผู้ลงนาม")}</td><th class="gg c">Date</th><td>${f("sm_date", "date")}</td></tr>
           <tr><th class="gg">QC DDM/DM .signature</th><td>${sigCell("ddm_sig", "ชื่อผู้ลงนาม")}</td><th class="gg c">Date</th><td>${f("ddm_date", "date")}</td></tr>
           <tr><th class="c">Process Authority Disposition</th><td colspan="3" class="tac">${f("pa_disp", "ta")}</td></tr>
           <tr><th class="gg">Process authority signature</th><td>${sigCell("pa_sig", "ชื่อผู้ลงนาม")}</td><th class="gg c">Date</th><td>${f("pa_date", "date")}</td></tr>
@@ -178,16 +178,16 @@ function openPDSheet(g) {
 function printPDSheet(o) {
   const v = k => esc(o[k] || ""), d = k => esc(o[k] ? dmy(o[k]) : ""), ml = k => esc(o[k] || "").replace(/\n/g, "<br>");
   const brk = t => !t ? "" : /^\s*[\[(]/.test(t) ? esc(t) : `[ ${esc(t)} ]`;
-  const sg = k => o[k + "_img"] ? `<img class="sg" src="/api/retort/sign/${encodeURIComponent(o[k + "_img"])}" alt=""><span class="sgn">${brk(o[k])}</span>` : v(k);
+  const sg = k => o[k + "_img"] ? `<span class="sgw"><img class="sg" src="/api/retort/sign/${encodeURIComponent(o[k + "_img"])}" alt=""><span class="sgn">${brk(o[k])}</span></span>` : v(k);
   // ช่องข้อความหลายบรรทัด = ตารางจริง (เส้นขอบข้างพิมพ์ติดเหมือนตารางด้านบน · เดิมเป็น div เส้นข้างหายในบางเครื่องพิมพ์)
   const lines = (k, n) => `<table class="lt"><tr><td class="lm">${ml(k)}</td></tr>${Array.from({ length: Math.max(0, n - Math.ceil((o[k] || "").length / 95) - (o[k] || "").split("\n").length + 1) }, () => '<tr><td class="ld"></td></tr>').join("")}</table>`;
   const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Process Deviation ${v("no")}</title><style>
-    @font-face{font-family:'THSN';src:url(/fonts/THSarabunNew.woff) format('woff');font-weight:400}@font-face{font-family:'THSN';src:url(/fonts/THSarabunNew-Bold.woff) format('woff');font-weight:700}@page{size:A4;margin:0}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}html,body{margin:0}body{font:10pt "TH SarabunPSK","THSN","TH Sarabun New",sans-serif;line-height:1.4;color:#000;padding:0 1px}.fit1{width:100%;transform-origin:top left}
+    @font-face{font-family:'THSN';src:url(/fonts/THSarabunNew.woff) format('woff');font-weight:400}@font-face{font-family:'THSN';src:url(/fonts/THSarabunNew-Bold.woff) format('woff');font-weight:700}@page{size:A4;margin:0}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}html,body{margin:0}body{font:10pt "THSN","TH Sarabun New","TH SarabunPSK",sans-serif;line-height:1.4;color:#000;padding:0 1px}.fit1{width:100%;transform-origin:top left}
     .fn{text-align:right;font-weight:bold;font-size:10pt}.co{text-align:center;font-weight:bold;font-size:13pt;margin:4px 0 8px}
     table{width:100%;border-collapse:collapse;table-layout:fixed}td,th{border:1px solid #000;padding:1px 4px;height:5.6mm;vertical-align:middle;word-break:break-word}
     .bd{background:#d9d9d9;text-align:center;font-weight:bold;border:1px solid #000;padding:2px;margin-top:-1px}.b{font-weight:bold}.c{text-align:center}
     .sec{margin-top:-1px}.ml{padding:2px 4px;min-height:5mm;border-bottom:1px dotted #000;line-height:1.5}.dl{border-bottom:1px dotted #000;height:5.4mm}.fit1>.ml,.fit1>.dl{border-left:1px solid #000;border-right:1px solid #000}.fit1 .bd+.ml,.fit1 .dl+.bd,.fit1 .ml+.bd{margin-top:0}.fit1 .dl:has(+.bd),.fit1 .dl:has(+table),.fit1 .ml:has(+.bd),.fit1 .ml:has(+table){border-bottom-style:solid}.fit1 .bd{border-top:1px solid #000}
-    .nw{white-space:nowrap;letter-spacing:-.1px}.tbl2 td{height:5.8mm}.sgn{white-space:nowrap}img.sg{height:12mm;max-width:48mm;object-fit:contain;vertical-align:middle;margin-right:4px}.g{background:#d9d9d9}.th{font-size:9.5pt}.rb{display:grid;grid-template-columns:66% 34%;border:1px solid #000;border-top:0}.rb span{padding:2px 4px;min-height:5.4mm}.rb span+span{border-left:1px solid #000}
+    .nw{white-space:nowrap;letter-spacing:-.1px}.tbl2 td{height:5.8mm}.sgn{white-space:nowrap}.sgw{display:flex;flex-wrap:wrap;align-items:center;column-gap:2mm;row-gap:0;line-height:1.1}.sgw .sgn{font-size:9pt}img.sg{height:8mm;max-width:30mm;object-fit:contain;vertical-align:middle;margin-right:4px}.g{background:#d9d9d9}.th{font-size:9.5pt}.rb{display:grid;grid-template-columns:66% 34%;border:1px solid #000;border-top:0}.rb span{padding:2px 4px;min-height:5.4mm}.rb span+span{border-left:1px solid #000}
     td.pa{padding:0;vertical-align:top}td.pa .ml0{padding:2px 4px;line-height:1.5;border-bottom:1px dotted #000;min-height:5mm}td.pa .dl:last-child{border-bottom:0}
     .dc{width:72%;margin:8mm auto 0;font-weight:bold;font-size:9.5pt;border:1.5px solid #000}.dc td{height:6mm;white-space:nowrap}.pg{page-break-before:always}.ph{display:grid;grid-template-columns:1fr 1fr;gap:4mm;margin-top:4mm}
     .ph figure{margin:0;break-inside:avoid;border:1px solid #000;padding:2mm;text-align:center}.ph img{max-width:100%;max-height:100mm;object-fit:contain}.ph figcaption{font-size:9.5pt;margin-top:1mm}table.lt{margin-top:-1px}table.lt td{border:1px solid #000;border-top:0;border-bottom:1px dotted #000;height:5.4mm;padding:1px 4px}table.lt td.lm{line-height:1.5;height:5.6mm}table.lt tr:last-child td,table.rbt td{border-bottom-style:solid}table.rbt td{height:5.8mm}table.pgt{table-layout:auto}table.pgt>*>tr>td{border:0;padding:0;height:auto}@media print{body{padding:0 10mm}.fit1{margin-top:10mm}table.pgt>thead td,table.pgt>tfoot td{height:10mm}}</style></head><body>
@@ -209,7 +209,7 @@ function printPDSheet(o) {
     <table class="lt rbt"><tr><td style="width:66%"></td><td>Reported by: ${sg("rep_by")}</td></tr></table>
     <div class="bd sec">ACTION TAKEN (การดำเนินการที่ได้ทำไปแล้ว) ( QC/PD Section manager)</div>${lines("action", 2)}
     <div class="bd sec">QC DEPUTY DEPARTMENT MANAGER / QC DEPARTMENT MANAGER COMMENTS</div>${lines("ddm_cmt", 2)}
-    <table class="tbl2 sec"><tr><td class="b g nw" style="width:37%">Section Manager/ Sr. Section Manager</td><td style="width:26%">${sg("sm_sig")}</td><td class="b c g" style="width:8%">Date</td><td>${d("sm_date")}</td></tr>
+    <table class="tbl2 sec"><tr><td class="b g nw" style="width:37%">Section Manager/ Sr. Section Manager</td><td style="width:30%">${sg("sm_sig")}</td><td class="b c g" style="width:8%">Date</td><td>${d("sm_date")}</td></tr>
       <tr><td class="b g">QC DDM/DM .signature</td><td>${sg("ddm_sig")}</td><td class="b c g">Date</td><td>${d("ddm_date")}</td></tr>
       <tr><td class="b c" style="height:22mm">Process Authority Disposition</td><td colspan="3" class="pa"><div class="ml0">${ml("pa_disp")}</div>${Array.from({ length: Math.max(0, 4 - (o.pa_disp || "").split("\n").length) }, () => '<div class="dl"></div>').join("")}</td></tr>
       <tr><td class="b g">Process authority signature</td><td>${sg("pa_sig")}</td><td class="b c g">Date</td><td>${d("pa_date")}</td></tr>
