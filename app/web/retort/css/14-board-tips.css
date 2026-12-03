@@ -19,3 +19,6 @@
 /* การ์ดที่กำลังจ่อ/แตะ อยู่บนการ์ดอื่น → กล่องรายละเอียดไม่ถูกการ์ดด้านล่างทับ */
 .bd-grid>.bd-card{position:relative}
 .bd-grid>.bd-card:hover,.bd-grid>.bd-card:focus-within{z-index:50}
+/* ===== Dashboard: ปุ่มเรียงอันดับ บนหัว ===== */
+.bd-f{align-items:center}.bd-sortl{color:#fff;font-size:13px;font-weight:700;opacity:.9;margin-left:6px;white-space:nowrap}
+@media(max-width:760px){.bd-sortl{margin:4px 0 -4px;width:100%}}

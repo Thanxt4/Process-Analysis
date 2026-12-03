@@ -1,6 +1,15 @@
 /* ---------- Dashboard: สรุปภาพรวมแบบการ์ด ดูง่าย (Top N ปัญหา (จ่อดูสาเหตุ) / หม้อ (จ่อดูปัญหา) · กลุ่ม · ช่วงเวลา · แนวโน้ม · Plant) ----------
    จำนวนอันดับ (Top N) ตั้งได้ที่หน้า ตั้งค่า → Dashboard (เก็บใน config.ui.board.top · ทุกเครื่องเห็นเหมือนกัน) */
-const BD = { range: lsGet("rt_bd_range", "30"), plant: lsGet("rt_bd_plant", "all") };
+const BD = { range: lsGet("rt_bd_range", "30"), plant: lsGet("rt_bd_plant", "all"), sort: lsGet("rt_bd_sort", "most") };
+// การเรียงการ์ดอันดับ (Top ปัญหา / หม้อ / Plant): เทียบกับช่วงก่อนหน้าที่ยาวเท่ากัน
+const BD_SORTS = [["most", "มากที่สุด"], ["up", "เพิ่มขึ้นมากสุด"], ["down", "ลดลงมากสุด"], ["least", "น้อยที่สุด"], ["name", "ชื่อ ก–ฮ"]];
+function bdSort(rows, prevMap, nameFn) {
+  const d = r => r[1] - (prevMap.get(r[0]) || 0), nm = r => String(nameFn(r[0]));
+  const by = { most: (a, b) => b[1] - a[1], least: (a, b) => a[1] - b[1], up: (a, b) => d(b) - d(a) || b[1] - a[1], down: (a, b) => d(a) - d(b) || b[1] - a[1],
+    name: (a, b) => nm(a).localeCompare(nm(b), "th", { numeric: true }) }[BD.sort] || ((a, b) => b[1] - a[1]);
+  const have = new Set(rows.map(r => r[0])), all = BD.sort === "down" ? rows.concat([...prevMap.keys()].filter(k => !have.has(k)).map(k => [k, 0])) : rows;  // ลดลงจนเป็น 0 = ลดลงมากที่สุด
+  return [...all].sort(by);
+}
 const BD_TOPS = [3, 5, 10, 15, 20];
 const bdTop = () => (U.board && BD_TOPS.includes(+U.board.top)) ? +U.board.top : 5;
 function bdRange() {
@@ -26,8 +35,9 @@ function bdTipHtml(head, rows, tot, color, more) {
   return `<div class="bd-tip"><b>${head}</b><ul>${rows.map(([k, v]) => `<li><span>${esc(k)}</span><em>${v} ครั้ง · ${bdPct(v, tot)}%</em><i><u style="width:${Math.max(4, v / mx * 100)}%;background:${color}"></u></i></li>`).join("")}</ul>${more ? `<small>${more}</small>` : ""}</div>`;
 }
 function bdRank(title, icon, sub, rows, prevMap, total, nameFn, extraFn, color, tipFn) {
-  const N = bdTop(), top = rows.slice(0, N), max = top.length ? top[0][1] : 1, rest = rows.slice(N).reduce((a, r) => a + r[1], 0);
-  return `<div class="card bd-card"><div class="bd-h"><span class="bd-ic" style="--c:${color}">${I(icon)}</span><div><b>${title}</b><small>${sub}</small></div><em class="bd-top">Top ${N}</em></div>
+  rows = bdSort(rows, prevMap, nameFn);
+  const N = bdTop(), top = rows.slice(0, N), max = top.length ? Math.max(...top.map(r => r[1])) : 1, rest = rows.slice(N).reduce((a, r) => a + r[1], 0);
+  return `<div class="card bd-card"><div class="bd-h"><span class="bd-ic" style="--c:${color}">${I(icon)}</span><div><b>${title}</b><small>${sub}</small></div><em class="bd-top">${BD.sort === "most" ? `Top ${N}` : `${N} อันดับ · ${(BD_SORTS.find(x => x[0] === BD.sort) || [])[1] || ""}`}</em></div>
     ${top.length ? `<ol class="bd-rank">${top.map(([k, v], i) => `<li${tipFn ? ` tabindex="0" class="bd-hv${i >= top.length - 2 && top.length > 2 ? " up" : ""}"` : ""}><span class="bd-no ${i < 3 ? "m" + (i + 1) : ""}">${i + 1}</span><div class="bd-rb"><div class="bd-rt"><b>${esc(nameFn(k))}</b><span>${v} ครั้ง · ${bdPct(v, total)}% ${bdChg(v, prevMap.get(k) || 0)}</span></div>
         ${extraFn ? `<small>${extraFn(k)}</small>` : ""}<i class="bd-bar"><u style="width:${Math.max(3, v / max * 100)}%;background:${color}"></u></i></div>${tipFn ? tipFn(k, v) : ""}</li>`).join("")}</ol>
       ${rest ? `<p class="bd-rest">อื่น ๆ อีก ${rows.length - N} รายการ · รวม ${rest} ครั้ง (${bdPct(rest, total)}%)</p>` : ""}` : `<p class="bd-empty">ไม่มีข้อมูลในช่วงนี้ ✓</p>`}</div>`;
@@ -75,7 +85,7 @@ function viewBoard() {
     if (wait) notes.push(`IR รออนุมัติ <b>${wait}</b> รายการ`); }
   $("#main").innerHTML = `<div class="bd">
     <div class="bd-head"><div><b>Dashboard</b><span>สรุปปัญหา Retort · ${rangeTxt}${BD.plant !== "all" ? " · " + esc(BD.plant) : ""} · เทียบกับช่วงก่อนหน้า (${dmy(R.pfrom)} – ${dmy(R.pto)})</span></div>
-      <div class="bd-f">${seg("range", [["1", "วันนี้"], ["7", "7 วัน"], ["30", "30 วัน"], ["90", "90 วัน"]], BD.range)}${seg("plant", [["all", "ทุก Plant"], ...plantsList().map(p => [p, p])], BD.plant)}</div></div>
+      <div class="bd-f">${seg("range", [["1", "วันนี้"], ["7", "7 วัน"], ["30", "30 วัน"], ["90", "90 วัน"]], BD.range)}${seg("plant", [["all", "ทุก Plant"], ...plantsList().map(p => [p, p])], BD.plant)}<span class="bd-sortl">เรียงอันดับ</span>${seg("sort", BD_SORTS, BD.sort)}</div></div>
     <div class="bd-kpis">
       ${kpi("k1", "alert", "ปัญหาทั้งหมด", n, "ครั้ง", bdChg(n, P.length), `${days}/${R.n} วันที่พบ`)}
       ${kpi("", "grid", "หม้อที่มีปัญหา", rets.size, "หม้อ", bdChg(rets.size, prets.size), "")}
@@ -103,7 +113,7 @@ function viewBoard() {
     <p class="bd-foot">Top ${N}: เปลี่ยนจำนวนอันดับได้ที่หน้า <b>ตั้งค่า → Dashboard</b> · กดชื่อปัญหาในหน้า วิเคราะห์ เพื่อดูรายละเอียดเพิ่ม</p></div>`;
   bdWatch();
   $("#main").onclick = e => { const b = e.target.closest(".bd-seg [data-v]"); if (!b) return; const k = b.parentElement.dataset.bd;
-    BD[k] = b.dataset.v; lsSet(k === "range" ? "rt_bd_range" : "rt_bd_plant", BD[k]); viewBoard(); };
+    BD[k] = b.dataset.v; lsSet("rt_bd_" + k, BD[k]); viewBoard(); };
 }
 
 /* การ์ดต่อกันแนวตั้ง (masonry): แถวกริดสูง 2px · การ์ดกินแถวตามความสูงจริง → ไม่มีช่องว่างใต้การ์ดที่สั้นกว่า · ลำดับซ้าย→ขวาเหมือนเดิม */
