@@ -104,7 +104,7 @@ function viewBoard() {
     ${notes.length ? `<div class="card bd-notes"><div class="bd-h"><span class="bd-ic" style="--c:#f97316">${I("spark")}</span><div><b>สรุปสั้น ๆ</b><small>ระบบสรุปจากข้อมูลในช่วงนี้</small></div></div><ul>${notes.map(t => `<li>${t}</li>`).join("")}</ul></div>` : ""}
     <div class="bd-grid">
       ${bdRank(`Top ${N} ปัญหาที่พบบ่อย`, "alert", "จำนวนครั้ง · % ของทั้งหมด · เอาเมาส์จ่อ/แตะ เพื่อดูว่าเจอที่หม้อไหน", catRows, catPrev, n, k => catById(k)?.name || "หัวข้อที่ถูกลบ", k => esc(grpOf(catById(k)).name), "#dc2626", catTip, bdLast(x => x.category))}
-      ${bdRank(`Top ${N} หม้อที่มีปัญหา`, "grid", "หม้อที่ควรจับตา · เอาเมาส์จ่อ/แตะ เพื่อดูว่าแต่ละหม้อมีปัญหาอะไร", retRows, retPrev, n, k => k, retTopProb, "#2563eb", retTip, bdLast(x => x.retort))}
+      ${bdHeat(L, retRows, catRows)}
       <div class="card bd-card"><div class="bd-h"><span class="bd-ic" style="--c:#7c3aed">${I("pie")}</span><div><b>สัดส่วนตามกลุ่มปัญหา</b><small>จำนวนครั้ง</small></div></div>
         ${n ? `<div class="bd-donut"><div class="bd-dw"><svg viewBox="0 0 42 42">${donut}</svg><div><b>${n}</b><span>ครั้ง</span></div></div>
           <ul>${grpRows.slice(0, N).map(([g, v]) => { const G = GROUPS[g] || GROUPS.other; return `<li><i style="background:${G.color}"></i><span>${esc(G.name)}</span><b>${v}</b><em>${bdPct(v, n)}%</em></li>`; }).join("")}</ul></div>` : `<p class="bd-empty">ไม่มีข้อมูลในช่วงนี้ ✓</p>`}</div>
@@ -130,6 +130,20 @@ function viewBoard() {
 
 /* การ์ดต่อกันแนวตั้ง (masonry): แถวกริดสูง 2px · การ์ดกินแถวตามความสูงจริง → ไม่มีช่องว่างใต้การ์ดที่สั้นกว่า · ลำดับซ้าย→ขวาเหมือนเดิม */
 let BD_LT = 0, BD_RO = null;
+/* ตารางหม้อ × ปัญหา: แถว = หม้อที่มีปัญหามากสุด · คอลัมน์ = ปัญหาที่พบบ่อย · สีเข้ม = เกิดบ่อย */
+function bdHeat(L, retRows, catRows) {
+  const R = retRows.slice(0, 12).map(r => r[0]), C = catRows.slice(0, 8).map(r => r[0]);
+  const head = `<div class="bd-h"><span class="bd-ic" style="--c:#2563eb">${I("grid")}</span><div><b>หม้อ × ปัญหา</b><small>หม้อที่มีปัญหามากสุด ${R.length} หม้อ · ปัญหาที่พบบ่อย ${C.length} หัวข้อ · สีเข้ม = เกิดบ่อย</small></div></div>`;
+  if (!R.length) return `<div class="card bd-card bd-heat">${head}<p class="bd-empty">ไม่มีข้อมูลในช่วงนี้ ✓</p></div>`;
+  const m = new Map(); L.forEach(x => { if (R.includes(x.retort) && C.includes(x.category)) { const k = x.retort + "|" + x.category; m.set(k, (m.get(k) || 0) + 1); } });
+  const mx = Math.max(1, ...m.values()), tot = new Map(retRows), ct = new Map(catRows);
+  const nm = k => catById(k)?.name || "หัวข้อที่ถูกลบ";
+  const cell = (r, c) => { const v = m.get(r + "|" + c) || 0, a = v / mx;
+    return `<td title="${esc(r)} · ${esc(nm(c))}: ${v} ครั้ง" style="${v ? `background:rgba(220,38,38,${(0.1 + a * 0.85).toFixed(2)});color:${a > .45 ? "#fff" : "#7f1d1d"}` : ""}">${v || ""}</td>`; };
+  return `<div class="card bd-card bd-heat">${head}<div class="bd-hw"><table><thead><tr><th class="bd-hr">หม้อ</th>${C.map(c => `<th title="${esc(nm(c))} · รวม ${ct.get(c)} ครั้ง"><span>${esc(nm(c))}</span></th>`).join("")}<th class="bd-ht">รวม</th></tr></thead>
+    <tbody>${R.map(r => `<tr><th class="bd-hr">${esc(r)}</th>${C.map(c => cell(r, c)).join("")}<td class="bd-ht">${tot.get(r)}</td></tr>`).join("")}</tbody></table></div>
+    <small class="bd-hn">รวม = ทุกปัญหาของหม้อนั้นในช่วงนี้ (รวมปัญหาที่ไม่อยู่ในตาราง)</small></div>`;
+}
 function bdLayout() {
   const g = document.querySelector("#main .bd-grid"); if (!g) return;
   const cols = getComputedStyle(g).gridTemplateColumns.split(" ").filter(Boolean).length, on = cols > 1;

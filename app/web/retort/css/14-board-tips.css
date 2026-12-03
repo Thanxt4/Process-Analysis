@@ -28,3 +28,16 @@
 .bd-last{color:#0f766e;font-weight:700;white-space:nowrap}
 .bd-sortw{display:inline-flex;align-items:center;gap:6px;max-width:100%}.bd-sortw .bd-sortl{margin-left:0}
 @media(max-width:760px){.bd-sortw{flex-wrap:wrap}}
+/* ===== Dashboard: ตารางหม้อ × ปัญหา ===== */
+.bd-grid>.bd-heat{grid-column:span 2}
+@media(max-width:760px){.bd-grid>.bd-heat{grid-column:auto}}
+.bd-hw{overflow-x:auto;margin-top:10px}
+.bd-heat table{border-collapse:separate;border-spacing:3px;width:100%;table-layout:fixed;min-width:520px}
+.bd-heat th{font-size:12px;font-weight:700;color:#334155;vertical-align:bottom;padding:2px 3px;text-align:center;line-height:1.25}
+.bd-heat thead th span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.bd-heat th.bd-hr{width:62px;text-align:left;font-size:13px;color:#0f172a;vertical-align:middle}
+.bd-heat td{height:32px;text-align:center;font-weight:700;font-size:13px;border-radius:7px;background:#f8fafc}
+.bd-heat .bd-ht{width:48px;background:#eff6ff;color:#1d4ed8;font-weight:800;border-radius:7px;vertical-align:middle}
+.bd-heat thead .bd-ht{background:none}
+.bd-hn{display:block;margin-top:6px;color:#64748b;font-size:12px}
+.bd-grid.bd-mas{grid-auto-flow:row dense}
