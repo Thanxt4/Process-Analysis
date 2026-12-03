@@ -8,7 +8,7 @@ function sigAdminOpen() {
     <input id="sgaPin" type="password" inputmode="numeric" autocomplete="off" placeholder="รหัส">
     <div class="row" style="margin-top:14px"><button class="blk" data-close>ยกเลิก</button><button class="blk pri" id="sgaOk">ตกลง</button></div>`, box => {
     const go = async () => { SGA.pin = box.querySelector("#sgaPin").value.trim();
-      try { await sgaLoad(); sgaList(); } catch (e) { SGA.pin = ""; toast(e.status === 403 ? "รหัสไม่ถูกต้อง" : "ผิดพลาด: " + e.message); } };
+      try { await sgaLoad(); sgaList(); } catch (e) { SGA.pin = ""; toast(e.status === 403 ? "รหัสไม่ถูกต้อง" : e.status === 404 ? "เซิร์ฟเวอร์ยังเป็นเวอร์ชันเก่า · ปิดแล้วเปิด start_server.bat ใหม่" : "ผิดพลาด: " + e.message); } };
     box.querySelector("#sgaOk").onclick = go; const i = box.querySelector("#sgaPin"); i.focus(); i.onkeydown = e => { if (e.key === "Enter") go(); };
   });
 }
