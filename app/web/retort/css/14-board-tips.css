@@ -22,3 +22,9 @@
 /* ===== Dashboard: ปุ่มเรียงอันดับ บนหัว ===== */
 .bd-f{align-items:center}.bd-sortl{color:#fff;font-size:13px;font-weight:700;opacity:.9;margin-left:6px;white-space:nowrap}
 @media(max-width:760px){.bd-sortl{margin:4px 0 -4px;width:100%}}
+/* ===== Dashboard: เลือกวันที่เอง + วันที่เกิดล่าสุดในแต่ละแถว ===== */
+.bd-dates{display:inline-flex;align-items:center;gap:6px}.bd-dates span{color:#fff;font-size:13px;font-weight:700}
+.bd-dates input{height:38px;padding:4px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.5);background:#fff;color:#0f172a;font-size:14px;width:auto;min-height:0}
+.bd-last{color:#0f766e;font-weight:700;white-space:nowrap}
+.bd-sortw{display:inline-flex;align-items:center;gap:6px;max-width:100%}.bd-sortw .bd-sortl{margin-left:0}
+@media(max-width:760px){.bd-sortw{flex-wrap:wrap}}
