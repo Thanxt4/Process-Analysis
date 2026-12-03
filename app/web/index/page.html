@@ -287,7 +287,7 @@
       <div class="editing" id="editingBar" hidden><span id="editingTxt"></span><button type="button" id="cancelEdit">ยกเลิกการแก้ไข</button></div>
       <label class="f" for="inspector">ชื่อผู้ตรวจ</label>
       <input type="text" id="inspector" placeholder="เช่น Thanat" autocomplete="off" list="inspList" required>
-      <datalist id="inspList"></datalist>
+      <datalist id="inspList"></datalist><datalist id="pdList"></datalist>
       <div id="topicWrap" hidden>
         <label class="f" for="topic">หัวข้อเรื่อง</label>
         <input type="text" id="topic" maxlength="120" placeholder="เช่น พบน้ำขังหน้าห้องล้าง, ป้ายบ่งชี้หลุด">
@@ -310,9 +310,9 @@
         </div>
         <div class="who2">
           <div><label class="f" for="notifyTo">ผู้รับแจ้ง <b class="req" title="ต้องกรอก">*</b> <span class="note">(แจ้งปัญหานี้ให้ใคร · ต้องกรอก)</span></label>
-            <input type="text" id="notifyTo" maxlength="120" list="inspList" autocomplete="off" placeholder="พิมพ์ชื่อ หรือเลือกจากรายชื่อ"></div>
+            <input type="text" id="notifyTo" maxlength="120" list="pdList" autocomplete="off" placeholder="พิมพ์ชื่อ หรือเลือกจากรายชื่อ"></div>
           <div><label class="f" for="supervisorIn">PD Supervisor <b class="req" title="ต้องกรอก">*</b> <span class="note">(ผู้ดูแลพื้นที่ฝ่ายผลิต · ต้องกรอก)</span></label>
-            <input type="text" id="supervisorIn" maxlength="120" list="inspList" autocomplete="off" placeholder="พิมพ์ชื่อ หรือเลือกจากรายชื่อ"></div>
+            <input type="text" id="supervisorIn" maxlength="120" list="pdList" autocomplete="off" placeholder="พิมพ์ชื่อ หรือเลือกจากรายชื่อ"></div>
         </div>
       </div>
       <div class="status nastat" id="naSeg"><button type="button" class="na" data-s="ไม่มีกิจกรรม">– ไม่มีกิจกรรม</button></div>

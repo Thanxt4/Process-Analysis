@@ -9,6 +9,27 @@ def api_inspectors():
     return [r["inspector"] for r in rows if r["inspector"]]
 
 
+@app.get("/api/pd-names")
+def api_pd_names():
+    """รายชื่อฝ่าย PD ให้เลือกในช่อง ผู้รับแจ้ง / PD Supervisor: ชื่อที่เคยกรอกในสองช่องนี้ (ใช้บ่อย/ล่าสุดก่อน)
+    · ไม่รวมชื่อบัญชีที่ลงทะเบียนเป็นแผนกอื่น (เช่น QC) · บัญชีแผนก PD หน้าเว็บเติมเองจาก /api/presence"""
+    since = (now() - timedelta(days=365)).isoformat()
+    cnt, last = {}, {}
+    with db() as con:
+        rows = con.execute("SELECT notify_to, supervisor, created_at FROM submissions WHERE created_at >= ? "
+                           "AND (COALESCE(notify_to,'') <> '' OR COALESCE(supervisor,'') <> '')", (since,)).fetchall()
+        other = {str(r["name"]).strip().lower() for r in con.execute("SELECT name, dept FROM users WHERE upper(COALESCE(dept,'')) <> 'PD'")}
+    for r in rows:
+        for v in (r["notify_to"], r["supervisor"]):
+            for n in re.split(r"\s*,\s*", str(v or "")):
+                n = " ".join(n.split())[:60]
+                if not n or n.lower() in other:
+                    continue
+                cnt[n] = cnt.get(n, 0) + 1
+                last[n] = max(last.get(n, ""), r["created_at"] or "")
+    return sorted(cnt, key=lambda n: (cnt[n], last[n]), reverse=True)[:80]
+
+
 @app.get("/api/rounds")
 def api_rounds(days: int = Query(ROUNDS_LIMIT, ge=1, le=3660)):
     """รายการรอบย้อนหลัง (ค่าเริ่มต้น 60 วันล่าสุด — วันเก่ากว่านั้นเลือกจากปฏิทินในแท็บสไลด์)"""

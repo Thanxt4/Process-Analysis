@@ -6,9 +6,21 @@ function drawNames(){
   const add = (n, d) => { const k = String(n || "").trim(); if(!k || seen.has(k.toLowerCase())) return; seen.add(k.toLowerCase()); out.push(`<option value="${esc(k)}"${d ? ` label="${esc(k)} · ${esc(d)}"` : ""}>`); };
   ((typeof PPL !== "undefined" && PPL.users) || []).forEach(u => add(u.name, u.dept)); knownNames.forEach(n => add(n));
   $("#inspList").innerHTML = out.join("");
+  drawPdNames();
+}
+// ช่อง ผู้รับแจ้ง / PD Supervisor = คนฝ่าย PD: บัญชีแผนก PD + ชื่อที่เคยกรอกในสองช่องนี้ (ไม่แสดงบัญชีแผนกอื่น เช่น QC) · พิมพ์ชื่ออื่นเองได้
+let pdNames = [];
+function drawPdNames(){
+  const el = $("#pdList"); if(!el) return;
+  const users = (typeof PPL !== "undefined" && PPL.users) || [], other = new Set(users.filter(u => String(u.dept || "").toUpperCase() !== "PD").map(u => String(u.name || "").trim().toLowerCase()));
+  const seen = new Set(), out = [];
+  const add = (n, lab) => { const k = String(n || "").trim(); if(!k || seen.has(k.toLowerCase()) || other.has(k.toLowerCase())) return; seen.add(k.toLowerCase()); out.push(`<option value="${esc(k)}"${lab ? ` label="${esc(k)} · ${esc(lab)}"` : ""}>`); };
+  users.filter(u => String(u.dept || "").toUpperCase() === "PD").forEach(u => add(u.name, "PD")); pdNames.forEach(n => add(n));
+  el.innerHTML = out.join("");
 }
 async function loadNames(){
   try{ knownNames = await api("/api/inspectors"); }catch{ knownNames = []; }
+  try{ pdNames = await api("/api/pd-names"); }catch{ pdNames = []; }
   drawNames();
 }
 function openNameBox(){
