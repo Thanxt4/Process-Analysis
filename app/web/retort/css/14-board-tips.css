@@ -39,9 +39,9 @@
 .bdh-wrap{position:relative;margin-top:4px}
 .bdh-svg{display:block;width:100%;height:auto;overflow:visible}
 .bdh-svg .g{stroke:#f1e4d8;stroke-dasharray:3 5}.bdh-svg .ya,.bdh-svg .xa,.bdh-svg .yb{font-size:12px;fill:#94a3b8;font-family:inherit}.bdh-svg .ya{text-anchor:end}.bdh-svg .xa{text-anchor:middle}
-.bdh-svg .bar{fill:url(#bdhB);transform-box:fill-box;transform-origin:bottom;animation:bdhUp .7s cubic-bezier(.2,.8,.2,1) both}
-.bdh-svg .ln{fill:none;stroke:url(#bdhL);stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:3000;stroke-dashoffset:3000;animation:bdhDraw 1.6s ease-out .1s forwards}
-.bdh-svg .ar{opacity:0;animation:bdhFade 1s ease-out .5s forwards}
+.bdh-svg .bar{fill:url(#bdhB);transform-box:fill-box;transform-origin:bottom}.bdh-svg.an .bar{animation:bdhUp .7s cubic-bezier(.2,.8,.2,1) both}
+.bdh-svg .ln{fill:none;stroke:url(#bdhL);stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}.bdh-svg.an .ln{stroke-dasharray:1000;stroke-dashoffset:1000;animation:bdhDraw 1.6s ease-out .1s forwards}
+.bdh-svg.an .ar{opacity:0;animation:bdhFade 1s ease-out .5s forwards}
 .bdh-svg .pv{fill:none;stroke:#94a3b8;stroke-width:2;stroke-dasharray:6 6;opacity:.8}
 .bdh-svg .dt{fill:#fff;stroke:#f97316;stroke-width:2.5}
 .bdh-svg .pk{fill:#dc2626;stroke:#fff;stroke-width:3;animation:bdhPulse 2s ease-in-out infinite;transform-box:fill-box;transform-origin:center}

@@ -146,8 +146,9 @@ function bdHold(L, P, R) {
   const fmt = v => Number(Math.round(v)).toLocaleString();
   const head = `<div class="bd-h"><span class="bd-ic" style="--c:#f59e0b">${I("alert")}</span><div><b>แนวโน้มการ Hold สินค้า</b><small>${mode === "d" ? "รายวัน" : mode === "w" ? "รายสัปดาห์" : "รายเดือน"} · พื้นที่ = จำนวนที่ Hold · แท่ง = จำนวนครั้ง · เส้นประ = ช่วงก่อนหน้า</small></div></div>`;
   if (!H.length && !HP.length) return `<div class="card bd-card bd-hold">${head}<div class="bdh-zero"><b>ไม่มีการ Hold สินค้าในช่วงนี้</b><span>เยี่ยมมาก ✓ สินค้าไม่ถูกกระทบจากปัญหา Retort</span></div></div>`;
+  const ak = R.from + R.to + (BD.plant || ""), an = BD._hak !== ak; BD._hak = ak;  // วาดแบบเคลื่อนไหวครั้งแรกเท่านั้น (ข้อมูลอัปเดตสด → ไม่วาดซ้ำ)
   const W = 900, Ht = 280, pl = 52, pr = 40, pt = 26, pb = 34, cw = W - pl - pr, ch = Ht - pt - pb;
-  const mq = Math.max(1, ...B.map(b => Math.max(b.q, b.pq))), nice = v => { const e = 10 ** Math.floor(Math.log10(v)), f = v / e; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * e; }, yq = nice(mq * 1.1);
+  const mq = Math.max(1, ...B.map(b => Math.max(b.q, b.pq))), nice = v => { const e = 10 ** Math.floor(Math.log10(v)), f = v / e; return ([1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].find(k => k >= f - 1e-9)) * e; }, yq = nice(mq * 1.08);
   const mn = Math.max(1, ...B.map(b => b.n)), yn = Math.max(2, Math.ceil(mn * 1.25));
   const X = i => pl + (B.length === 1 ? cw / 2 : i * cw / (B.length - 1)), Yq = v => pt + ch - v / yq * ch, Yn = v => pt + ch - v / yn * ch * .55;
   const path = vals => { const P = vals.map((v, i) => [X(i), Yq(v)]); if (P.length === 1) return `M${P[0][0] - 20},${P[0][1]}L${P[0][0] + 20},${P[0][1]}`;
@@ -163,12 +164,12 @@ function bdHold(L, P, R) {
   const pk = B.reduce((m, b, i) => b.q > B[m].q ? i : m, 0), pkb = B[pk];
   const dots = B.map((b, i) => b.q ? `<circle cx="${X(i)}" cy="${Yq(b.q)}" r="${i === pk ? 6 : 3.5}" class="${i === pk ? "pk" : "dt"}"/>` : "").join("");
   const pkLab = pkb.q ? `<g class="pkl"><rect x="${Math.min(W - pr - 130, Math.max(pl, X(pk) - 65))}" y="${Math.max(2, Yq(pkb.q) - 38)}" width="130" height="24" rx="12"/><text x="${Math.min(W - pr - 65, Math.max(pl + 65, X(pk)))}" y="${Math.max(2, Yq(pkb.q) - 38) + 16}">สูงสุด ${fmt(pkb.q)} ${esc(unit)}</text></g>` : "";
-  const svg = `<svg viewBox="0 0 ${W} ${Ht}" class="bdh-svg" role="img" aria-label="กราฟแนวโน้มการ Hold">
+  const svg = `<svg viewBox="0 0 ${W} ${Ht}" class="bdh-svg ${an ? "an" : ""}" role="img" aria-label="กราฟแนวโน้มการ Hold">
     <defs><linearGradient id="bdhA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f97316" stop-opacity=".55"/><stop offset=".6" stop-color="#fb923c" stop-opacity=".18"/><stop offset="1" stop-color="#fdba74" stop-opacity="0"/></linearGradient>
       <linearGradient id="bdhL" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#f59e0b"/><stop offset=".5" stop-color="#f97316"/><stop offset="1" stop-color="#dc2626"/></linearGradient>
       <linearGradient id="bdhB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6366f1" stop-opacity=".55"/><stop offset="1" stop-color="#6366f1" stop-opacity=".08"/></linearGradient>
       <filter id="bdhG" x="-10%" y="-30%" width="120%" height="160%"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
-    ${grid}${bars}<path d="${prev}" class="pv"/><path d="${area}" fill="url(#bdhA)" class="ar"/><path d="${line}" class="ln" filter="url(#bdhG)"/>${dots}${pkLab}${xl}</svg>`;
+    ${grid}${bars}<path d="${prev}" class="pv"/><path d="${area}" fill="url(#bdhA)" class="ar"/><path d="${line}" class="ln" pathLength="1000" filter="url(#bdhG)"/>${dots}${pkLab}${xl}</svg>`;
   const cols = B.map((b, i) => { const L1 = i ? (X(i - 1) + X(i)) / 2 : pl - 10, R1 = i < B.length - 1 ? (X(i) + X(i + 1)) / 2 : W - pr + 10;
     return `<div class="bdh-c ${i > B.length / 2 ? "lf" : ""}" style="left:${L1 / W * 100}%;width:${(R1 - L1) / W * 100}%" tabindex="0"><i style="left:${(X(i) - L1) / (R1 - L1) * 100}%"></i>
       <div class="bdh-tip"><b>${b.a === b.z ? dmy(b.a) : `${dmy(b.a)} – ${dmy(b.z)}`}</b><span><em class="o"></em>Hold <strong>${fmt(b.q)}</strong> ${esc(unit)}</span><span><em class="v"></em><strong>${b.n}</strong> ครั้ง</span>
