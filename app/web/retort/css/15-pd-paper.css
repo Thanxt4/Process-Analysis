@@ -39,5 +39,12 @@
   .ps-body>.ps-left,.ps-body>.pdp{min-height:0;overflow:auto;overscroll-behavior:contain}
   .ps-body>.ps-left{padding-right:4px}
   .ps-body>.pdp{margin-top:10px}
-  .ps-left .ps-slg{grid-template-columns:1fr 1fr}
+  .ps-left .ps-slg{grid-template-columns:1fr}
 }
+/* ===== Data Sheet: รูปที่แนบแสดงใหญ่ เต็มความกว้าง (ทั้งรูป ไม่ครอป) ===== */
+.ps-left .ps-slm{grid-template-columns:1fr;gap:10px}
+.ps-left .ps-slx{aspect-ratio:auto;background:#0f172a}
+.ps-left .ps-slx img{height:auto;max-height:72vh;object-fit:contain;background:#0f172a}
+.ps-left .ps-slx button{width:30px;height:30px;top:8px;right:8px}
+.ps-left .ps-slx button.rot{width:34px;height:34px;bottom:8px;right:8px;top:auto;font-size:18px}
+.ps-left .ps-slx select.ps-tag{height:30px;font-size:13px;left:8px;bottom:8px;width:auto;max-width:180px}

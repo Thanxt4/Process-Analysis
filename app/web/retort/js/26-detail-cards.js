@@ -71,7 +71,7 @@ const phOrdered = (v, tags) => { const E = phList(v).map(phParse); return [...ta
 // กล่องรูปตามลำดับ (แต่ละช่องใส่ได้หลายรูป · แยกตามหม้อ) · pre = คำนำหน้า data-* ของหน้านั้น
 function slotBoxHtml(pre, k, l, i, list, irPh, busy, picking, tags) {
   tags = tags || []; const E = list.map((e, j) => Object.assign(phParse(e), { j })), fns = E.map(e => e.fn);
-  const thumb = e => `<div class="ps-slx"><img src="${photoUrl(e.fn)}?w=1" data-${pre}view="${esc(e.fn)}" alt="${l}"><button type="button" data-${pre}del="${k}|${e.j}" aria-label="ลบรูป">${I("x")}</button><button type="button" class="rot" data-${pre}rot="${k}|${e.j}" title="หมุนรูป 90° ตามเข็มนาฬิกา" aria-label="หมุนรูป">↻</button>
+  const thumb = e => `<div class="ps-slx"><img src="${photoUrl(e.fn)}${pre === "sl" ? "" : "?w=1"}" loading="lazy" data-${pre}view="${esc(e.fn)}" alt="${l}"><button type="button" data-${pre}del="${k}|${e.j}" aria-label="ลบรูป">${I("x")}</button><button type="button" class="rot" data-${pre}rot="${k}|${e.j}" title="หมุนรูป 90° ตามเข็มนาฬิกา" aria-label="หมุนรูป">↻</button>
     ${tags.length ? `<select class="ps-tag" data-${pre}tag="${k}|${e.j}" title="รูปนี้เป็นของหม้อไหน">${tags.map(t => `<option ${t === e.tag ? "selected" : ""}>${esc(t)}</option>`).join("")}<option value="" ${tags.includes(e.tag) ? "" : "selected"}>ไม่ระบุหม้อ</option></select>` : ""}</div>`;
   const ld = n => n ? `<div class="ps-slx ld"><span class="ai-dots"><i></i><i></i><i></i></span>${n} รูป</div>` : "";
   const add = (t, has) => `<label class="ghost sm">${I("camera")}${has ? "เพิ่มรูป" : "ถ่าย / เลือกรูป"}${t ? ` <b>${esc(t)}</b>` : ""}<input type="file" accept="image/*" multiple data-${pre}file="${k}|${esc(t)}" hidden></label>`;
