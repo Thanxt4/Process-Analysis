@@ -1,7 +1,7 @@
 @font-face{font-family:'THSN';src:url(/fonts/THSarabunNew.woff) format('woff');font-weight:400}@font-face{font-family:'THSN';src:url(/fonts/THSarabunNew-Bold.woff) format('woff');font-weight:700}
 /* ===== Process Deviation Data Sheet: หน้ากรอกหน้าตาเหมือนเอกสารที่พิมพ์ (F3QCRE18) · กรอกลงในช่องตารางได้เลย ===== */
 .pdp{background:#fff;border:1px solid #cbd5e1;border-radius:6px;padding:18px 20px 22px;margin-top:10px;box-shadow:0 10px 30px -18px rgba(15,23,42,.45);
-  font-family:"TH SarabunPSK","THSN","TH Sarabun New",sans-serif;color:#000;font-size:16px}
+  font-family:"TH SarabunPSK","THSN","TH Sarabun New",sans-serif;color:#000;font-size:15px}
 .pdp-fn{text-align:right;font-weight:700;font-size:14px}
 .pdp-co{text-align:center;font-weight:700;font-size:19px;margin:2px 0 10px}
 .pdp-t{width:100%;border-collapse:collapse;table-layout:fixed}
