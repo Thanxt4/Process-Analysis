@@ -104,7 +104,7 @@ function viewBoard() {
     ${notes.length ? `<div class="card bd-notes"><div class="bd-h"><span class="bd-ic" style="--c:#f97316">${I("spark")}</span><div><b>สรุปสั้น ๆ</b><small>ระบบสรุปจากข้อมูลในช่วงนี้</small></div></div><ul>${notes.map(t => `<li>${t}</li>`).join("")}</ul></div>` : ""}
     <div class="bd-grid">
       ${bdRank(`Top ${N} ปัญหาที่พบบ่อย`, "alert", "จำนวนครั้ง · % ของทั้งหมด · เอาเมาส์จ่อ/แตะ เพื่อดูว่าเจอที่หม้อไหน", catRows, catPrev, n, k => catById(k)?.name || "หัวข้อที่ถูกลบ", k => esc(grpOf(catById(k)).name), "#dc2626", catTip, bdLast(x => x.category))}
-      ${bdHeat(L, retRows, catRows)}
+      ${bdHold(L, P, R)}
       <div class="card bd-card"><div class="bd-h"><span class="bd-ic" style="--c:#7c3aed">${I("pie")}</span><div><b>สัดส่วนตามกลุ่มปัญหา</b><small>จำนวนครั้ง</small></div></div>
         ${n ? `<div class="bd-donut"><div class="bd-dw"><svg viewBox="0 0 42 42">${donut}</svg><div><b>${n}</b><span>ครั้ง</span></div></div>
           <ul>${grpRows.slice(0, N).map(([g, v]) => { const G = GROUPS[g] || GROUPS.other; return `<li><i style="background:${G.color}"></i><span>${esc(G.name)}</span><b>${v}</b><em>${bdPct(v, n)}%</em></li>`; }).join("")}</ul></div>` : `<p class="bd-empty">ไม่มีข้อมูลในช่วงนี้ ✓</p>`}</div>
@@ -130,19 +130,59 @@ function viewBoard() {
 
 /* การ์ดต่อกันแนวตั้ง (masonry): แถวกริดสูง 2px · การ์ดกินแถวตามความสูงจริง → ไม่มีช่องว่างใต้การ์ดที่สั้นกว่า · ลำดับซ้าย→ขวาเหมือนเดิม */
 let BD_LT = 0, BD_RO = null;
-/* ตารางหม้อ × ปัญหา: แถว = หม้อที่มีปัญหามากสุด · คอลัมน์ = ปัญหาที่พบบ่อย · สีเข้ม = เกิดบ่อย */
-function bdHeat(L, retRows, catRows) {
-  const R = retRows.slice(0, 12).map(r => r[0]), C = catRows.slice(0, 8).map(r => r[0]);
-  const head = `<div class="bd-h"><span class="bd-ic" style="--c:#2563eb">${I("grid")}</span><div><b>หม้อ × ปัญหา</b><small>หม้อที่มีปัญหามากสุด ${R.length} หม้อ · ปัญหาที่พบบ่อย ${C.length} หัวข้อ · สีเข้ม = เกิดบ่อย</small></div></div>`;
-  if (!R.length) return `<div class="card bd-card bd-heat">${head}<p class="bd-empty">ไม่มีข้อมูลในช่วงนี้ ✓</p></div>`;
-  const m = new Map(); L.forEach(x => { if (R.includes(x.retort) && C.includes(x.category)) { const k = x.retort + "|" + x.category; m.set(k, (m.get(k) || 0) + 1); } });
-  const mx = Math.max(1, ...m.values()), tot = new Map(retRows), ct = new Map(catRows);
-  const nm = k => catById(k)?.name || "หัวข้อที่ถูกลบ";
-  const cell = (r, c) => { const v = m.get(r + "|" + c) || 0, a = v / mx;
-    return `<td title="${esc(r)} · ${esc(nm(c))}: ${v} ครั้ง" style="${v ? `background:rgba(220,38,38,${(0.1 + a * 0.85).toFixed(2)});color:${a > .45 ? "#fff" : "#7f1d1d"}` : ""}">${v || ""}</td>`; };
-  return `<div class="card bd-card bd-heat">${head}<div class="bd-hw"><table><thead><tr><th class="bd-hr">หม้อ</th>${C.map(c => `<th title="${esc(nm(c))} · รวม ${ct.get(c)} ครั้ง"><span>${esc(nm(c))}</span></th>`).join("")}<th class="bd-ht">รวม</th></tr></thead>
-    <tbody>${R.map(r => `<tr><th class="bd-hr">${esc(r)}</th>${C.map(c => cell(r, c)).join("")}<td class="bd-ht">${tot.get(r)}</td></tr>`).join("")}</tbody></table></div>
-    <small class="bd-hn">รวม = ทุกปัญหาของหม้อนั้นในช่วงนี้ (รวมปัญหาที่ไม่อยู่ในตาราง)</small></div>`;
+/* ===== แนวโน้มการ Hold สินค้า: พื้นที่ไล่สี = จำนวนที่ Hold · แท่ง = จำนวนครั้ง · เส้นประ = ช่วงก่อนหน้า ===== */
+function bdHold(L, P, R) {
+  const H = L.filter(x => x.impact === "hold"), HP = P.filter(x => x.impact === "hold"), q = x => +x.holdQty || 0;
+  const days = []; for (let d = R.from; d <= R.to; d = addDays(d, 1)) days.push(d);
+  // ช่วงสั้น = รายวัน · ≤ 120 วัน = รายสัปดาห์ · ยาวกว่านั้น = รายเดือน
+  const mode = days.length <= 31 ? "d" : days.length <= 120 ? "w" : "m", step = mode === "d" ? 1 : mode === "w" ? 7 : 30;
+  const B = []; for (let i = 0; i < days.length; i += step) B.push({ a: days[i], z: days[Math.min(days.length - 1, i + step - 1)] });
+  if (mode === "m") { B.length = 0; let cur = ""; days.forEach(d => { const m = d.slice(0, 7); if (m !== cur) { cur = m; B.push({ a: d, z: d }); } else B[B.length - 1].z = d; }); }
+  const off = (a, b) => Math.round((new Date(b + "T00:00:00") - new Date(a + "T00:00:00")) / 864e5);
+  const shift = off(R.pfrom || R.from, R.from);
+  B.forEach(b => { const I = H.filter(x => x.date >= b.a && x.date <= b.z), pa = addDays(b.a, -shift), pz = addDays(b.z, -shift), IP = HP.filter(x => x.date >= pa && x.date <= pz);
+    b.n = I.length; b.q = I.reduce((s, x) => s + q(x), 0); b.pq = IP.reduce((s, x) => s + q(x), 0); b.ret = bdCount(I, x => x.retort).slice(0, 3); });
+  const tq = H.reduce((s, x) => s + q(x), 0), tpq = HP.reduce((s, x) => s + q(x), 0), units = bdCount(H.filter(x => x.holdUnit), x => x.holdUnit), unit = units[0]?.[0] || "หน่วย";
+  const fmt = v => Number(Math.round(v)).toLocaleString();
+  const head = `<div class="bd-h"><span class="bd-ic" style="--c:#f59e0b">${I("alert")}</span><div><b>แนวโน้มการ Hold สินค้า</b><small>${mode === "d" ? "รายวัน" : mode === "w" ? "รายสัปดาห์" : "รายเดือน"} · พื้นที่ = จำนวนที่ Hold · แท่ง = จำนวนครั้ง · เส้นประ = ช่วงก่อนหน้า</small></div></div>`;
+  if (!H.length && !HP.length) return `<div class="card bd-card bd-hold">${head}<div class="bdh-zero"><b>ไม่มีการ Hold สินค้าในช่วงนี้</b><span>เยี่ยมมาก ✓ สินค้าไม่ถูกกระทบจากปัญหา Retort</span></div></div>`;
+  const W = 900, Ht = 280, pl = 52, pr = 40, pt = 26, pb = 34, cw = W - pl - pr, ch = Ht - pt - pb;
+  const mq = Math.max(1, ...B.map(b => Math.max(b.q, b.pq))), nice = v => { const e = 10 ** Math.floor(Math.log10(v)), f = v / e; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * e; }, yq = nice(mq * 1.1);
+  const mn = Math.max(1, ...B.map(b => b.n)), yn = Math.max(2, Math.ceil(mn * 1.25));
+  const X = i => pl + (B.length === 1 ? cw / 2 : i * cw / (B.length - 1)), Yq = v => pt + ch - v / yq * ch, Yn = v => pt + ch - v / yn * ch * .55;
+  const path = vals => { const P = vals.map((v, i) => [X(i), Yq(v)]); if (P.length === 1) return `M${P[0][0] - 20},${P[0][1]}L${P[0][0] + 20},${P[0][1]}`;
+    let d = `M${P[0][0]},${P[0][1]}`; for (let i = 0; i < P.length - 1; i++) { const p0 = P[i - 1] || P[i], p1 = P[i], p2 = P[i + 1], p3 = P[i + 2] || p2;
+      const c1 = [p1[0] + (p2[0] - p0[0]) / 6, Math.min(pt + ch, p1[1] + (p2[1] - p0[1]) / 6)], c2 = [p2[0] - (p3[0] - p1[0]) / 6, Math.min(pt + ch, p2[1] - (p3[1] - p1[1]) / 6)];
+      d += `C${c1[0].toFixed(1)},${c1[1].toFixed(1)} ${c2[0].toFixed(1)},${c2[1].toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`; } return d; };
+  const line = path(B.map(b => b.q)), area = `${line}L${X(B.length - 1)},${pt + ch}L${X(0)},${pt + ch}Z`, prev = path(B.map(b => b.pq));
+  const bw = Math.max(4, Math.min(26, cw / B.length * .45));
+  const grid = [0, .25, .5, .75, 1].map(f => `<line x1="${pl}" x2="${W - pr}" y1="${Yq(yq * f)}" y2="${Yq(yq * f)}" class="g"/><text x="${pl - 8}" y="${Yq(yq * f) + 4}" class="ya">${fmt(yq * f)}</text>`).join("");
+  const lab = b => mode === "m" ? ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."][+b.a.slice(5, 7) - 1] : dmy(b.a).slice(0, 5);
+  const every = Math.ceil(B.length / 10), xl = B.map((b, i) => i % every && i !== B.length - 1 ? "" : `<text x="${X(i)}" y="${Ht - 10}" class="xa">${lab(b)}</text>`).join("");
+  const bars = B.map((b, i) => b.n ? `<rect x="${X(i) - bw / 2}" y="${Yn(b.n)}" width="${bw}" height="${pt + ch - Yn(b.n)}" rx="${Math.min(6, bw / 2)}" class="bar" style="animation-delay:${(i * 25)}ms"/>` : "").join("");
+  const pk = B.reduce((m, b, i) => b.q > B[m].q ? i : m, 0), pkb = B[pk];
+  const dots = B.map((b, i) => b.q ? `<circle cx="${X(i)}" cy="${Yq(b.q)}" r="${i === pk ? 6 : 3.5}" class="${i === pk ? "pk" : "dt"}"/>` : "").join("");
+  const pkLab = pkb.q ? `<g class="pkl"><rect x="${Math.min(W - pr - 130, Math.max(pl, X(pk) - 65))}" y="${Math.max(2, Yq(pkb.q) - 38)}" width="130" height="24" rx="12"/><text x="${Math.min(W - pr - 65, Math.max(pl + 65, X(pk)))}" y="${Math.max(2, Yq(pkb.q) - 38) + 16}">สูงสุด ${fmt(pkb.q)} ${esc(unit)}</text></g>` : "";
+  const svg = `<svg viewBox="0 0 ${W} ${Ht}" class="bdh-svg" role="img" aria-label="กราฟแนวโน้มการ Hold">
+    <defs><linearGradient id="bdhA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f97316" stop-opacity=".55"/><stop offset=".6" stop-color="#fb923c" stop-opacity=".18"/><stop offset="1" stop-color="#fdba74" stop-opacity="0"/></linearGradient>
+      <linearGradient id="bdhL" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#f59e0b"/><stop offset=".5" stop-color="#f97316"/><stop offset="1" stop-color="#dc2626"/></linearGradient>
+      <linearGradient id="bdhB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6366f1" stop-opacity=".55"/><stop offset="1" stop-color="#6366f1" stop-opacity=".08"/></linearGradient>
+      <filter id="bdhG" x="-10%" y="-30%" width="120%" height="160%"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+    ${grid}${bars}<path d="${prev}" class="pv"/><path d="${area}" fill="url(#bdhA)" class="ar"/><path d="${line}" class="ln" filter="url(#bdhG)"/>${dots}${pkLab}${xl}</svg>`;
+  const cols = B.map((b, i) => { const L1 = i ? (X(i - 1) + X(i)) / 2 : pl - 10, R1 = i < B.length - 1 ? (X(i) + X(i + 1)) / 2 : W - pr + 10;
+    return `<div class="bdh-c ${i > B.length / 2 ? "lf" : ""}" style="left:${L1 / W * 100}%;width:${(R1 - L1) / W * 100}%" tabindex="0"><i style="left:${(X(i) - L1) / (R1 - L1) * 100}%"></i>
+      <div class="bdh-tip"><b>${b.a === b.z ? dmy(b.a) : `${dmy(b.a)} – ${dmy(b.z)}`}</b><span><em class="o"></em>Hold <strong>${fmt(b.q)}</strong> ${esc(unit)}</span><span><em class="v"></em><strong>${b.n}</strong> ครั้ง</span>
+      <span><em class="p"></em>ช่วงก่อน ${fmt(b.pq)}</span>${b.ret.length ? `<small>${b.ret.map(([r, v]) => `${esc(r)} ×${v}`).join(" · ")}</small>` : ""}</div></div>`; }).join("");
+  const chg = tpq ? Math.round((tq - tpq) / tpq * 100) : null;
+  const topR = bdCount(H, x => x.retort).slice(0, 3), topC = bdCount(H, x => x.category).slice(0, 3);
+  const stat = (lab, val, sub, cls) => `<div class="bdh-k ${cls || ""}"><small>${lab}</small><b>${val}</b><span>${sub}</span></div>`;
+  return `<div class="card bd-card bd-hold">${head}
+    <div class="bdh-ks">${stat("จำนวนที่ Hold รวม", `${fmt(tq)} <i>${esc(unit)}</i>`, chg == null ? "ช่วงก่อนไม่มี Hold" : chg === 0 ? "เท่าช่วงก่อน" : `${chg > 0 ? "▲" : "▼"} ${Math.abs(chg)}% จากช่วงก่อน`, chg > 0 ? "up" : chg < 0 ? "dn" : "")}
+      ${stat("ครั้งที่ Hold", `${H.length} <i>ครั้ง</i>`, `ช่วงก่อน ${HP.length} ครั้ง`)}
+      ${stat("เฉลี่ยต่อครั้ง", `${fmt(H.length ? tq / H.length : 0)} <i>${esc(unit)}</i>`, units.length > 1 ? `หลายหน่วย: ${units.map(u => esc(u[0])).join(", ")}` : "ต่อการ Hold 1 ครั้ง")}
+      ${stat("หม้อที่ Hold บ่อย", topR.length ? esc(topR[0][0]) : "-", topR.length ? topR.map(([r, v]) => `${esc(r)} ${v}`).join(" · ") : "ไม่มี")}</div>
+    <div class="bdh-wrap">${svg}<div class="bdh-ov">${cols}</div></div>
+    <div class="bdh-lg"><span><em class="o"></em>จำนวนที่ Hold</span><span><em class="v"></em>จำนวนครั้ง</span><span><em class="p"></em>ช่วงก่อนหน้า</span>${topC.length ? `<span class="bdh-cz">สาเหตุที่ทำให้ Hold: ${topC.map(([c, v]) => `<b>${esc(catById(c)?.name || "-")}</b> ${v}`).join(" · ")}</span>` : ""}</div></div>`;
 }
 function bdLayout() {
   const g = document.querySelector("#main .bd-grid"); if (!g) return;
