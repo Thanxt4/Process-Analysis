@@ -42,8 +42,8 @@ function openPDSheet(g) {
       <button class="ghost sm" data-close>${I("x")}</button></div>
 
     <div class="ps-body">
-      <div class="ps-slots" id="psSlots"></div>
-      <div class="ps-photos" id="psPh"></div>
+      <div class="ps-left"><div class="ps-slots" id="psSlots"></div>
+      <div class="ps-photos" id="psPh"></div></div>
       <div class="pdp" title="กรอกลงในช่องได้เลย · หน้าตาเหมือนเอกสารที่พิมพ์ออกมา">
         <div class="pdp-fn">${PD_FORM_NO}</div><div class="pdp-co">${PD_CO}</div>
         <table class="pdp-t"><colgroup><col style="width:23%"><col style="width:21%"><col style="width:16%"><col style="width:14%"><col style="width:14%"><col style="width:12%"></colgroup>

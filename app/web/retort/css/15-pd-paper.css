@@ -31,3 +31,13 @@
   .pdp{padding:10px 8px;font-size:13px;overflow-x:auto}.pdp-t{min-width:640px}.pdp-co{font-size:16px}
   .pdp-rb{grid-template-columns:1fr}.pdp-rb>span+span{border-left:0;border-top:1px solid #000}.pdp-rb>span:first-child{display:none}
 }
+/* ===== คอม: รูปอยู่ซ้าย · ฟอร์มอยู่ขวา · เลื่อนแยกกัน ===== */
+@media(min-width:1100px){
+  .box.wide:has(>.ps){max-width:min(1640px,96vw);width:96vw}
+  .box:has(>.ps)>.ps{height:88vh}
+  .ps-body{display:grid!important;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:16px!important;flex:1;min-height:0;overflow:hidden!important;padding-bottom:0!important}
+  .ps-body>.ps-left,.ps-body>.pdp{min-height:0;overflow:auto;overscroll-behavior:contain}
+  .ps-body>.ps-left{padding-right:4px}
+  .ps-body>.pdp{margin-top:10px}
+  .ps-left .ps-slg{grid-template-columns:1fr 1fr}
+}
