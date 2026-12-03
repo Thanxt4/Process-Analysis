@@ -1,12 +1,48 @@
 /* ---------- ลายเซ็นของฉัน: ถ่ายรูป/เลือกรูป → ตัดพื้นหลังออก (เหลือแต่เส้นลายเซ็น) → ครอปให้พอดี → เก็บเป็น PNG โปร่งใส
    มีบัญชี = เก็บที่เซิร์ฟเวอร์ (ใช้ได้ทุกเครื่อง) · ไม่มีบัญชี = เก็บในเครื่องนี้ */
-const SIG = { url: lsGet("rt_sig", ""), src: null, sens: 50, ink: "orig", out: "", loaded: false };
+const SIG_MAX = 5;  // ลายเซ็นได้หลายแบบต่อบัญชี (ช่อง 1–5) · ตอนเซ็นเอกสารเลือกได้ว่าจะใช้แบบไหน
+const SIG = { url: "", list: [], n: 0, src: null, sens: 50, ink: "orig", out: "", loaded: false };
+const sigLsKey = n => n === 1 ? "rt_sig" : "rt_sig_" + n;
+async function sigFetchUrl(url, hdr) { try { const r = await fetch(url, { cache: "no-store", headers: hdr || {} }); if (!r.ok) return "";
+  const b = await r.blob(); return await new Promise(z => { const fr = new FileReader(); fr.onload = () => z(fr.result); fr.readAsDataURL(b); }); } catch { return ""; } }
 async function sigLoad() {
-  if (!MY.acct) { SIG.url = lsGet("rt_sig", ""); SIG.loaded = true; return; }
-  try { const r = await fetch("/api/me/signature", { cache: "no-store" });
-    if (r.ok) { const b = await r.blob(); SIG.url = await new Promise(z => { const fr = new FileReader(); fr.onload = () => z(fr.result); fr.readAsDataURL(b); }); }
-    else SIG.url = ""; } catch {}
-  SIG.loaded = true;
+  SIG.list = [];
+  if (!MY.acct) { for (let n = 1; n <= SIG_MAX; n++) { const u = lsGet(sigLsKey(n), ""); if (u) SIG.list.push({ n, url: u }); } }
+  else { try { const { slots } = await api("/api/me/signatures");
+      SIG.list = (await Promise.all(slots.map(async n => ({ n, url: await sigFetchUrl("/api/me/signature?n=" + n) })))).filter(x => x.url); } catch {} }
+  SIG.url = SIG.list[0]?.url || ""; SIG.loaded = true;
+}
+const sigFreeSlot = list => { for (let n = 1; n <= SIG_MAX; n++) if (!list.some(x => x.n === n)) return n; return 0; };
+/* ส่วนแสดงรายการลายเซ็น + ตัวแก้ (ใช้ร่วมกับ "ลายเซ็นของบัญชีอื่น") · st = สถานะ { list, n, src, out, sens, ink, loaded } */
+function sigSlotsHtml(st, ownMsg) {
+  const edit = !!st.src;
+  if (edit) return `<div class="sig-prev">${st.out ? `<img src="${st.out}" alt="ลายเซ็น">` : `<span class="sub">ไม่พบเส้นลายเซ็น · ลองเพิ่มความไว หรือถ่ายใหม่ให้ชัดขึ้น</span>`}</div>
+      <div class="sig-ctl"><label><span>ความไวในการเก็บเส้น</span><input type="range" data-sigsens min="0" max="100" value="${st.sens}"></label>
+        <div class="seg sm">${[["orig", "สีเดิม"], ["black", "ดำ"], ["blue", "น้ำเงิน"]].map(([v, l]) => `<button data-sigink="${v}" class="${st.ink === v ? "on" : ""}">${l}</button>`).join("")}</div></div>
+      <div class="row"><button class="blk" data-sigx="1">ยกเลิก</button><button class="blk pri" data-sigok="1" ${st.out ? "" : "disabled"}>${I("check")}${ownMsg}</button></div>`;
+  const free = sigFreeSlot(st.list);
+  return `<div class="sig-list">${st.list.map((x, i) => `<div class="sig-it"><span class="sig-no">แบบ ${i + 1}</span><img src="${x.url}" alt="ลายเซ็น">
+      <div class="sig-acts"><label class="soft sm" title="เปลี่ยนรูป">${I("camera")}เปลี่ยน<input type="file" accept="image/*" data-sigfile="${x.n}" hidden></label><button class="soft sm" data-sigdel="${x.n}" title="ลบ">${I("trash")}</button></div></div>`).join("")
+    || `<span class="sub sig-empty">${st.loaded ? "ยังไม่มีลายเซ็น · เซ็นบนกระดาษขาว แล้วถ่ายรูปให้เห็นลายเซ็นชัด ๆ" : "กำลังโหลด…"}</span>`}</div>
+    ${free ? `<div class="row sig-btns"><label class="blk">${I("camera")}${st.list.length ? "เพิ่มลายเซ็น (ถ่ายรูป)" : "ถ่ายรูปลายเซ็น"}<input type="file" accept="image/*" capture="environment" data-sigfile="${free}" hidden></label>
+      <label class="blk">${I("image")}${st.list.length ? "เพิ่มจากรูป" : "เลือกรูป"}<input type="file" accept="image/*" data-sigfile="${free}" hidden></label></div>` : `<small class="sub">ครบ ${SIG_MAX} แบบแล้ว · ลบแบบเดิมก่อนถ้าต้องการเพิ่ม</small>`}`;
+}
+/* ต่อสายตัวแก้ลายเซ็น: io = { save(n, png), del(n), after() } */
+function sigSlotsWire(host, st, draw, io) {
+  const run = () => { if (!st.src) return; st.out = sigProcess(st.src, st.sens, st.ink); draw(); };
+  host.addEventListener("change", e => { const t = e.target; if (t.dataset.sigfile == null || !t.files[0]) return; st.n = +t.dataset.sigfile;
+    const img = new Image(); img.onload = () => { st.src = img; run(); URL.revokeObjectURL(img.src); }; img.onerror = () => toast("เปิดรูปไม่ได้"); img.src = URL.createObjectURL(t.files[0]); });
+  host.addEventListener("input", e => { if (e.target.dataset.sigsens != null) { st.sens = +e.target.value; clearTimeout(st.t); st.t = setTimeout(run, 120); } });
+  host.addEventListener("click", async e => { const b = e.target.closest("button"); if (!b) return; const ds = b.dataset;
+    if (ds.sigink) { e.stopPropagation(); st.ink = ds.sigink; run(); }
+    else if (ds.sigx) { e.stopPropagation(); st.src = null; st.out = ""; draw(); }
+    else if (ds.sigok) { e.stopPropagation(); const png = st.out, n = st.n || 1; b.disabled = true;
+      try { await io.save(n, png); const i = st.list.findIndex(x => x.n === n); if (i >= 0) st.list[i].url = png; else st.list.push({ n, url: png }); st.list.sort((a, c) => a.n - c.n);
+        st.src = null; st.out = ""; io.after && io.after(); draw(); toast("บันทึกลายเซ็นแล้ว"); }
+      catch (err) { b.disabled = false; toast("บันทึกลายเซ็นไม่สำเร็จ: " + err.message); } }
+    else if (ds.sigdel) { e.stopPropagation(); if (!confirm("ลบลายเซ็นแบบนี้?")) return; const n = +ds.sigdel;
+      try { await io.del(n); st.list = st.list.filter(x => x.n !== n); io.after && io.after(); draw(); toast("ลบลายเซ็นแล้ว"); }
+      catch (err) { toast("ลบไม่สำเร็จ: " + err.message); } } });
 }
 // ตัดพื้นหลัง: ปรับแสงให้เท่ากันทั้งภาพ (หารด้วยความสว่างพื้นหลังรอบ ๆ) → เส้นที่เข้มกว่าพื้นหลังชัดเจน = ลายเซ็น
 function sigProcess(img, sens, ink) {
@@ -43,40 +79,24 @@ function sigProcess(img, sens, ink) {
   return o.toDataURL("image/png");
 }
 function sigHtml() {
-  const edit = !!SIG.src;
-  return `<span class="lab my-l">${I("pen")}ลายเซ็นของฉัน</span>
-    <div class="sig-box ${edit ? "edit" : ""}">
+  return `<span class="lab my-l">${I("pen")}ลายเซ็นของฉัน <small class="sub">(เก็บได้ ${SIG_MAX} แบบ · ตอนเซ็นเอกสารเลือกแบบที่ต้องการได้)</small></span>
+    <div class="sig-box ${SIG.src ? "edit" : ""}">
       <label class="f sig-fn"><span class="lab">ชื่อ-นามสกุลจริง (แสดงคู่กับลายเซ็นในเอกสาร)</span><div class="row"><input id="sigFull" value="${esc(MY.p.fullname || "")}" maxlength="80" placeholder="เช่น ธนัท พันธุฤกษ์" autocomplete="off"><button class="soft sm" data-sigfn="1" style="flex:0 0 auto">บันทึกชื่อ</button></div></label>
-      <div class="sig-prev">${edit ? (SIG.out ? `<img src="${SIG.out}" alt="ลายเซ็น">` : `<span class="sub">ไม่พบเส้นลายเซ็น · ลองเพิ่มความไว หรือถ่ายใหม่ให้ชัดขึ้น</span>`)
-        : SIG.url ? `<img src="${SIG.url}" alt="ลายเซ็น">` : `<span class="sub">${SIG.loaded ? "ยังไม่มีลายเซ็น · เซ็นบนกระดาษขาว แล้วถ่ายรูปให้เห็นลายเซ็นชัด ๆ" : "กำลังโหลด…"}</span>`}</div>
-      ${edit ? `<div class="sig-ctl"><label><span>ความไวในการเก็บเส้น</span><input type="range" id="sigSens" min="0" max="100" value="${SIG.sens}"></label>
-          <div class="seg sm">${[["orig", "สีเดิม"], ["black", "ดำ"], ["blue", "น้ำเงิน"]].map(([v, l]) => `<button data-sigink="${v}" class="${SIG.ink === v ? "on" : ""}">${l}</button>`).join("")}</div></div>
-        <div class="row"><button class="blk" data-sigx="1">ยกเลิก</button><button class="blk pri" data-sigok="1" ${SIG.out ? "" : "disabled"}>${I("check")}ใช้ลายเซ็นนี้</button></div>`
-      : `<div class="row sig-btns"><label class="blk">${I("camera")}ถ่ายรูปลายเซ็น<input type="file" accept="image/*" capture="environment" data-sigfile hidden></label>
-          <label class="blk">${I("image")}เลือกรูป<input type="file" accept="image/*" data-sigfile hidden></label>${SIG.url ? `<button class="blk" data-sigdel="1">${I("trash")}ลบ</button>` : ""}</div>`}
+      ${sigSlotsHtml(SIG, "ใช้ลายเซ็นนี้")}
       <small class="sub">${MY.acct ? "เก็บไว้กับบัญชี ใช้ได้ทุกเครื่องที่เข้าสู่ระบบบัญชีนี้" : "เก็บไว้ในเครื่องนี้ (เข้าสู่ระบบบัญชีที่หน้าหลัก เพื่อใช้ได้ทุกเครื่อง)"} · พื้นหลังถูกตัดออก เหลือแต่เส้นลายเซ็น</small>
     </div>`;
 }
 function sigWire(host) {
   const redraw = () => { host.innerHTML = sigHtml(); };
-  const run = () => { if (!SIG.src) return; SIG.out = sigProcess(SIG.src, SIG.sens, SIG.ink); redraw(); };
   if (!SIG.loaded) sigLoad().then(redraw);
   redraw();
-  host.onchange = e => { const t = e.target; if (t.dataset.sigfile == null || !t.files[0]) return;
-    const f = t.files[0], img = new Image(); img.onload = () => { SIG.src = img; run(); URL.revokeObjectURL(img.src); }; img.onerror = () => toast("เปิดรูปไม่ได้"); img.src = URL.createObjectURL(f); };
-  host.onkeydown = e => { if (e.target.id === "sigFull" && e.key === "Enter") { e.preventDefault(); host.querySelector("[data-sigfn]").click(); } };
-  host.oninput = e => { if (e.target.id === "sigSens") { SIG.sens = +e.target.value; clearTimeout(SIG.t); SIG.t = setTimeout(run, 120); } };
-  host.onclick = async e => { const b = e.target.closest("button"); if (!b) return; e.stopPropagation(); const ds = b.dataset;
-    if (ds.sigfn) { const v = host.querySelector("#sigFull").value.replace(/\s+/g, " ").trim(); mySet("fullname", v); toast(v ? `บันทึกชื่อ-นามสกุล "${v}" แล้ว` : "ลบชื่อ-นามสกุลแล้ว"); }
-    else if (ds.sigink) { SIG.ink = ds.sigink; run(); }
-    else if (ds.sigx) { SIG.src = null; SIG.out = ""; redraw(); }
-    else if (ds.sigok) { const png = SIG.out; b.disabled = true;
-      try { if (MY.acct) await jpost("/api/me/signature", { png }); else lsSet("rt_sig", png);
-        SIG.url = png; SIG.src = null; SIG.out = ""; redraw(); toast("บันทึกลายเซ็นแล้ว"); }
-      catch (err) { b.disabled = false; toast("บันทึกลายเซ็นไม่สำเร็จ: " + err.message); } }
-    else if (ds.sigdel) { if (!confirm("ลบลายเซ็นของฉัน?")) return;
-      try { if (MY.acct) await api("/api/me/signature", { method: "DELETE" }); else lsSet("rt_sig", ""); SIG.url = ""; redraw(); toast("ลบลายเซ็นแล้ว"); }
-      catch (err) { toast("ลบไม่สำเร็จ: " + err.message); } } };
+  sigSlotsWire(host, SIG, redraw, {
+    save: async (n, png) => { if (MY.acct) await jpost("/api/me/signature?n=" + n, { png }); else lsSet(sigLsKey(n), png); },
+    del: async n => { if (MY.acct) await api("/api/me/signature?n=" + n, { method: "DELETE" }); else lsSet(sigLsKey(n), ""); },
+    after: () => { SIG.url = SIG.list[0]?.url || ""; } });
+  host.addEventListener("keydown", e => { if (e.target.id === "sigFull" && e.key === "Enter") { e.preventDefault(); host.querySelector("[data-sigfn]").click(); } });
+  host.addEventListener("click", e => { const b = e.target.closest("[data-sigfn]"); if (!b) return; e.stopPropagation();
+    const v = host.querySelector("#sigFull").value.replace(/\s+/g, " ").trim(); mySet("fullname", v); toast(v ? `บันทึกชื่อ-นามสกุล "${v}" แล้ว` : "ลบชื่อ-นามสกุลแล้ว"); });
 }
 function myPanel() {
   const P = MY.p, nav = P.navy || U.navy, amb = P.amber || U.amber, sc = myScale();

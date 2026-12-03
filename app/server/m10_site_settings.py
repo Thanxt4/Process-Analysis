@@ -222,9 +222,10 @@ def _uadmin_rename(con, old: str, new: str):
     except Exception:
         pass  # ยังไม่มีตาราง photo_lib
     try:
-        a, b = _sig_path(old), _sig_path(new)
-        if a.exists() and a != b and not b.exists():
-            a.replace(b)
+        for n in range(1, SIG_MAX + 1):
+            a, b = _sig_path(old, n), _sig_path(new, n)
+            if a.exists() and a != b and not b.exists():
+                a.replace(b)
     except Exception:
         pass
     changed = False

@@ -35,24 +35,42 @@ async def api_my_prefs_save(request: Request):
 SIG_DIR = DATA_DIR / "signatures"
 
 
-def _sig_path(emp: str) -> Path:
+SIG_MAX = 5  # ลายเซ็นได้หลายแบบต่อบัญชี: ช่อง 1 = {emp}.png · ช่อง 2–5 = {emp}~N.png
+
+
+def _sig_path(emp: str, n: int = 1) -> Path:
     safe = "".join(ch for ch in str(emp) if ch.isalnum() or ch in "-_")[:40] or "x"
-    return SIG_DIR / f"{safe}.png"
+    n = int(n or 1)
+    if not 1 <= n <= SIG_MAX:
+        raise HTTPException(400, "ช่องลายเซ็นไม่ถูกต้อง")
+    return SIG_DIR / (f"{safe}.png" if n == 1 else f"{safe}~{n}.png")
 
 
-@app.get("/api/me/signature")
-def api_my_sig(request: Request):
+def _sig_slots(emp: str) -> list:
+    return [n for n in range(1, SIG_MAX + 1) if _sig_path(emp, n).exists()]
+
+
+@app.get("/api/me/signatures")
+def api_my_sigs(request: Request):
     u = _me(request)
     if not u:
         raise HTTPException(401, "LOGIN_REQUIRED")
-    p = _sig_path(u["emp_id"])
+    return {"slots": _sig_slots(u["emp_id"]), "max": SIG_MAX}
+
+
+@app.get("/api/me/signature")
+def api_my_sig(request: Request, n: int = 1):
+    u = _me(request)
+    if not u:
+        raise HTTPException(401, "LOGIN_REQUIRED")
+    p = _sig_path(u["emp_id"], n)
     if not p.exists():
         raise HTTPException(404, "ยังไม่มีลายเซ็น")
     return FileResponse(p, media_type="image/png", headers={"Cache-Control": "no-cache"})
 
 
 @app.post("/api/me/signature")
-async def api_my_sig_save(request: Request):
+async def api_my_sig_save(request: Request, n: int = 1):
     u = _me(request)
     if not u:
         raise HTTPException(401, "LOGIN_REQUIRED")
@@ -67,16 +85,16 @@ async def api_my_sig_save(request: Request):
     if len(data) > 600_000 or not data.startswith(b"\x89PNG\r\n\x1a\n"):
         raise HTTPException(400, "รูปลายเซ็นใหญ่เกินไปหรือไม่ใช่ PNG")
     SIG_DIR.mkdir(parents=True, exist_ok=True)
-    _sig_path(u["emp_id"]).write_bytes(data)
+    _sig_path(u["emp_id"], n).write_bytes(data)
     return {"ok": True}
 
 
 @app.delete("/api/me/signature")
-def api_my_sig_del(request: Request):
+def api_my_sig_del(request: Request, n: int = 1):
     u = _me(request)
     if not u:
         raise HTTPException(401, "LOGIN_REQUIRED")
-    p = _sig_path(u["emp_id"])
+    p = _sig_path(u["emp_id"], n)
     if p.exists():
         p.unlink()
     return {"ok": True}
@@ -100,20 +118,20 @@ def api_sig_admin_users(request: Request):
     _sig_admin(request)
     with db() as con:
         rows = con.execute("SELECT emp_id, name, dept FROM users WHERE active=1 ORDER BY name").fetchall()
-    return {"users": [{"emp_id": r["emp_id"], "name": r["name"], "dept": r["dept"], "has": _sig_path(r["emp_id"]).exists()} for r in rows]}
+    return {"users": [{"emp_id": r["emp_id"], "name": r["name"], "dept": r["dept"], "has": len(_sig_slots(r["emp_id"])), "slots": _sig_slots(r["emp_id"])} for r in rows]}
 
 
 @app.get("/api/sig-admin/{emp}")
-def api_sig_admin_get(emp: str, request: Request):
+def api_sig_admin_get(emp: str, request: Request, n: int = 1):
     _sig_admin(request)
-    p = _sig_path(emp)
+    p = _sig_path(emp, n)
     if not p.exists():
         raise HTTPException(404, "ยังไม่มีลายเซ็น")
     return FileResponse(p, media_type="image/png", headers={"Cache-Control": "no-cache"})
 
 
 @app.post("/api/sig-admin/{emp}")
-async def api_sig_admin_save(emp: str, request: Request):
+async def api_sig_admin_save(emp: str, request: Request, n: int = 1):
     _sig_admin(request)
     with db() as con:
         if not con.execute("SELECT 1 FROM users WHERE emp_id=?", (emp,)).fetchone():
@@ -126,14 +144,14 @@ async def api_sig_admin_save(emp: str, request: Request):
     if not data or len(data) > 600_000 or not data.startswith(b"\x89PNG\r\n\x1a\n"):
         raise HTTPException(400, "รูปลายเซ็นไม่ถูกต้อง")
     SIG_DIR.mkdir(parents=True, exist_ok=True)
-    _sig_path(emp).write_bytes(data)
+    _sig_path(emp, n).write_bytes(data)
     return {"ok": True}
 
 
 @app.delete("/api/sig-admin/{emp}")
-def api_sig_admin_del(emp: str, request: Request):
+def api_sig_admin_del(emp: str, request: Request, n: int = 1):
     _sig_admin(request)
-    p = _sig_path(emp)
+    p = _sig_path(emp, n)
     if p.exists():
         p.unlink()
     return {"ok": True}

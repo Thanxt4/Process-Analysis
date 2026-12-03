@@ -27,7 +27,7 @@
 .pdp td.tac{padding:0}
 .pdp .ps-sigrow{display:flex;gap:4px;align-items:center}.pdp .ps-sigrow input{flex:1;min-width:0}
 .pdp .ps-sigbtn{font-family:"Noto Sans Thai",Sarabun,sans-serif;font-size:12px;padding:4px 8px;white-space:nowrap;min-height:0}
-.pdp .ps-sigimg img{max-height:40px}
+
 @media(max-width:760px){
   .pdp{padding:10px 8px;font-size:17px;overflow-x:auto}.pdp-t{min-width:640px}.pdp-co{font-size:16px}
   .pdp-rb{grid-template-columns:1fr}.pdp-rb>span+span{border-left:0;border-top:1px solid #000}.pdp-rb>span:first-child{display:none}

@@ -129,11 +129,17 @@ function openPDSheet(g) {
     ["rep_by", "sm_sig", "ddm_sig", "pa_sig", "coo_sig"].forEach(sigShow);
     box.addEventListener("click", async e => {
       const d = e.target.closest("[data-sigdel]"); if (d) { e.preventDefault(); box.querySelector(`[data-ps="${d.dataset.sigdel}_img"]`).value = ""; sigShow(d.dataset.sigdel); return; }
-      const b = e.target.closest("[data-sigfor]"); if (!b) return; e.preventDefault(); const k = b.dataset.sigfor;
+      const pk = e.target.closest("[data-sigpick]");
+      const b = pk || e.target.closest("[data-sigfor]"); if (!b) return; e.preventDefault(); const k = pk ? pk.dataset.k : b.dataset.sigfor;
+      box.querySelectorAll(".sig-pick").forEach(x => x.remove());
       if (!SIG.loaded) await sigLoad();
-      if (!SIG.url) { toast("ยังไม่มีลายเซ็น · ตั้งได้ที่ปุ่มรูปโปรไฟล์มุมขวาบน (ของฉัน) → ลายเซ็นของฉัน"); return; }
+      if (!SIG.list.length) { toast("ยังไม่มีลายเซ็น · ตั้งได้ที่ปุ่มรูปโปรไฟล์มุมขวาบน (ของฉัน) → ลายเซ็นของฉัน"); return; }
+      // มีหลายแบบ → ให้เลือกก่อน
+      if (!pk && SIG.list.length > 1) { const row = b.closest(".ps-sigrow");
+        row.insertAdjacentHTML("afterend", `<div class="sig-pick"><span>เลือกลายเซ็น</span>${SIG.list.map((x, i) => `<button type="button" data-sigpick="${i}" data-k="${k}" title="แบบ ${i + 1}"><img src="${x.url}" alt="แบบ ${i + 1}"></button>`).join("")}</div>`); return; }
+      const png = SIG.list[pk ? +pk.dataset.sigpick : 0].url;
       b.disabled = true;
-      try { const r = await jpost("/api/retort/sign", { png: SIG.url });
+      try { const r = await jpost("/api/retort/sign", { png });
         box.querySelector(`[data-ps="${k}_img"]`).value = r.file;
         const nm = box.querySelector(`[data-ps="${k}"]`); if (nm) nm.value = MY.p.fullname || nm.value.trim() || S.user || "";  // ลายเซ็นของฉัน → ชื่อจริงของฉัน
         if (!MY.p.fullname) toast("ยังไม่ได้ตั้งชื่อ-นามสกุลจริง · ตั้งได้ที่ ของฉัน → ลายเซ็นของฉัน");
@@ -181,7 +187,7 @@ function printPDSheet(o) {
     table{width:100%;border-collapse:collapse;table-layout:fixed}td,th{border:1px solid #000;padding:1px 4px;height:5.6mm;vertical-align:middle;word-break:break-word}
     .bd{background:#d9d9d9;text-align:center;font-weight:bold;border:1px solid #000;padding:2px;margin-top:-1px}.b{font-weight:bold}.c{text-align:center}
     .sec{margin-top:-1px}.ml{padding:2px 4px;min-height:5mm;border-bottom:1px dotted #000;line-height:1.5}.dl{border-bottom:1px dotted #000;height:5.4mm}.fit1>.ml,.fit1>.dl{border-left:1px solid #000;border-right:1px solid #000}.fit1 .bd+.ml,.fit1 .dl+.bd,.fit1 .ml+.bd{margin-top:0}.fit1 .dl:has(+.bd),.fit1 .dl:has(+table),.fit1 .ml:has(+.bd),.fit1 .ml:has(+table){border-bottom-style:solid}.fit1 .bd{border-top:1px solid #000}
-    .tbl2 td{height:5.8mm}.sgn{white-space:nowrap}img.sg{height:9mm;max-width:38mm;object-fit:contain;vertical-align:middle;margin-right:4px}.g{background:#d9d9d9}.th{font-size:12pt}.rb{display:grid;grid-template-columns:66% 34%;border:1px solid #000;border-top:0}.rb span{padding:2px 4px;min-height:5.4mm}.rb span+span{border-left:1px solid #000}
+    .tbl2 td{height:5.8mm}.sgn{white-space:nowrap}img.sg{height:15mm;max-width:60mm;object-fit:contain;vertical-align:middle;margin-right:4px}.g{background:#d9d9d9}.th{font-size:12pt}.rb{display:grid;grid-template-columns:66% 34%;border:1px solid #000;border-top:0}.rb span{padding:2px 4px;min-height:5.4mm}.rb span+span{border-left:1px solid #000}
     td.pa{padding:0;vertical-align:top}td.pa .ml0{padding:2px 4px;line-height:1.5;border-bottom:1px dotted #000;min-height:5mm}td.pa .dl:last-child{border-bottom:0}
     .dc{width:72%;margin:8mm auto 0;font-weight:bold;font-size:12pt;border:1.5px solid #000}.dc td{height:6mm;white-space:nowrap}.pg{page-break-before:always}.ph{display:grid;grid-template-columns:1fr 1fr;gap:4mm;margin-top:4mm}
     .ph figure{margin:0;break-inside:avoid;border:1px solid #000;padding:2mm;text-align:center}.ph img{max-width:100%;max-height:100mm;object-fit:contain}.ph figcaption{font-size:12pt;margin-top:1mm}table.lt{margin-top:-1px}table.lt td{border:1px solid #000;border-top:0;border-bottom:1px dotted #000;height:5.4mm;padding:1px 4px}table.lt td.lm{line-height:1.5;height:5.6mm}table.lt tr:last-child td,table.rbt td{border-bottom-style:solid}table.rbt td{height:5.8mm}table.pgt{table-layout:auto}table.pgt>*>tr>td{border:0;padding:0;height:auto}@media print{body{padding:0 10mm}.fit1{margin-top:10mm}table.pgt>thead td,table.pgt>tfoot td{height:10mm}}</style></head><body>
