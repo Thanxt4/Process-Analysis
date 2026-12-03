@@ -87,6 +87,7 @@ function myPanel() {
       box.innerHTML = `<div class="my-h"><div class="av my-av">${esc(initials(S.user))}</div><div><b>ของฉัน</b><small>${MY.acct ? `บัญชี ${esc(MY.acct.name)} (${esc(MY.acct.emp_id)}) · ใช้ได้ทุกเครื่องที่เข้าสู่ระบบบัญชีนี้` : "ตั้งค่าเฉพาะเครื่องนี้ · เข้าสู่ระบบที่หน้าหลักเพื่อใช้กับบัญชีของคุณทุกเครื่อง"}</small></div><button class="tm-x" data-close aria-label="ปิด">${I("x")}</button></div>
       <label class="f"><span class="lab">ชื่อผู้บันทึก</span><div class="row"><input id="myName" value="${esc(S.user || "")}" maxlength="40" autocomplete="off"><button class="soft sm" id="myNameOk" style="flex:0 0 auto">บันทึกชื่อ</button></div></label>
       <div id="mySig"></div>
+      ${MY.acct ? `<button type="button" class="blk my-lib my-sga" id="mySga">${I("pen")}ลายเซ็นของบัญชีอื่น <small>เพิ่ม/เปลี่ยนให้คนอื่น · ต้องใส่รหัส</small></button>` : ""}
       <button type="button" class="blk my-lib" id="myLib">${I("grid")}คลังรูปของฉัน <small>รูปที่เก็บไว้ · แยกตามหม้อ</small></button>
       <span class="lab my-l">${I("palette")}สีของฉัน</span>
       <div class="grid"><div class="colrow"><input type="color" data-myc="navy" value="${nav}"><span class="sub">สีหลัก</span></div><div class="colrow"><input type="color" data-myc="amber" value="${amb}"><span class="sub">สีเน้น</span></div></div>
@@ -108,6 +109,7 @@ function myPanel() {
       else if (ds.mypre) { mySet("navy", ds.mypre.slice(0, 7)); mySet("amber", ds.mypre.slice(7)); draw(); }
       else if (b.hasAttribute("data-myteam")) { mySet("navy", ""); mySet("amber", ""); draw(); }
       else if (b.id === "myLib") libOpen(false);
+      else if (b.id === "mySga") sigAdminOpen();
       else if (b.id === "myReset") { MY.p = {}; mySet("x", ""); draw(); toast("กลับเป็นค่าเริ่มต้นแล้ว"); }
       else if (b.id === "myNameOk") { const v = box.querySelector("#myName").value.trim(); if (!v) return; S.user = v; setName(v); if (S.draft && !S.editingId) S.draft.by = v; $("#userBtn").textContent = initials(v); toast("บันทึกชื่อแล้ว"); draw(); } };
     box.oninput = e => { const t = e.target; if (t.dataset.myc) { mySet(t.dataset.myc, t.value); } };

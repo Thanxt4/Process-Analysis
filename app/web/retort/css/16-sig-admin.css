@@ -1,0 +1,8 @@
+/* ลายเซ็นของบัญชีอื่น */
+.box.sga{max-width:560px}
+.sga-l{display:flex;flex-direction:column;gap:6px;max-height:60vh;overflow:auto}
+.sga-l>button{display:flex!important;justify-content:space-between!important;align-items:center;gap:10px;text-align:left;padding:10px 12px;border-radius:12px;border:1px solid #e2e8f0;background:#fff;color:#0f172a;min-height:0;font-weight:400}
+.sga-l>button:hover{background:#f1f5f9}
+.sga-l span{display:flex;flex-direction:column}.sga-l small{color:#64748b;font-size:12.5px}
+.sga-l em{font-style:normal;font-size:12.5px;white-space:nowrap;padding:2px 8px;border-radius:99px;background:#fef3c7;color:#92400e}.sga-l em.y{background:#dcfce7;color:#166534}
+.my-sga{margin-top:8px}

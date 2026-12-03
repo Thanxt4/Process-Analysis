@@ -82,3 +82,58 @@ def api_my_sig_del(request: Request):
     return {"ok": True}
 
 
+
+
+# ---- จัดการลายเซ็นของบัญชีอื่น (หน้า Retort) · ต้องเข้าสู่ระบบ + ใส่รหัส SIG_ADMIN_PIN (ค่าเริ่มต้น 0000)
+SIG_ADMIN_PIN = os.environ.get("SIG_ADMIN_PIN", "0000")
+
+
+def _sig_admin(request: Request):
+    if not _me(request):
+        raise HTTPException(401, "LOGIN_REQUIRED")
+    if request.headers.get("x-sig-pin", "") != SIG_ADMIN_PIN:
+        raise HTTPException(403, "รหัสไม่ถูกต้อง")
+
+
+@app.get("/api/sig-admin/users")
+def api_sig_admin_users(request: Request):
+    _sig_admin(request)
+    with db() as con:
+        rows = con.execute("SELECT emp_id, name, dept FROM users WHERE active=1 ORDER BY name").fetchall()
+    return {"users": [{"emp_id": r["emp_id"], "name": r["name"], "dept": r["dept"], "has": _sig_path(r["emp_id"]).exists()} for r in rows]}
+
+
+@app.get("/api/sig-admin/{emp}")
+def api_sig_admin_get(emp: str, request: Request):
+    _sig_admin(request)
+    p = _sig_path(emp)
+    if not p.exists():
+        raise HTTPException(404, "ยังไม่มีลายเซ็น")
+    return FileResponse(p, media_type="image/png", headers={"Cache-Control": "no-cache"})
+
+
+@app.post("/api/sig-admin/{emp}")
+async def api_sig_admin_save(emp: str, request: Request):
+    _sig_admin(request)
+    with db() as con:
+        if not con.execute("SELECT 1 FROM users WHERE emp_id=?", (emp,)).fetchone():
+            raise HTTPException(404, "ไม่พบบัญชีนี้")
+    s = str((await request.json()).get("png") or "")
+    try:
+        data = base64.b64decode(s.split(",", 1)[1], validate=True) if s.startswith("data:image/png;base64,") else b""
+    except Exception:
+        data = b""
+    if not data or len(data) > 600_000 or not data.startswith(b"\x89PNG\r\n\x1a\n"):
+        raise HTTPException(400, "รูปลายเซ็นไม่ถูกต้อง")
+    SIG_DIR.mkdir(parents=True, exist_ok=True)
+    _sig_path(emp).write_bytes(data)
+    return {"ok": True}
+
+
+@app.delete("/api/sig-admin/{emp}")
+def api_sig_admin_del(emp: str, request: Request):
+    _sig_admin(request)
+    p = _sig_path(emp)
+    if p.exists():
+        p.unlink()
+    return {"ok": True}
