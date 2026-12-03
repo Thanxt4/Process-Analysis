@@ -65,7 +65,7 @@ function viewBoard() {
   const retRows = bdCount(L, x => x.retort), retPrev = new Map(bdCount(P, x => x.retort));
   const bdLast = keyFn => { const m = new Map(); L.forEach(x => { const k = keyFn(x); if (k == null || k === "") return; const t = `${x.date || ""} ${x.time || ""}`.trim(); if (!m.has(k) || t > m.get(k)) m.set(k, t); }); return m; };
   const TIPN = 6, tipMore = (rows, v) => rows.length > TIPN ? `อื่น ๆ อีก ${rows.length - TIPN} รายการ · ${rows.slice(TIPN).reduce((a, r) => a + r[1], 0)} ครั้ง` : "";
-  const catTip = (k, v) => { const r = bdCount(L.filter(x => x.category === k), x => causeText(x) || UNKNOWN); return bdTipHtml(`สาเหตุของ "${esc(catById(k)?.name || "-")}"`, r.slice(0, TIPN), v, "#f97316", tipMore(r, v)); };
+  const catTip = (k, v) => { const r = bdCount(L.filter(x => x.category === k), x => x.retort || "ไม่ระบุหม้อ"); return bdTipHtml(`"${esc(catById(k)?.name || "-")}" เจอที่หม้อ`, r.slice(0, TIPN), v, "#2563eb", tipMore(r, v)); };
   const retTip = (k, v) => { const r = bdCount(L.filter(x => x.retort === k), x => catById(x.category)?.name || "หัวข้อที่ถูกลบ"); return bdTipHtml(`ปัญหาของหม้อ ${esc(k)}`, r.slice(0, TIPN), v, "#dc2626", tipMore(r, v)); };
   const retTopProb = k => { const t = bdCount(L.filter(x => x.retort === k), x => x.category)[0]; const pl = [...new Set(L.filter(x => x.retort === k).map(x => x.plant).filter(Boolean))].join(", ");
     return [pl, t ? `เจอบ่อย: ${esc(catById(t[0])?.name || "-")} (${t[1]})` : ""].filter(Boolean).join(" · "); };
@@ -103,7 +103,7 @@ function viewBoard() {
     </div>
     ${notes.length ? `<div class="card bd-notes"><div class="bd-h"><span class="bd-ic" style="--c:#f97316">${I("spark")}</span><div><b>สรุปสั้น ๆ</b><small>ระบบสรุปจากข้อมูลในช่วงนี้</small></div></div><ul>${notes.map(t => `<li>${t}</li>`).join("")}</ul></div>` : ""}
     <div class="bd-grid">
-      ${bdRank(`Top ${N} ปัญหาที่พบบ่อย`, "alert", "จำนวนครั้ง · % ของทั้งหมด · เอาเมาส์จ่อ/แตะ เพื่อดูสาเหตุ", catRows, catPrev, n, k => catById(k)?.name || "หัวข้อที่ถูกลบ", k => esc(grpOf(catById(k)).name), "#dc2626", catTip, bdLast(x => x.category))}
+      ${bdRank(`Top ${N} ปัญหาที่พบบ่อย`, "alert", "จำนวนครั้ง · % ของทั้งหมด · เอาเมาส์จ่อ/แตะ เพื่อดูว่าเจอที่หม้อไหน", catRows, catPrev, n, k => catById(k)?.name || "หัวข้อที่ถูกลบ", k => esc(grpOf(catById(k)).name), "#dc2626", catTip, bdLast(x => x.category))}
       ${bdRank(`Top ${N} หม้อที่มีปัญหา`, "grid", "หม้อที่ควรจับตา · เอาเมาส์จ่อ/แตะ เพื่อดูว่าแต่ละหม้อมีปัญหาอะไร", retRows, retPrev, n, k => k, retTopProb, "#2563eb", retTip, bdLast(x => x.retort))}
       <div class="card bd-card"><div class="bd-h"><span class="bd-ic" style="--c:#7c3aed">${I("pie")}</span><div><b>สัดส่วนตามกลุ่มปัญหา</b><small>จำนวนครั้ง</small></div></div>
         ${n ? `<div class="bd-donut"><div class="bd-dw"><svg viewBox="0 0 42 42">${donut}</svg><div><b>${n}</b><span>ครั้ง</span></div></div>
