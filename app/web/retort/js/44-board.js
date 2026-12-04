@@ -40,14 +40,43 @@ function bdTipHtml(head, rows, tot, color, more) {
   const mx = rows[0][1] || 1;
   return `<div class="bd-tip"><b>${head}</b><ul>${rows.map(([k, v]) => `<li><span>${esc(k)}</span><em>${v} ครั้ง · ${bdPct(v, tot)}%</em><i><u style="width:${Math.max(4, v / mx * 100)}%;background:${color}"></u></i></li>`).join("")}</ul>${more ? `<small>${more}</small>` : ""}</div>`;
 }
+const bdLastTxt = (lastMap, k) => { const t = lastMap && lastMap.get(k); return t ? `<span class="bd-last">ล่าสุด ${dmy(t.slice(0, 10))}${t.slice(11, 16) ? " " + t.slice(11, 16) : ""}</span>` : ""; };
 function bdRank(title, icon, sub, rows, prevMap, total, nameFn, extraFn, color, tipFn, lastMap) {
   rows = bdSort(rows, prevMap, nameFn, lastMap);
-  const lastTxt = k => { const t = lastMap && lastMap.get(k); return t ? `<span class="bd-last">ล่าสุด ${dmy(t.slice(0, 10))}${t.slice(11, 16) ? " " + t.slice(11, 16) : ""}</span>` : ""; };
+  const lastTxt = k => bdLastTxt(lastMap, k);
   const N = bdTop(), top = rows.slice(0, N), max = top.length ? Math.max(...top.map(r => r[1])) : 1, rest = rows.slice(N).reduce((a, r) => a + r[1], 0);
   return `<div class="card bd-card"><div class="bd-h"><span class="bd-ic" style="--c:${color}">${I(icon)}</span><div><b>${title}</b><small>${sub}</small></div><em class="bd-top">${BD.sort === "most" ? `Top ${N}` : `${N} อันดับ · ${(BD_SORTS.find(x => x[0] === BD.sort) || [])[1] || ""}`}</em></div>
     ${top.length ? `<ol class="bd-rank">${top.map(([k, v], i) => `<li${tipFn ? ` tabindex="0" class="bd-hv${i >= top.length - 2 && top.length > 2 ? " up" : ""}"` : ""}><span class="bd-no ${i < 3 ? "m" + (i + 1) : ""}">${i + 1}</span><div class="bd-rb"><div class="bd-rt"><b>${esc(nameFn(k))}</b><span>${v} ครั้ง · ${bdPct(v, total)}% ${bdChg(v, prevMap.get(k) || 0)}</span></div>
         ${extraFn || lastMap ? `<small>${[extraFn ? extraFn(k) : "", lastTxt(k)].filter(Boolean).join(" · ")}</small>` : ""}<i class="bd-bar"><u style="width:${Math.max(3, v / max * 100)}%;background:${color}"></u></i></div>${tipFn ? tipFn(k, v) : ""}</li>`).join("")}</ol>
       ${rest ? `<p class="bd-rest">อื่น ๆ อีก ${rows.length - N} รายการ · รวม ${rest} ครั้ง (${bdPct(rest, total)}%)</p>` : ""}` : `<p class="bd-empty">ไม่มีข้อมูลในช่วงนี้ ✓</p>`}</div>`;
+}
+/* ---- Top N ปัญหา เรียงซ้าย→ขวา · ใต้แต่ละปัญหา = Top 5 สาเหตุ + หม้อที่เจอสาเหตุนั้น (ไม่กรอกสาเหตุ = รวมเป็น "ไม่ระบุสาเหตุ") ---- */
+const BD_CAUSES = 5, BD_RETS = 8, BD_NOCAUSE = "ไม่ระบุสาเหตุ", BD_NORET = "ไม่ระบุหม้อ";
+function bdRetChips(list) {  // หม้อที่เจอสาเหตุนี้ (มากสุดก่อน) · เกิน BD_RETS หม้อ → พับไว้ใน "+N หม้อ"
+  const r = bdCount(list, x => x.retort || BD_NORET);
+  const chip = ([k, v]) => `<span class="bdp-r" title="${esc(k)} · ${v} ครั้ง"><b>${esc(k)}</b><em>${v}</em></span>`;
+  return `<div class="bdp-rets"><small>หม้อ ${r.length}</small>${r.slice(0, BD_RETS).map(chip).join("")}${r.length > BD_RETS ? `<details class="bdp-more"><summary>+${r.length - BD_RETS} หม้อ</summary><div>${r.slice(BD_RETS).map(chip).join("")}</div></details>` : ""}</div>`;
+}
+function bdProblems(L, rows, prevMap, total, lastMap) {
+  const N = bdTop(), nameOf = k => catById(k)?.name || "หัวข้อที่ถูกลบ";
+  rows = bdSort(rows, prevMap, nameOf, lastMap);
+  const top = rows.slice(0, N), max = top.length ? Math.max(...top.map(r => r[1])) : 1, rest = rows.slice(N).reduce((a, r) => a + r[1], 0);
+  const col = ([k, v], i) => {
+    const items = L.filter(x => x.category === k), byCause = new Map();
+    items.forEach(x => { const t = causeText(x) || BD_NOCAUSE; if (!byCause.has(t)) byCause.set(t, []); byCause.get(t).push(x); });
+    const causes = [...byCause.entries()].sort((a, b) => b[1].length - a[1].length), shown = causes.slice(0, BD_CAUSES), cmax = shown.length ? shown[0][1].length : 1;
+    const crest = causes.slice(BD_CAUSES).reduce((a, c) => a + c[1].length, 0), rets = new Set(items.map(x => x.retort).filter(Boolean)).size;
+    const meta = `<small>${esc(grpOf(catById(k)).name)} · ${rets} หม้อ</small>${bdLastTxt(lastMap, k) ? `<small>${bdLastTxt(lastMap, k)}</small>` : ""}`;
+    return `<section class="bdp-col"><div class="bdp-h"><span class="bd-no ${i < 3 ? "m" + (i + 1) : ""}">${i + 1}</span><div class="bdp-hn"><b>${esc(nameOf(k))}</b>${meta}</div></div>
+      <div class="bdp-hv"><strong>${v}</strong> ครั้ง · ${bdPct(v, total)}% ${bdChg(v, prevMap.get(k) || 0)}</div>
+      <i class="bd-bar"><u style="width:${Math.max(3, v / max * 100)}%;background:#dc2626"></u></i>
+      <div class="bdp-cl">Top ${BD_CAUSES} สาเหตุ<small>% ของปัญหานี้</small></div>
+      <ol class="bdp-cs">${shown.map(([t, a], j) => `<li><span class="bdp-n">${j + 1}</span><div class="bdp-cb"><div class="bdp-ct"><b>${esc(t)}</b><span>${a.length} ครั้ง · ${bdPct(a.length, v)}%</span></div>
+        <i class="bd-bar"><u style="width:${Math.max(3, a.length / cmax * 100)}%;background:#2563eb"></u></i>${bdRetChips(a)}</div></li>`).join("")}</ol>
+      ${crest ? `<p class="bd-rest">สาเหตุอื่น ๆ อีก ${causes.length - BD_CAUSES} รายการ · รวม ${crest} ครั้ง</p>` : ""}</section>`;
+  };
+  return `<div class="card bd-card bd-probs"><div class="bd-h"><span class="bd-ic" style="--c:#dc2626">${I("alert")}</span><div><b>Top ${N} ปัญหาที่พบบ่อย</b><small>จำนวนครั้ง · % ของทั้งหมด · เทียบช่วงก่อน · เรียงซ้าย → ขวา · ใต้แต่ละปัญหา = Top ${BD_CAUSES} สาเหตุ และหม้อที่เจอสาเหตุนั้น</small></div><em class="bd-top">${BD.sort === "most" ? `Top ${N}` : `${N} อันดับ · ${(BD_SORTS.find(x => x[0] === BD.sort) || [])[1] || ""}`}</em></div>
+    ${top.length ? `<div class="bdp">${top.map(col).join("")}</div>${rest ? `<p class="bd-rest">ปัญหาอื่น ๆ อีก ${rows.length - N} รายการ · รวม ${rest} ครั้ง (${bdPct(rest, total)}%)</p>` : ""}` : `<p class="bd-empty">ไม่มีข้อมูลในช่วงนี้ ✓</p>`}</div>`;
 }
 function viewBoard() {
   const R = bdRange(), L = bdItems(R.from, R.to), P = bdItems(R.pfrom, R.pto), n = L.length, N = bdTop();
@@ -65,7 +94,6 @@ function viewBoard() {
   const retRows = bdCount(L, x => x.retort), retPrev = new Map(bdCount(P, x => x.retort));
   const bdLast = keyFn => { const m = new Map(); L.forEach(x => { const k = keyFn(x); if (k == null || k === "") return; const t = `${x.date || ""} ${x.time || ""}`.trim(); if (!m.has(k) || t > m.get(k)) m.set(k, t); }); return m; };
   const TIPN = 6, tipMore = (rows, v) => rows.length > TIPN ? `อื่น ๆ อีก ${rows.length - TIPN} รายการ · ${rows.slice(TIPN).reduce((a, r) => a + r[1], 0)} ครั้ง` : "";
-  const catTip = (k, v) => { const r = bdCount(L.filter(x => x.category === k), x => x.retort || "ไม่ระบุหม้อ"); return bdTipHtml(`"${esc(catById(k)?.name || "-")}" เจอที่หม้อ`, r.slice(0, TIPN), v, "#2563eb", tipMore(r, v)); };
   const retTip = (k, v) => { const r = bdCount(L.filter(x => x.retort === k), x => catById(x.category)?.name || "หัวข้อที่ถูกลบ"); return bdTipHtml(`ปัญหาของหม้อ ${esc(k)}`, r.slice(0, TIPN), v, "#dc2626", tipMore(r, v)); };
   const retTopProb = k => { const t = bdCount(L.filter(x => x.retort === k), x => x.category)[0]; const pl = [...new Set(L.filter(x => x.retort === k).map(x => x.plant).filter(Boolean))].join(", ");
     return [pl, t ? `เจอบ่อย: ${esc(catById(t[0])?.name || "-")} (${t[1]})` : ""].filter(Boolean).join(" · "); };
@@ -103,7 +131,7 @@ function viewBoard() {
     </div>
     ${notes.length ? `<div class="card bd-notes"><div class="bd-h"><span class="bd-ic" style="--c:#f97316">${I("spark")}</span><div><b>สรุปสั้น ๆ</b><small>ระบบสรุปจากข้อมูลในช่วงนี้</small></div></div><ul>${notes.map(t => `<li>${t}</li>`).join("")}</ul></div>` : ""}
     <div class="bd-grid">
-      ${bdRank(`Top ${N} ปัญหาที่พบบ่อย`, "alert", "จำนวนครั้ง · % ของทั้งหมด · เอาเมาส์จ่อ/แตะ เพื่อดูว่าเจอที่หม้อไหน", catRows, catPrev, n, k => catById(k)?.name || "หัวข้อที่ถูกลบ", k => esc(grpOf(catById(k)).name), "#dc2626", catTip, bdLast(x => x.category))}
+      ${bdProblems(L, catRows, catPrev, n, bdLast(x => x.category))}
       ${bdHold(L, P, R)}
       <div class="card bd-card"><div class="bd-h"><span class="bd-ic" style="--c:#7c3aed">${I("pie")}</span><div><b>สัดส่วนตามกลุ่มปัญหา</b><small>จำนวนครั้ง</small></div></div>
         ${n ? `<div class="bd-donut"><div class="bd-dw"><svg viewBox="0 0 42 42">${donut}</svg><div><b>${n}</b><span>ครั้ง</span></div></div>
