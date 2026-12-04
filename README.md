@@ -1,4 +1,4 @@
-# Process-Analysis-
+<img width="1901" height="908" alt="image" src="https://github.com/user-attachments/assets/ad747a49-29f7-41d5-9696-eb724c30494a" /># Process-Analysis-
 
 ฟอร์มตรวจพื้นที่ Process Control & GMP + Retort Analysis (FastAPI + SQLite)
 
@@ -33,3 +33,4 @@ data/                  ข้อมูลจริง (ฐานข้อมู�
 - **เพิ่มส่วนใหม่:** หน้าเว็บ = สร้าง `app/web/index/js/NN-ชื่อ.js` (เลข NN กำหนดลำดับ) ·
   เซิร์ฟเวอร์ = สร้าง `app/server/mNN_ชื่อ.py` (ต้องรีสตาร์ทเซิร์ฟเวอร์)
 - **สี:** ใช้ตัวแปรจาก `00-tokens.css` เช่น `var(--blue-700)`, `var(--accent)` แทนการเขียนรหัสสี
+<!-- update 2 -->
