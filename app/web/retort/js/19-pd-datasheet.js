@@ -123,14 +123,29 @@ function openPDSheet(g) {
         try { ph.push(await upload(fl)); } catch (err) { toast("อัปโหลดรูปไม่สำเร็จ: " + err.message); }
         up--; drawPh(); } };
     // ลายเซ็นในช่องลงนาม
-    const sigShow = k => { const fn = box.querySelector(`[data-ps="${k}_img"]`).value, el = box.querySelector(`[data-sigimg="${k}"]`);
+    let sigShow = k => { const fn = box.querySelector(`[data-ps="${k}_img"]`).value, el = box.querySelector(`[data-sigimg="${k}"]`);
       el.innerHTML = fn ? `<img src="/api/retort/sign/${encodeURIComponent(fn)}" alt="ลายเซ็น"><button type="button" data-sigdel="${k}" aria-label="เอาลายเซ็นออก">${I("x")}</button>` : "";
       const bt = box.querySelector(`[data-sigfor="${k}"]`); if (bt) bt.innerHTML = `${I("pen")}${fn ? "เปลี่ยนลายเซ็น" : "แนบลายเซ็น"}`; };
+    // ลำดับการลงนาม: Section Manager + QC DDM/DM = แผนก QC → Process authority = แผนก TP (หลัง QC ลงครบ 2 ช่อง) → COO (หลัง QC + TP ลงครบ)
+    const done = k => !!(box.querySelector(`[data-ps="${k}_img"]`).value || box.querySelector(`[data-ps="${k}"]`).value.trim());
+    const dept = () => ((MY.acct || {}).dept || "").toUpperCase();
+    const gate = k => {
+      if (k === "sm_sig" || k === "ddm_sig") return dept() === "QC" ? "" : "ช่องนี้สำหรับแผนก QC เท่านั้น";
+      if (k === "pa_sig") return dept() !== "TP" ? "ช่องนี้สำหรับแผนก TP เท่านั้น" : !(done("sm_sig") && done("ddm_sig")) ? "รอ QC ลงนามให้ครบ 2 ช่องก่อน (Section Manager + QC DDM/DM)" : "";
+      if (k === "coo_sig") return !(done("sm_sig") && done("ddm_sig")) ? "รอ QC ลงนามให้ครบก่อน" : !done("pa_sig") ? "รอ TP ลงนาม (Process authority) ก่อน" : "";
+      return ""; };
+    const SG = ["sm_sig", "ddm_sig", "pa_sig", "coo_sig"];
+    const gateAll = () => SG.forEach(k => { const row = box.querySelector(`[data-sigfor="${k}"]`)?.closest(".ps-sigrow"); if (!row) return;
+      const nm = row.querySelector(`[data-ps="${k}"]`), lock = !!gate(k) && !done(k);
+      row.classList.toggle("lk", lock); nm.readOnly = !!gate(k); row.title = gate(k);
+      let w = row.parentElement.querySelector(`.ps-why[data-why="${k}"]`); if (lock) { if (!w) { row.insertAdjacentHTML("afterend", `<small class="ps-why" data-why="${k}"></small>`); w = row.parentElement.querySelector(`.ps-why[data-why="${k}"]`); } w.textContent = "🔒 " + gate(k); } else if (w) w.remove(); });
+    box.addEventListener("input", e => { if (SG.includes(e.target.dataset.ps)) gateAll(); });
+    const sigShow0 = sigShow; sigShow = k => { sigShow0(k); gateAll(); };
     ["rep_by", "sm_sig", "ddm_sig", "pa_sig", "coo_sig"].forEach(sigShow);
     box.addEventListener("click", async e => {
-      const d = e.target.closest("[data-sigdel]"); if (d) { e.preventDefault(); box.querySelector(`[data-ps="${d.dataset.sigdel}_img"]`).value = ""; sigShow(d.dataset.sigdel); return; }
+      const d = e.target.closest("[data-sigdel]"); if (d) { e.preventDefault(); if (SG.includes(d.dataset.sigdel) && gate(d.dataset.sigdel)) { toast("🔒 " + gate(d.dataset.sigdel)); return; } box.querySelector(`[data-ps="${d.dataset.sigdel}_img"]`).value = ""; sigShow(d.dataset.sigdel); return; }
       const pk = e.target.closest("[data-sigpick]");
-      const b = pk || e.target.closest("[data-sigfor]"); if (!b) return; e.preventDefault(); const k = pk ? pk.dataset.k : b.dataset.sigfor;
+      const b = pk || e.target.closest("[data-sigfor]"); if (!b) return; e.preventDefault(); const k = pk ? pk.dataset.k : b.dataset.sigfor; if (gate(k)) { toast("🔒 " + gate(k)); return; }
       box.querySelectorAll(".sig-pick").forEach(x => x.remove());
       if (!SIG.loaded) await sigLoad();
       if (!SIG.list.length) { toast("ยังไม่มีลายเซ็น · ตั้งได้ที่ปุ่มรูปโปรไฟล์มุมขวาบน (ของฉัน) → ลายเซ็นของฉัน"); return; }

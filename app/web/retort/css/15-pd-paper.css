@@ -54,3 +54,6 @@
 .pdp-t td{overflow:hidden}
 .pdp textarea[data-ps]{white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;box-sizing:border-box;max-width:100%}
 .pdp .ps-sigrow{flex-wrap:wrap}
+/* ช่องลงนามที่ยังไม่ถึงคิว / ไม่ใช่แผนกของฉัน */
+.ps-sigrow.lk .ps-sigbtn{opacity:.45;cursor:not-allowed}.ps-sigrow.lk input{background:#f1f5f9!important;color:#94a3b8}
+.ps-why{display:block;margin-top:3px;font-size:12px;color:#b45309;font-weight:600}
