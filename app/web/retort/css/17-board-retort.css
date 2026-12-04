@@ -1,5 +1,5 @@
 /* ===== Dashboard · รายละเอียดหม้อ (แตะชื่อหม้อใน Top ปัญหา) ===== */
-.modal .box.bdr{max-width:900px!important;padding:0 0 calc(18px + env(safe-area-inset-bottom))!important;background:#f6f8fc}
+.modal .box.bdr{max-width:1040px!important;padding:0 0 calc(18px + env(safe-area-inset-bottom))!important;background:#f6f8fc}
 .modal .box.bdr::before{display:none}
 .bdr-hero{position:relative;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:22px 22px 26px;color:#fff;overflow:hidden;
   background:radial-gradient(120% 140% at 0 0,var(--a) 0,var(--b) 55%,#1e293b 130%);border-radius:22px 22px 0 0}
@@ -71,3 +71,5 @@
 @media(prefers-reduced-motion:reduce){.bdr-bars u{animation:none}}
 /* เปิดหน้าต่าง (เช่น รายละเอียดหม้อ) อยู่ → การ์ดที่ถูกชี้/โฟกัสต้องไม่ลอยทับหน้าต่าง */
 body:has(#modalRoot .modal) .bd-grid>.bd-card{z-index:auto!important}
+/* หน้าต่างรายละเอียดหม้อ: ชิดด้านบน (จอคอม) */
+@media(min-width:701px){.modal:has(.box.bdr){align-items:flex-start;padding-top:2vh}.modal .box.bdr{border-radius:22px!important;max-height:96vh}}
