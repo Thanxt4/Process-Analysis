@@ -43,13 +43,14 @@ function renderForm(){
   const live = new Set(CFG.zones.map(z => z.id)), cur = (formRound || CFG.current_round) === CFG.current_round;
   const allZ = FS().zones.filter(z => !cur || live.has(z.id));
   const GROUPS = DECK_LIST.filter(g => g.key !== "retort").map(g => ({...g, zones: allZ.filter(z => deckOf(z) === g.key)})).filter(g => g.zones.length);
-  { const cz = chemZones(); if(cz.length) GROUPS.unshift({key: CHEM, name: "ห้องเคมี", zones: cz}); }  // ห้องเคมี อยู่หน้าสุด
   if(curGroup && !GROUPS.some(g => g.key === curGroup)) curGroup = null;
   if(!curGroup) curSub = null;
   const sum = zs => [zs.reduce((a,z)=>a+z.done,0), zs.reduce((a,z)=>a+z.total,0)];
   const G = GROUPS.find(g => g.key === curGroup);
-  if(G && curSub && !G.zones.some(z => z.sub === curSub)) curSub = null;
-  const subZones = G && curSub ? G.zones.filter(z => z.sub === curSub) : null;
+  const CZ = G ? chemZones(G.key) : [];  // การ์ดห้องเคมี (ด้านหน้าสุดในหมวด) → PF1 / PF2
+  if(G && curSub && curSub !== CHEM_SUB && !G.zones.some(z => z.sub === curSub)) curSub = null;
+  if(curSub === CHEM_SUB && !CZ.length) curSub = null;
+  const subZones = G && curSub ? (curSub === CHEM_SUB ? CZ : G.zones.filter(z => z.sub === curSub)) : null;
   $("#groupBar").hidden = !G; $("#stepTitle").hidden = !!G;
   if(G){ const [d, t] = sum(subZones || G.zones); $("#groupName").textContent = G.name + (curSub ? " · " + curSub : ""); $("#groupCount").textContent = `${d}/${t}`; }
   const lastZ = allZ.find(z => z.id === last);
@@ -67,7 +68,7 @@ function renderForm(){
   };
   const groupCard = g => {
     const [d, t] = sum(g.zones), full = t && d >= t, isLast = lastZ && deckOf(lastZ) === g.key;
-    return fcard("button", `data-g="${g.key}"`, "grp " + (full?"full":""), g.key === "gmp" ? "b" : g.key === CHEM ? "v" : "o", g.name, `${g.zones.length} พื้นที่`,
+    return fcard("button", `data-g="${g.key}"`, "grp " + (full?"full":""), g.key === "gmp" ? "b" : "o", g.name, `${g.zones.length} พื้นที่`,
       `${full?"ตรวจครบแล้ว ✓":`เหลือ ${t-d} รายการ`}${isLast?" · ล่าสุด":""}`, d, t, full);
   };
   $("#zoneGrid").classList.toggle("groups", !G);
@@ -81,14 +82,14 @@ function renderForm(){
   if(!G) cards = (GROUPS.length ? GROUPS.map(groupCard).join("") : `<div class="fac-empty"><b>ยังไม่มีหัวข้อ Checklist ของ ${esc(CFG.factory || "โรงงานนี้")}</b><span>ผู้ดูแลเพิ่มพื้นที่และหัวข้อได้ที่ปุ่ม <b>แก้ไขหัวข้อ</b> (ใช้รหัสแก้ไข)</span></div>`) + retortCard();
   else if(subZones) cards = subZones.map((z, i) => zoneCard(z, i)).join("");
   else { const seen = new Set();
-    cards = G.zones.map((z, i) => { if(!z.sub) return zoneCard(z, i); if(seen.has(z.sub)) return ""; seen.add(z.sub);
+    cards = (CZ.length ? subCard(CHEM_SUB, CZ, 3) : "") + G.zones.map((z, i) => { if(!z.sub) return zoneCard(z, i); if(seen.has(z.sub)) return ""; seen.add(z.sub);
       return subCard(z.sub, G.zones.filter(x => x.sub === z.sub), i); }).join(""); }
   $("#zoneGrid").innerHTML = cards;
   renderSearch();
   $("#zonePick").hidden = !!curZone;
   $("#zoneItems").hidden = !curZone;
   if(!curZone) return;
-  const z = FS().zones.find(z=>z.id===curZone) || chemZones().find(z=>z.id===curZone);
+  const z = FS().zones.find(z=>z.id===curZone) || DECK_LIST.flatMap(g => chemZones(g.key)).find(z=>z.id===curZone);
   if(!z){ curZone = null; return renderForm(); }
   $("#zoneName").textContent = zLabel(z);
   $("#zoneOwner").textContent = (z.chem ? "รวมหัวข้อจาก: " : "ผู้รับผิดชอบ: ") + z.owner;

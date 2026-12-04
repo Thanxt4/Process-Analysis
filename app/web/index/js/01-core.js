@@ -56,18 +56,18 @@ const DECK_LIST = [{key: "pc", name: "Process Control"}, {key: "gmp", name: "GMP
 const deckOf = z => (z && z.deck) || "pc";
 const deckIdx = z => Math.max(0, DECK_LIST.findIndex(d => d.key === deckOf(z)));
 const deckName = k => (DECK_LIST.find(d => d.key === k) || DECK_LIST[0]).name;
-/* หน้า "ห้องเคมี": รวมหัวข้อห้องเคมีจากทุกพื้นที่ (Process Control + GMP) แยกเป็น PF1 / PF2 · หัวข้อยังอยู่ในพื้นที่เดิมด้วย (ผลตรวจเดียวกัน) */
-const CHEM = "chem", isChemItem = it => !it.extra && (it.proc === "ห้องเคมี" || /ห้องเคมี/.test(it.name || ""));
-function chemZones(src){
+/* การ์ด "ห้องเคมี" ใน Process Control / GMP: รวมหัวข้อห้องเคมีของหมวดนั้นจากทุกพื้นที่ แยกเป็น PF1 / PF2 · หัวข้อยังอยู่ในพื้นที่เดิมด้วย (ผลตรวจเดียวกัน) */
+const CHEM = "chem", CHEM_SUB = "ห้องเคมี", isChemItem = it => !it.extra && (it.proc === "ห้องเคมี" || /ห้องเคมี/.test(it.name || ""));
+function chemZones(deck, src){
   const by = new Map();
-  ((src || FS() || {}).zones || []).forEach(z => { if(deckOf(z) === "retort") return; const pl = (/^(PF\s*\d+)/i.exec(String(z.name || "")) || [])[1];
+  ((src || FS() || {}).zones || []).forEach(z => { if(deckOf(z) === "retort" || (deck && deckOf(z) !== deck)) return; const pl = (/^(PF\s*\d+)/i.exec(String(z.name || "")) || [])[1];
     z.items.filter(isChemItem).forEach(it => { const k = pl ? pl.replace(/\s+/g, "").toUpperCase() : "อื่น ๆ";
       if(!by.has(k)) by.set(k, []); by.get(k).push({...it, _src: deckName(deckOf(z)) + " · " + z.name}); }); });
   return [...by.entries()].sort((a, b) => a[0].localeCompare(b[0], "th", {numeric: true})).map(([k, items]) => { const cnt = items.filter(it => !it.pilot);
-    return {id: CHEM + ":" + k, name: "ห้องเคมี " + k, owner: [...new Set(items.map(it => it._src))].join(" / "), deck: CHEM, chem: true, items,
+    return {id: CHEM + ":" + (deck ? deck + ":" : "") + k, name: "ห้องเคมี " + k, sub: CHEM_SUB, cdeck: deck, owner: [...new Set(items.map(it => it._src))].join(" / "), deck: CHEM, chem: true, items,
       done: cnt.filter(it => it.checked).length, total: cnt.length}; });
 }
-const zLabel = z => z.chem || deckOf(z) === "pc" ? z.name : deckName(deckOf(z)) + " · " + z.name;
+const zLabel = z => z.chem ? (z.cdeck && z.cdeck !== "pc" ? deckName(z.cdeck) + " · " : "") + z.name : deckOf(z) === "pc" ? z.name : deckName(deckOf(z)) + " · " + z.name;
 let curSub = null;    // กลุ่มย่อยในหัวข้อ เช่น "WH" (WH1, WH5, ...)
 let curGroup = null;  // "pc" / "gmp" = กำลังดูพื้นที่ในหัวข้อนั้น (null = หน้าเลือกหัวข้อ)
 let curZone = null, viewRound = null, filter = "pending", sortMode = store.get("pc_sort","default");
