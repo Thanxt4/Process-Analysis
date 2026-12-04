@@ -47,7 +47,7 @@ let ckQuery = "";
 $("#ckSearch").addEventListener("input", e => { ckQuery = norm(e.target.value); renderChecklist(); });
 function rank(it){ // ใช้เรียงลำดับ
   if(sortMode === "issue") return it.issue ? 0 : it.checked ? 2 : 1;
-  if(sortMode === "pending") return it.checked ? (it.issue ? 1 : 2) : 0;
+  if(sortMode === "pending") return it.checked ? (it.issue ? 1 : 2) : it.pilot ? 3 : 0;
   return 0;
 }
 const CKV = { deck: store.get("pc_ckdeck", "pc"), zone: store.get("pc_ckzone", ""), pick: false };  // pick = กดการ์ดพื้นที่แล้ว (ยังไม่กด = ยังไม่แสดงรายการ)
@@ -77,6 +77,7 @@ async function renderChecklist(){
     if(ckQuery && !norm(`${it.no} ${it.name} ${it.last_inspector||""} ${zLabel(z)} ${z.owner} ${it.proc||""} ${custText(it)}`).includes(ckQuery)) return false;
     if(filter === "issue") return it.issue;
     if(it.extra) return it.count > 0 && filter !== "pending";
+    if(filter === "pending" && it.pilot && !it.checked) return false;  // ★ ทดลอง: ไม่ถือว่าขาดตรวจ
     return filter==="all" || (filter==="done") === it.checked;
   };
   let zones = data.zones.map(z => {
@@ -95,9 +96,9 @@ async function renderChecklist(){
   const multiDeck = new Set(zones.map(x => deckOf(x.z))).size > 1;
   const html = zones.map(({z, items, nIssue}, k) => `${multiDeck && (k===0 || deckOf(zones[k-1].z) !== deckOf(z)) ? `<div class="grp-h">${deckName(deckOf(z))}</div>` : ""}<div class="zcard"><div class="zhead"><div class="t"><b>${esc(z.name)}</b><span>${esc(z.owner)}${nIssue?` · <b style="color:var(--red)">พบปัญหา ${nIssue}</b>`:""}</span></div><div class="num">${z.done}/${z.total}</div></div>
       <div class="zbar"><i style="width:${z.total? z.done/z.total*100 : 0}%"></i></div>
-      ${items.map(it => `<div class="crow ${it.checked?"":"pending"}" data-a="${it.id}"><span class="mark ${it.issue?"ng":it.checked?"ok":""}">${it.issue?"!":it.checked?"✓":""}</span>
+      ${items.map(it => `<div class="crow ${it.checked || it.pilot?"":"pending"}" data-a="${it.id}"><span class="mark ${it.issue?"ng":it.checked?"ok":""}">${it.issue?"!":it.checked?"✓":""}</span>
         <span class="t">${it.extra?`<b style="color:var(--amber)">＋</b> หัวข้อเพิ่มเติม (${it.count} เรื่อง)`:`<span class="no">${it.no}</span> ${hl(it.name, ckQuery)}${procTag(it)}`}</span>
-        <span class="w">${it.checked?`${hl(it.last_inspector, ckQuery)}<br>${hm(it.last_time)} น.`:"ยังไม่ตรวจ"}</span>${it.checked && it.fu_sid && !it.extra ? fuBtn(it.fu_sid) : ""}</div>`).join("")}</div>`).join("");
+        <span class="w">${it.checked?`${hl(it.last_inspector, ckQuery)}<br>${hm(it.last_time)} น.`:it.pilot?"ไม่บังคับ":"ยังไม่ตรวจ"}</span>${it.checked && it.fu_sid && !it.extra ? fuBtn(it.fu_sid) : ""}</div>`).join("")}</div>`).join("");
   const empty = ckQuery ? `ไม่พบหัวข้อที่ตรงกับ "${esc($("#ckSearch").value)}"` : filter==="issue" ? "ไม่มีรายการที่พบปัญหาในรอบนี้ ✓" : filter==="pending" ? "ตรวจครบทุกพื้นที่แล้ว ✓" : "ยังไม่มีพื้นที่ที่ตรวจ";
   $("#checkList").innerHTML = hold ? "" : `<div class="roundlbl">รอบ ${thDate(viewRound)}${viewRound===CFG.current_round?" (ปัจจุบัน)":""} · ${data.done}/${data.total} ตรวจแล้ว${data.issues?` · พบปัญหา ${data.issues}`:""}</div>` + (html || `<div class="empty">${empty}</div>`);
 }

@@ -24,7 +24,7 @@ function renderSearch(){
   }));
   $("#searchResults").innerHTML = rows.length ? rows.slice(0, 60).map(({z, it}) => {
     const cls = it.issue ? "ng" : it.checked ? "ok" : "";
-    const pill = it.extra ? `<span class="pill opt">เพิ่มเติม</span>` : it.issue ? `<span class="pill ng">พบปัญหา</span>` : it.noact ? `<span class="pill na">${NO_ACT}</span>` : it.checked ? `<span class="pill ok">ตรวจแล้ว</span>` : `<span class="pill">ยังไม่ตรวจ</span>`;
+    const pill = it.extra ? `<span class="pill opt">เพิ่มเติม</span>` : it.issue ? `<span class="pill ng">พบปัญหา</span>` : it.noact ? `<span class="pill na">${NO_ACT}</span>` : it.checked ? `<span class="pill ok">ตรวจแล้ว</span>` : it.pilot ? `<span class="pill opt">ไม่บังคับ</span>` : `<span class="pill">ยังไม่ตรวจ</span>`;
     return `<button class="item" data-a="${it.id}"><span class="mark ${cls}">${it.issue?"!":it.checked?"✓":""}</span>
       <span class="t"><span class="zl">${hl(zLabel(z), fQuery)}</span><b>${it.extra?"":`<span class="no">${it.no}</span>`}${hl(it.name, fQuery)}${procTag(it)}</b></span>${pill}</button>`;
   }).join("") : `<div class="empty">ไม่พบหัวข้อที่ตรงกับ "${esc($("#formSearch").value)}"</div>`;

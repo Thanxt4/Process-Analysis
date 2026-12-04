@@ -4,7 +4,7 @@ function renderTodaySum(groups, rd){
   const box = $("#todaySum"); if(!groups.length){ box.innerHTML = ""; return; }
   const isToday = rd === CFG.current_round, label = isToday ? "วันนี้" : `รอบ ${thDate(rd)}`;
   const rows = groups.map(g => {
-    const zs = g.zones.map(z => ({z, pend: z.items.filter(it => !it.extra && !it.checked)})).filter(x => x.pend.length);
+    const zs = g.zones.map(z => ({z, pend: z.items.filter(it => !it.extra && !it.pilot && !it.checked)})).filter(x => x.pend.length);
     const d = g.zones.reduce((a, z) => a + z.done, 0), t = g.zones.reduce((a, z) => a + z.total, 0);
     return {g, zs, d, t, n: t - d};
   });
@@ -97,7 +97,7 @@ function renderForm(){
       <span class="t"><b>${esc(it.name)}</b><span>ส่งเรื่องอื่นที่พบในพื้นที่นี้ · ไม่นับรวมใน checklist</span></span>
       <span class="pill ${it.count?"ok":"opt"}">${it.count?`ส่งแล้ว ${it.count}`:"ไม่บังคับ"}</span></button>`;
     const cls = it.issue ? "ng" : it.checked ? "ok" : "";
-    const pill = it.issue ? `<span class="pill ng">พบปัญหา</span>` : it.noact ? `<span class="pill na">${NO_ACT}</span>` : it.checked ? `<span class="pill ok">ตรวจแล้ว${it.count>1?" ×"+it.count:""}</span>` : `<span class="pill">ยังไม่ตรวจ</span>`;
+    const pill = it.issue ? `<span class="pill ng">พบปัญหา</span>` : it.noact ? `<span class="pill na">${NO_ACT}</span>` : it.checked ? `<span class="pill ok">ตรวจแล้ว${it.count>1?" ×"+it.count:""}</span>` : it.pilot ? `<span class="pill opt">ไม่บังคับ</span>` : `<span class="pill">ยังไม่ตรวจ</span>`;
     const hasG = !!String((CFG.zones.flatMap(z => z.items).find(x => x.id === it.id) || {}).guide || "").trim();
     const sub = (it.checked ? `${esc(it.last_inspector)} · ${hm(it.last_time)} น.${it.images?` · รูป ${it.images}`:""}` : "แตะเพื่อกรอกผลการตรวจ") + (hasG ? ` <span class="gmark">${ic("book", 13)} มีวิธีตรวจ</span>` : "");
     return `<button class="item" data-a="${it.id}"><span class="mark ${cls}">${it.issue?"!":it.checked?"✓":""}</span>

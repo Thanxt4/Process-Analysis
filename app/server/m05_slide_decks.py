@@ -49,9 +49,9 @@ def status_for(rd: date, deck: Optional[str] = None):
                 "images": sum(len(x["images"]) for x in ss),
             })
             issues += has_issue
-            if not it.get("extra"):  # หัวข้อเพิ่มเติมไม่นับรวมในยอด checklist
+            if not it.get("extra") and not it.get("pilot"):  # หัวข้อเพิ่มเติม / ★ ทดลอง ไม่นับรวมในยอด checklist (ไม่ถือว่าขาดตรวจ)
                 zdone += bool(ss)
-        ztotal = sum(1 for it in items if not it.get("extra"))
+        ztotal = sum(1 for it in items if not it.get("extra") and not it.get("pilot"))
         total += ztotal
         done += zdone
         zones.append({"id": z["id"], "name": z["name"], "owner": z["owner"], "deck": zone_deck(z), "sub": z.get("sub", ""),
