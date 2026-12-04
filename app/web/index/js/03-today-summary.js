@@ -82,8 +82,10 @@ function renderForm(){
   if(!G) cards = (GROUPS.length ? GROUPS.map(groupCard).join("") : `<div class="fac-empty"><b>ยังไม่มีหัวข้อ Checklist ของ ${esc(CFG.factory || "โรงงานนี้")}</b><span>ผู้ดูแลเพิ่มพื้นที่และหัวข้อได้ที่ปุ่ม <b>แก้ไขหัวข้อ</b> (ใช้รหัสแก้ไข)</span></div>`) + retortCard();
   else if(subZones) cards = subZones.map((z, i) => zoneCard(z, i)).join("");
   else { const seen = new Set();
-    cards = (CZ.length ? subCard(CHEM_SUB, CZ, 3) : "") + G.zones.map((z, i) => { if(!z.sub) return zoneCard(z, i); if(seen.has(z.sub)) return ""; seen.add(z.sub);
-      return subCard(z.sub, G.zones.filter(x => x.sub === z.sub), i); }).join(""); }
+    const L = G.zones.map((z, i) => { if(!z.sub) return zoneCard(z, i); if(seen.has(z.sub)) return ""; seen.add(z.sub);
+      return subCard(z.sub, G.zones.filter(x => x.sub === z.sub), i); }).filter(Boolean);
+    if(CZ.length) L.splice(Math.min(3, L.length), 0, subCard(CHEM_SUB, CZ, 3));  // การ์ดห้องเคมี = ลำดับที่ 4
+    cards = L.join(""); }
   $("#zoneGrid").innerHTML = cards;
   renderSearch();
   $("#zonePick").hidden = !!curZone;
