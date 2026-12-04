@@ -69,3 +69,5 @@
   .bdr-hi h2{font-size:24px}.bdr-pot{width:46px;height:46px}.bdr-l::before{left:77px}.bdr-l button::before{left:72px}.bdr-l .d{flex-basis:62px}.bdr-l button{gap:28px}
 }
 @media(prefers-reduced-motion:reduce){.bdr-bars u{animation:none}}
+/* เปิดหน้าต่าง (เช่น รายละเอียดหม้อ) อยู่ → การ์ดที่ถูกชี้/โฟกัสต้องไม่ลอยทับหน้าต่าง */
+body:has(#modalRoot .modal) .bd-grid>.bd-card{z-index:auto!important}
