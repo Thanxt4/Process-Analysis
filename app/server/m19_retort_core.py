@@ -17,14 +17,14 @@ RT_RO_DEPTS = ("EN",)  # บัญชีแผนกเหล่านี้: �
 
 def _rt_role(request: Request) -> str:
     """sup / staff / en / '' (ยังไม่ได้เข้าระบบ) — รหัสจำไว้ใน cookie 400 วัน · บัญชี EN เข้าได้เลย (ดูอย่างเดียว)"""
+    u = _me(request) if request.cookies.get(USER_COOKIE) else None
+    if u and u.get("dept") in RT_RO_DEPTS:  # บัญชี EN: ดูอย่างเดียวเสมอ แม้เครื่องนี้เคยใส่รหัสหัวหน้า/พนักงานไว้
+        return "en"
     t = request.cookies.get("rt_access") or ""
     if EDIT_PIN and t == RT_SUP_TOKEN:
         return "sup"
     if t == RT_TOKEN:
         return "staff"
-    u = _me(request) if request.cookies.get(USER_COOKIE) else None
-    if u and u.get("dept") in RT_RO_DEPTS:
-        return "en"
     if not RETORT_PIN:
         return "staff"
     return ""
