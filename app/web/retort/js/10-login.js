@@ -9,10 +9,12 @@ const isRO = () => S.role === "en";
 function setRole(role) {
   S.role = role || ""; S.canAdmin = S.role === "sup"; lsSet("rt_role", S.role);
   const pill = $("#rolePill"); pill.textContent = ROLE_NAME[S.role] || ""; pill.className = "rolepill " + (S.role ? "r-" + S.role : "hide");
-  $("#logoutBtn").classList.toggle("hide", !S.role || S.role === "en");  // EN เข้าด้วยบัญชี → ออกจากระบบที่หน้าหลัก
+  $("#logoutBtn").classList.toggle("hide", !S.role);
   document.body.classList.toggle("ro", S.role === "en");
 }
-$("#logoutBtn").onclick = () => confirmBox(`ออกจากระบบ (${ROLE_NAME[S.role] || ""})?`, () => {
+$("#logoutBtn").onclick = () => S.role === "en"  // บัญชี EN: ออกจากบัญชี แล้วกลับไปหน้าเข้าสู่ระบบ
+  ? confirmBox("ออกจากระบบ (บัญชี EN)?", async () => { try { await fetch("/api/auth/logout", { method: "POST" }); } catch {} lsSet("rt_role", ""); location.href = "/"; })
+  : confirmBox(`ออกจากระบบ (${ROLE_NAME[S.role] || ""})?`, () => {
   authEpoch++; jpost("/api/retort/logout", {}).catch(() => {});  // ไม่ต้องรอเซิร์ฟเวอร์ ออกทันที
   clearTimeout(cacheT); setRole(""); S.pin = ""; S.items = {}; S.loaded = false; lastSync = 0; S.draft = null; S.editingId = null; S.justSaved = null;
   closeModal(); showLock(true); render();
