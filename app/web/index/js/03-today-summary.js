@@ -43,6 +43,7 @@ function renderForm(){
   const live = new Set(CFG.zones.map(z => z.id)), cur = (formRound || CFG.current_round) === CFG.current_round;
   const allZ = FS().zones.filter(z => !cur || live.has(z.id));
   const GROUPS = DECK_LIST.filter(g => g.key !== "retort").map(g => ({...g, zones: allZ.filter(z => deckOf(z) === g.key)})).filter(g => g.zones.length);
+  { const cz = chemZones(); if(cz.length) GROUPS.unshift({key: CHEM, name: "ห้องเคมี", zones: cz}); }  // ห้องเคมี อยู่หน้าสุด
   if(curGroup && !GROUPS.some(g => g.key === curGroup)) curGroup = null;
   if(!curGroup) curSub = null;
   const sum = zs => [zs.reduce((a,z)=>a+z.done,0), zs.reduce((a,z)=>a+z.total,0)];
@@ -66,7 +67,7 @@ function renderForm(){
   };
   const groupCard = g => {
     const [d, t] = sum(g.zones), full = t && d >= t, isLast = lastZ && deckOf(lastZ) === g.key;
-    return fcard("button", `data-g="${g.key}"`, "grp " + (full?"full":""), g.key === "gmp" ? "b" : "o", g.name, `${g.zones.length} พื้นที่`,
+    return fcard("button", `data-g="${g.key}"`, "grp " + (full?"full":""), g.key === "gmp" ? "b" : g.key === CHEM ? "v" : "o", g.name, `${g.zones.length} พื้นที่`,
       `${full?"ตรวจครบแล้ว ✓":`เหลือ ${t-d} รายการ`}${isLast?" · ล่าสุด":""}`, d, t, full);
   };
   $("#zoneGrid").classList.toggle("groups", !G);
@@ -87,10 +88,10 @@ function renderForm(){
   $("#zonePick").hidden = !!curZone;
   $("#zoneItems").hidden = !curZone;
   if(!curZone) return;
-  const z = FS().zones.find(z=>z.id===curZone);
+  const z = FS().zones.find(z=>z.id===curZone) || chemZones().find(z=>z.id===curZone);
   if(!z){ curZone = null; return renderForm(); }
   $("#zoneName").textContent = zLabel(z);
-  $("#zoneOwner").textContent = "ผู้รับผิดชอบ: " + z.owner;
+  $("#zoneOwner").textContent = (z.chem ? "รวมหัวข้อจาก: " : "ผู้รับผิดชอบ: ") + z.owner;
   $("#zoneCount").textContent = `${z.done}/${z.total}`;
   $("#itemList").innerHTML = z.items.map(it => {
     if(it.extra) return `<button class="item extra" data-a="${it.id}"><span class="mark plus">＋</span>
@@ -101,7 +102,7 @@ function renderForm(){
     const hasG = !!String((CFG.zones.flatMap(z => z.items).find(x => x.id === it.id) || {}).guide || "").trim();
     const sub = (it.checked ? `${esc(it.last_inspector)} · ${hm(it.last_time)} น.${it.images?` · รูป ${it.images}`:""}` : "แตะเพื่อกรอกผลการตรวจ") + (hasG ? ` <span class="gmark">${ic("book", 13)} มีวิธีตรวจ</span>` : "");
     return `<button class="item" data-a="${it.id}"><span class="mark ${cls}">${it.issue?"!":it.checked?"✓":""}</span>
-      <span class="t"><b><span class="no">${it.no}</span>${esc(it.name)}${procTag(it)}</b><span>${sub}</span></span>${pill}</button>`;
+      <span class="t"><b><span class="no">${it.no}</span>${esc(it.name)}${procTag(it)}</b><span>${it._src ? `<em class="chsrc">${esc(it._src)}</em> · ` : ""}${sub}</span></span>${pill}</button>`;
   }).join("");
 }
 /* การ์ด Retort Analysis: หน้าบันทึกปัญหา Retort + วิเคราะห์ (หน้าแยก /retort.html) */
