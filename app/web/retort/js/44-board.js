@@ -56,21 +56,37 @@ function bdProblems(L, rows, prevMap, total, lastMap) {
   const N = bdTop(), nameOf = k => catById(k)?.name || "หัวข้อที่ถูกลบ";
   rows = bdSort(rows, prevMap, nameOf, lastMap);
   const top = rows.slice(0, N), max = top.length ? Math.max(...top.map(r => r[1])) : 1, rest = rows.slice(N).reduce((a, r) => a + r[1], 0);
+  // วันในช่วงที่เลือก → เส้นแนวโน้มเล็ก (sparkline) ของแต่ละปัญหา · ยาวเกิน 30 จุด = รวมเป็นช่วง
+  const RR = bdRange(), days = []; for (let d = RR.from; d <= RR.to; d = addDays(d, 1)) days.push(d);
+  const step = Math.max(1, Math.ceil(days.length / 30)), buckets = []; for (let j = 0; j < days.length; j += step) buckets.push([days[j], days[Math.min(days.length - 1, j + step - 1)]]);
+  const spark = (items, id) => { if (buckets.length < 2) return "";
+    const vals = buckets.map(([a, z]) => items.filter(x => x.date >= a && x.date <= z).length), mx = Math.max(1, ...vals), W = 240, H = 44;
+    const P = vals.map((v, j) => [j * W / (vals.length - 1), H - 3 - v / mx * (H - 8)]);
+    let d = `M${P[0][0]},${P[0][1]}`; for (let j = 1; j < P.length; j++) { const [x0, y0] = P[j - 1], [x1, y1] = P[j], cx = (x0 + x1) / 2; d += `C${cx},${y0} ${cx},${y1} ${x1},${y1}`; }
+    const L2 = P[P.length - 1];
+    return `<svg class="bdp-sp" viewBox="-2 -2 ${W + 4} ${H + 4}" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="sp${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--a)" stop-opacity=".35"/><stop offset="1" stop-color="var(--a)" stop-opacity="0"/></linearGradient></defs>
+      <path d="${d}L${W},${H}L0,${H}Z" fill="url(#sp${id})"/><path d="${d}" fill="none" stroke="var(--a)" stroke-width="2.2" vector-effect="non-scaling-stroke" stroke-linecap="round"/><circle cx="${L2[0]}" cy="${L2[1]}" r="3.2" fill="#fff" stroke="var(--a)" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`; };
+  const ring = pct => { const c = 2 * Math.PI * 22, o = c * (1 - Math.min(100, pct) / 100);
+    return `<div class="bdp-ring"><svg viewBox="0 0 56 56"><circle cx="28" cy="28" r="22" class="tr"/><circle cx="28" cy="28" r="22" class="pr" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${o.toFixed(1)}"/></svg><b>${pct}<i>%</i></b></div>`; };
   const col = ([k, v], i) => {
     const items = L.filter(x => x.category === k), byRet = new Map();
     items.forEach(x => { const t = x.retort || BD_NORET; if (!byRet.has(t)) byRet.set(t, []); byRet.get(t).push(x); });
     const rets = [...byRet.entries()].sort((a, b) => b[1].length - a[1].length), shown = rets.slice(0, BD_CAUSES), rmax = shown.length ? shown[0][1].length : 1;
     const rrest = rets.slice(BD_CAUSES).reduce((a, c) => a + c[1].length, 0);
-    const meta = `<small>${esc(grpOf(catById(k)).name)} · ${rets.length} หม้อ</small>${bdLastTxt(lastMap, k) ? `<small>${bdLastTxt(lastMap, k)}</small>` : ""}`;
-    const last = a => a.reduce((m, x) => { const t = `${x.date || ""} ${x.time || ""}`; return t > m ? t : m; }, "");
-    return `<section class="bdp-col"><div class="bdp-h"><span class="bd-no ${i < 3 ? "m" + (i + 1) : ""}">${i + 1}</span><div class="bdp-hn"><b>${esc(nameOf(k))}</b>${meta}</div></div>
-      <div class="bdp-hv"><strong>${v}</strong> ครั้ง · ${bdPct(v, total)}% ${bdChg(v, prevMap.get(k) || 0)}</div>
-      <i class="bd-bar"><u style="width:${Math.max(3, v / max * 100)}%;background:#dc2626"></u></i>
-      <div class="bdp-cl">Top ${BD_CAUSES} หม้อ<small>% ของปัญหานี้ · แตะหม้อเพื่อดูรายละเอียด</small></div>
-      <ol class="bdp-cs">${shown.map(([t, a], j) => { const lt = last(a).trim().split(" ");
-        return `<li><button type="button" class="bdp-rb" data-bdret="${esc(t)}" data-bdcat="${esc(k)}"><span class="bdp-n">${j + 1}</span><div class="bdp-cb"><div class="bdp-ct"><b>${esc(t)}</b><span>${a.length} ครั้ง · ${bdPct(a.length, v)}%</span></div>
-        <i class="bd-bar"><u style="width:${Math.max(3, a.length / rmax * 100)}%;background:#2563eb"></u></i><small class="bdp-lt">ล่าสุด ${dmy(lt[0])} ${lt[1] || ""}</small></div><span class="bdp-go">›</span></button></li>`; }).join("")}</ol>
-      ${rrest ? `<p class="bd-rest">หม้ออื่น ๆ อีก ${rets.length - BD_CAUSES} หม้อ · รวม ${rrest} ครั้ง</p>` : ""}</section>`;
+    const last = a => a.reduce((m, x) => { const t = `${x.date || ""} ${x.time || ""}`; return t > m ? t : m; }, "").trim().split(" ");
+    const lt = last(items), pct = Math.round(bdPct(v, total));
+    return `<section class="bdp-col r${Math.min(i + 1, 6)}">
+      <div class="bdp-h"><span class="bdp-medal">${i + 1}</span><div class="bdp-hn"><b title="${esc(nameOf(k))}">${esc(nameOf(k))}</b>
+        <div class="bdp-tags"><span>${esc(grpOf(catById(k)).name)}</span><span>${rets.length} หม้อ</span></div></div></div>
+      <div class="bdp-hero"><div class="bdp-num"><strong>${v.toLocaleString()}</strong><span>ครั้ง</span><div class="bdp-chg">${bdChg(v, prevMap.get(k) || 0)}</div></div>${ring(pct)}</div>
+      ${spark(items, i)}
+      <div class="bdp-when">${I("clock")}ล่าสุด <b>${dmy(lt[0])}</b> ${lt[1] || ""}</div>
+      <div class="bdp-cl"><span>หม้อที่เจอบ่อย</span><small>แตะเพื่อดูรายละเอียด</small></div>
+      <ol class="bdp-cs">${shown.map(([t, a], j) => { const l2 = last(a);
+        return `<li><button type="button" class="bdp-rb" data-bdret="${esc(t)}" data-bdcat="${esc(k)}"><span class="bdp-n">${j + 1}</span>
+          <div class="bdp-cb"><div class="bdp-ct"><b>${esc(t)}</b><span><strong>${a.length}</strong> ครั้ง · ${bdPct(a.length, v)}%</span></div>
+          <i class="bdp-bar"><u style="width:${Math.max(4, a.length / rmax * 100)}%"></u></i><small class="bdp-lt">ล่าสุด ${dmy(l2[0])} ${l2[1] || ""}</small></div><span class="bdp-go">›</span></button></li>`; }).join("")}</ol>
+      ${rrest ? `<p class="bdp-rest">+ หม้ออื่น ๆ อีก ${rets.length - BD_CAUSES} หม้อ · ${rrest} ครั้ง</p>` : ""}</section>`;
   };
   BD._L = L;
   return `<div class="card bd-card bd-probs"><div class="bd-h"><span class="bd-ic" style="--c:#dc2626">${I("alert")}</span><div><b>Top ${N} ปัญหาที่พบบ่อย</b><small>จำนวนครั้ง · % ของทั้งหมด · เทียบช่วงก่อน · เรียงซ้าย → ขวา · ใต้แต่ละปัญหา = Top ${BD_CAUSES} หม้อที่เจอ · แตะหม้อเพื่อดูรายละเอียด</small></div><em class="bd-top">${BD.sort === "most" ? `Top ${N}` : `${N} อันดับ · ${(BD_SORTS.find(x => x[0] === BD.sort) || [])[1] || ""}`}</em></div>
