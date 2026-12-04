@@ -71,5 +71,5 @@
 @media(prefers-reduced-motion:reduce){.bdr-bars u{animation:none}}
 /* เปิดหน้าต่าง (เช่น รายละเอียดหม้อ) อยู่ → การ์ดที่ถูกชี้/โฟกัสต้องไม่ลอยทับหน้าต่าง */
 body:has(#modalRoot .modal) .bd-grid>.bd-card{z-index:auto!important}
-/* หน้าต่างรายละเอียดหม้อ: ชิดด้านบน (จอคอม) */
-@media(min-width:701px){.modal:has(.box.bdr){align-items:flex-start;padding-top:2vh}.modal .box.bdr{border-radius:22px!important;max-height:96vh}}
+/* หน้าต่างรายละเอียดหม้อ: อยู่กลางจอ (จอคอม) */
+@media(min-width:701px){.modal:has(.box.bdr){align-items:center;justify-content:center;padding:2vh 2vw}.modal .box.bdr{border-radius:22px!important;max-height:96vh}}
