@@ -52,30 +52,28 @@ function bdRank(title, icon, sub, rows, prevMap, total, nameFn, extraFn, color, 
 }
 /* ---- Top N ปัญหา เรียงซ้าย→ขวา · ใต้แต่ละปัญหา = Top 5 สาเหตุ + หม้อที่เจอสาเหตุนั้น (ไม่กรอกสาเหตุ = รวมเป็น "ไม่ระบุสาเหตุ") ---- */
 const BD_CAUSES = 5, BD_RETS = 8, BD_NOCAUSE = "ไม่ระบุสาเหตุ", BD_NORET = "ไม่ระบุหม้อ";
-function bdRetChips(list) {  // หม้อที่เจอสาเหตุนี้ (มากสุดก่อน) · เกิน BD_RETS หม้อ → พับไว้ใน "+N หม้อ"
-  const r = bdCount(list, x => x.retort || BD_NORET);
-  const chip = ([k, v]) => `<span class="bdp-r" title="${esc(k)} · ${v} ครั้ง"><b>${esc(k)}</b><em>${v}</em></span>`;
-  return `<div class="bdp-rets"><small>หม้อ ${r.length}</small>${r.slice(0, BD_RETS).map(chip).join("")}${r.length > BD_RETS ? `<details class="bdp-more"><summary>+${r.length - BD_RETS} หม้อ</summary><div>${r.slice(BD_RETS).map(chip).join("")}</div></details>` : ""}</div>`;
-}
 function bdProblems(L, rows, prevMap, total, lastMap) {
   const N = bdTop(), nameOf = k => catById(k)?.name || "หัวข้อที่ถูกลบ";
   rows = bdSort(rows, prevMap, nameOf, lastMap);
   const top = rows.slice(0, N), max = top.length ? Math.max(...top.map(r => r[1])) : 1, rest = rows.slice(N).reduce((a, r) => a + r[1], 0);
   const col = ([k, v], i) => {
-    const items = L.filter(x => x.category === k), byCause = new Map();
-    items.forEach(x => { const t = causeText(x) || BD_NOCAUSE; if (!byCause.has(t)) byCause.set(t, []); byCause.get(t).push(x); });
-    const causes = [...byCause.entries()].sort((a, b) => b[1].length - a[1].length), shown = causes.slice(0, BD_CAUSES), cmax = shown.length ? shown[0][1].length : 1;
-    const crest = causes.slice(BD_CAUSES).reduce((a, c) => a + c[1].length, 0), rets = new Set(items.map(x => x.retort).filter(Boolean)).size;
-    const meta = `<small>${esc(grpOf(catById(k)).name)} · ${rets} หม้อ</small>${bdLastTxt(lastMap, k) ? `<small>${bdLastTxt(lastMap, k)}</small>` : ""}`;
+    const items = L.filter(x => x.category === k), byRet = new Map();
+    items.forEach(x => { const t = x.retort || BD_NORET; if (!byRet.has(t)) byRet.set(t, []); byRet.get(t).push(x); });
+    const rets = [...byRet.entries()].sort((a, b) => b[1].length - a[1].length), shown = rets.slice(0, BD_CAUSES), rmax = shown.length ? shown[0][1].length : 1;
+    const rrest = rets.slice(BD_CAUSES).reduce((a, c) => a + c[1].length, 0);
+    const meta = `<small>${esc(grpOf(catById(k)).name)} · ${rets.length} หม้อ</small>${bdLastTxt(lastMap, k) ? `<small>${bdLastTxt(lastMap, k)}</small>` : ""}`;
+    const last = a => a.reduce((m, x) => { const t = `${x.date || ""} ${x.time || ""}`; return t > m ? t : m; }, "");
     return `<section class="bdp-col"><div class="bdp-h"><span class="bd-no ${i < 3 ? "m" + (i + 1) : ""}">${i + 1}</span><div class="bdp-hn"><b>${esc(nameOf(k))}</b>${meta}</div></div>
       <div class="bdp-hv"><strong>${v}</strong> ครั้ง · ${bdPct(v, total)}% ${bdChg(v, prevMap.get(k) || 0)}</div>
       <i class="bd-bar"><u style="width:${Math.max(3, v / max * 100)}%;background:#dc2626"></u></i>
-      <div class="bdp-cl">Top ${BD_CAUSES} สาเหตุ<small>% ของปัญหานี้</small></div>
-      <ol class="bdp-cs">${shown.map(([t, a], j) => `<li><span class="bdp-n">${j + 1}</span><div class="bdp-cb"><div class="bdp-ct"><b>${esc(t)}</b><span>${a.length} ครั้ง · ${bdPct(a.length, v)}%</span></div>
-        <i class="bd-bar"><u style="width:${Math.max(3, a.length / cmax * 100)}%;background:#2563eb"></u></i>${bdRetChips(a)}</div></li>`).join("")}</ol>
-      ${crest ? `<p class="bd-rest">สาเหตุอื่น ๆ อีก ${causes.length - BD_CAUSES} รายการ · รวม ${crest} ครั้ง</p>` : ""}</section>`;
+      <div class="bdp-cl">Top ${BD_CAUSES} หม้อ<small>% ของปัญหานี้ · แตะหม้อเพื่อดูรายละเอียด</small></div>
+      <ol class="bdp-cs">${shown.map(([t, a], j) => { const lt = last(a).trim().split(" ");
+        return `<li><button type="button" class="bdp-rb" data-bdret="${esc(t)}" data-bdcat="${esc(k)}"><span class="bdp-n">${j + 1}</span><div class="bdp-cb"><div class="bdp-ct"><b>${esc(t)}</b><span>${a.length} ครั้ง · ${bdPct(a.length, v)}%</span></div>
+        <i class="bd-bar"><u style="width:${Math.max(3, a.length / rmax * 100)}%;background:#2563eb"></u></i><small class="bdp-lt">ล่าสุด ${dmy(lt[0])} ${lt[1] || ""}</small></div><span class="bdp-go">›</span></button></li>`; }).join("")}</ol>
+      ${rrest ? `<p class="bd-rest">หม้ออื่น ๆ อีก ${rets.length - BD_CAUSES} หม้อ · รวม ${rrest} ครั้ง</p>` : ""}</section>`;
   };
-  return `<div class="card bd-card bd-probs"><div class="bd-h"><span class="bd-ic" style="--c:#dc2626">${I("alert")}</span><div><b>Top ${N} ปัญหาที่พบบ่อย</b><small>จำนวนครั้ง · % ของทั้งหมด · เทียบช่วงก่อน · เรียงซ้าย → ขวา · ใต้แต่ละปัญหา = Top ${BD_CAUSES} สาเหตุ และหม้อที่เจอสาเหตุนั้น</small></div><em class="bd-top">${BD.sort === "most" ? `Top ${N}` : `${N} อันดับ · ${(BD_SORTS.find(x => x[0] === BD.sort) || [])[1] || ""}`}</em></div>
+  BD._L = L;
+  return `<div class="card bd-card bd-probs"><div class="bd-h"><span class="bd-ic" style="--c:#dc2626">${I("alert")}</span><div><b>Top ${N} ปัญหาที่พบบ่อย</b><small>จำนวนครั้ง · % ของทั้งหมด · เทียบช่วงก่อน · เรียงซ้าย → ขวา · ใต้แต่ละปัญหา = Top ${BD_CAUSES} หม้อที่เจอ · แตะหม้อเพื่อดูรายละเอียด</small></div><em class="bd-top">${BD.sort === "most" ? `Top ${N}` : `${N} อันดับ · ${(BD_SORTS.find(x => x[0] === BD.sort) || [])[1] || ""}`}</em></div>
     ${top.length ? `<div class="bdp">${top.map(col).join("")}</div>${rest ? `<p class="bd-rest">ปัญหาอื่น ๆ อีก ${rows.length - N} รายการ · รวม ${rest} ครั้ง (${bdPct(rest, total)}%)</p>` : ""}` : `<p class="bd-empty">ไม่มีข้อมูลในช่วงนี้ ✓</p>`}</div>`;
 }
 function viewBoard() {
@@ -148,7 +146,8 @@ function viewBoard() {
     </div>
     <p class="bd-foot">Top ${N}: เปลี่ยนจำนวนอันดับได้ที่หน้า <b>ตั้งค่า → Dashboard</b> · กดชื่อปัญหาในหน้า วิเคราะห์ เพื่อดูรายละเอียดเพิ่ม</p></div>`;
   bdWatch();
-  $("#main").onclick = e => { const b = e.target.closest(".bd-seg [data-v]"); if (!b) return; const k = b.parentElement.dataset.bd;
+  $("#main").onclick = e => { const rb = e.target.closest("[data-bdret]"); if (rb) { bdRetDetail(rb.dataset.bdret, rb.dataset.bdcat); return; }
+    const b = e.target.closest(".bd-seg [data-v]"); if (!b) return; const k = b.parentElement.dataset.bd;
     BD[k] = b.dataset.v; lsSet("rt_bd_" + k, BD[k]);
     if (k === "range" && BD.range === "custom" && !(BD.from && BD.to)) { BD.to = todayISO(); BD.from = addDays(BD.to, -29); lsSet("rt_bd_from", BD.from); lsSet("rt_bd_to", BD.to); }
     viewBoard(); };
@@ -212,6 +211,29 @@ function bdHold(L, P, R) {
       ${stat("หม้อที่ Hold บ่อย", topR.length ? esc(topR[0][0]) : "-", topR.length ? topR.map(([r, v]) => `${esc(r)} ${v}`).join(" · ") : "ไม่มี")}</div>
     <div class="bdh-wrap">${svg}<div class="bdh-ov">${cols}</div></div>
     <div class="bdh-lg"><span><em class="o"></em>จำนวนที่ Hold</span><span><em class="v"></em>จำนวนครั้ง</span><span><em class="p"></em>ช่วงก่อนหน้า</span>${topC.length ? `<span class="bdh-cz">สาเหตุที่ทำให้ Hold: ${topC.map(([c, v]) => `<b>${esc(catById(c)?.name || "-")}</b> ${v}`).join(" · ")}</span>` : ""}</div></div>`;
+}
+/* แตะหม้อในการ์ด Top ปัญหา → รายละเอียดของหม้อนั้น (ปัญหานี้ + ภาพรวมหม้อในช่วงที่เลือก) */
+function bdRetDetail(ret, cat) {
+  const L = (BD._L || []).filter(x => (x.retort || BD_NORET) === ret), A = L.filter(x => x.category === cat), nm = catById(cat)?.name || "หัวข้อที่ถูกลบ";
+  const tk = x => `${x.date || ""} ${x.time || ""}`, srt = a => [...a].sort((p, q) => tk(q) < tk(p) ? -1 : 1);
+  const bars = (rows, tot, color) => rows.map(([k, v]) => `<li><div><span>${esc(k)}</span><em>${v} ครั้ง · ${bdPct(v, tot)}%</em></div><i><u style="width:${Math.max(4, v / rows[0][1] * 100)}%;background:${color}"></u></i></li>`).join("");
+  const causes = bdCount(A, x => causeText(x) || BD_NOCAUSE), others = bdCount(L, x => catById(x.category)?.name || "หัวข้อที่ถูกลบ");
+  const shifts = bdCount(A, x => x.shift || "-"), holds = A.filter(x => x.impact === "hold"), hq = holds.reduce((s, x) => s + (+x.holdQty || 0), 0);
+  const R = bdRange(), last = srt(A)[0];
+  modal("", box => {
+    box.innerHTML = `<div class="bdr-h"><div><small>รายละเอียดหม้อ · ${dmy(R.from)} – ${dmy(R.to)}</small><h2>${esc(ret)} <span>· ${esc(nm)}</span></h2></div><button class="tm-x" data-close aria-label="ปิด">${I("x")}</button></div>
+      <div class="bdr-k"><div><b>${A.length}</b><span>ครั้ง (ปัญหานี้)</span></div><div><b>${L.length}</b><span>ปัญหาทั้งหมดของหม้อนี้</span></div>
+        <div><b>${shifts.map(([k, v]) => `${esc(k)} ${v}`).join(" · ") || "-"}</b><span>แยกตามกะ</span></div><div class="${holds.length ? "h" : ""}"><b>${holds.length ? `${holds.length} ครั้ง` : "ไม่มี"}</b><span>Hold${hq ? ` · ${Number(hq).toLocaleString()}` : ""}</span></div>
+        <div><b>${last ? `${dmy(last.date)} ${last.time || ""}` : "-"}</b><span>เกิดล่าสุด</span></div></div>
+      <div class="bdr-g"><section><h3>สาเหตุของ "${esc(nm)}" ที่หม้อนี้</h3><ul class="bdr-b">${bars(causes, A.length, "#f97316")}</ul></section>
+        <section><h3>ปัญหาทั้งหมดของ ${esc(ret)}</h3><ul class="bdr-b">${bars(others.slice(0, 8), L.length, "#2563eb")}</ul>${others.length > 8 ? `<small class="sub">อื่น ๆ อีก ${others.length - 8} หัวข้อ</small>` : ""}</section></div>
+      <h3 class="bdr-lh">ประวัติ "${esc(nm)}" ที่ ${esc(ret)} <small>${A.length} ครั้ง · ใหม่ → เก่า · แตะเพื่อดูบันทึก</small></h3>
+      <div class="bdr-l">${srt(A).slice(0, 60).map(x => `<button type="button" data-bdi="${esc(x.id)}"><span class="d">${dmy(x.date)}<small>${esc(x.time || "")} · ${esc(x.shift || "")}</small></span>
+        <span class="c"><b>${esc(causeText(x) || BD_NOCAUSE)}</b>${x.action ? `<small>แก้ไข: ${esc(x.action)}</small>` : ""}</span>${x.impact === "hold" ? `<em>${esc(holdTxt(x))}</em>` : ""}</button>`).join("")}</div>
+      ${A.length > 60 ? `<small class="sub">แสดง 60 ครั้งล่าสุด จากทั้งหมด ${A.length} ครั้ง</small>` : ""}`;
+    box.querySelectorAll("[data-close]").forEach(b => b.onclick = closeModal);
+    box.querySelectorAll("[data-bdi]").forEach(b => b.onclick = () => showItem(b.dataset.bdi));
+  }, "wide bdr");
 }
 function bdLayout() {
   const g = document.querySelector("#main .bd-grid"); if (!g) return;
