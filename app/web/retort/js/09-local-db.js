@@ -38,9 +38,11 @@ async function syncAll(full) {
     r.items.forEach(x => { normItem(x); const loc = S.items[x.id]; if (!loc || (x.updatedAt || 0) > (loc.updatedAt || 0)) { S.items[x.id] = x; ch = true; } });
     const alive = new Set(r.ids); Object.keys(S.items).forEach(id => { if (!alive.has(id)) { delete S.items[id]; ch = true; } });
     if (!full && r.ids.some(id => !S.items[id])) return syncAll(true);  // ข้อมูลในเครื่องไม่ครบ → โหลดใหม่ทั้งหมด
-    if (r.role && r.role !== S.role) { setRole(r.role); ch = true; }
-    if (r.role && !$("#lock").classList.contains("hide")) { showLock(false); ch = true; }
+    let rc = false;  // เพิ่งเข้าระบบ / บทบาทเปลี่ยน (เช่น บัญชี EN เข้าได้เลย) → วาดแท็บใหม่ทันที
+    if (r.role && r.role !== S.role) { setRole(r.role); ch = rc = true; }
+    if (r.role && !$("#lock").classList.contains("hide")) { showLock(false); ch = rc = true; }
     lastSync = r.now; S.loaded = true; setSync(true);
+    if (rc && !$("#modalRoot").innerHTML) { if (document.activeElement) document.activeElement.blur(); render(); }
     if (ch) { softRender(); persistSoon(); if (typeof pdNotify === "function") pdNotify(); }
   } catch (e) { if (ep !== authEpoch) return; if (e.status === 401) { setRole(""); showLock(true); return; } setSync(false); if (!S.loaded) { S.loaded = true; softRender(); } }
 }

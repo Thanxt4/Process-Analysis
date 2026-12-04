@@ -162,7 +162,7 @@ function viewBoard() {
     </div>
     <p class="bd-foot">Top ${N}: เปลี่ยนจำนวนอันดับได้ที่หน้า <b>ตั้งค่า → Dashboard</b> · กดชื่อปัญหาในหน้า วิเคราะห์ เพื่อดูรายละเอียดเพิ่ม</p></div>`;
   bdWatch();
-  $("#main").onclick = e => { const rb = e.target.closest("[data-bdret]"); if (rb) { bdRetDetail(rb.dataset.bdret, rb.dataset.bdcat); return; }
+  $("#main").onclick = e => { const rb = e.target.closest("[data-bdret]"); if (rb) { bdRetDetail(rb.dataset.bdret, rb.dataset.bdcat, ((rb.closest(".bdp-col") || {}).className || "").match(/\br(\d)\b/)?.[1]); return; }
     const b = e.target.closest(".bd-seg [data-v]"); if (!b) return; const k = b.parentElement.dataset.bd;
     BD[k] = b.dataset.v; lsSet("rt_bd_" + k, BD[k]);
     if (k === "range" && BD.range === "custom" && !(BD.from && BD.to)) { BD.to = todayISO(); BD.from = addDays(BD.to, -29); lsSet("rt_bd_from", BD.from); lsSet("rt_bd_to", BD.to); }
@@ -229,26 +229,49 @@ function bdHold(L, P, R) {
     <div class="bdh-lg"><span><em class="o"></em>จำนวนที่ Hold</span><span><em class="v"></em>จำนวนครั้ง</span><span><em class="p"></em>ช่วงก่อนหน้า</span>${topC.length ? `<span class="bdh-cz">สาเหตุที่ทำให้ Hold: ${topC.map(([c, v]) => `<b>${esc(catById(c)?.name || "-")}</b> ${v}`).join(" · ")}</span>` : ""}</div></div>`;
 }
 /* แตะหม้อในการ์ด Top ปัญหา → รายละเอียดของหม้อนั้น (ปัญหานี้ + ภาพรวมหม้อในช่วงที่เลือก) */
-function bdRetDetail(ret, cat) {
+const BD_RC = { 1: ["#ef4444", "#f97316"], 2: ["#f97316", "#f59e0b"], 3: ["#eab308", "#f59e0b"], 4: ["#3b82f6", "#6366f1"], 5: ["#8b5cf6", "#6366f1"] };
+function bdRetDetail(ret, cat, rank) {
   const L = (BD._L || []).filter(x => (x.retort || BD_NORET) === ret), A = L.filter(x => x.category === cat), nm = catById(cat)?.name || "หัวข้อที่ถูกลบ";
+  const allCat = (BD._L || []).filter(x => x.category === cat).length, [ca, cb] = BD_RC[rank] || BD_RC[4];
   const tk = x => `${x.date || ""} ${x.time || ""}`, srt = a => [...a].sort((p, q) => tk(q) < tk(p) ? -1 : 1);
-  const bars = (rows, tot, color) => rows.map(([k, v]) => `<li><div><span>${esc(k)}</span><em>${v} ครั้ง · ${bdPct(v, tot)}%</em></div><i><u style="width:${Math.max(4, v / rows[0][1] * 100)}%;background:${color}"></u></i></li>`).join("");
   const causes = bdCount(A, x => causeText(x) || BD_NOCAUSE), others = bdCount(L, x => catById(x.category)?.name || "หัวข้อที่ถูกลบ");
-  const shifts = bdCount(A, x => x.shift || "-"), holds = A.filter(x => x.impact === "hold"), hq = holds.reduce((s, x) => s + (+x.holdQty || 0), 0);
-  const R = bdRange(), last = srt(A)[0];
+  const shifts = bdCount(A, x => x.shift || "-").sort((p, q) => String(p[0]).localeCompare(String(q[0]))), holds = A.filter(x => x.impact === "hold"), hq = holds.reduce((s, x) => s + (+x.holdQty || 0), 0);
+  const R = bdRange(), H = srt(A), last = H[0], DAY = 864e5, ago = last ? Math.round((new Date(todayISO()) - new Date(last.date)) / DAY) : 0;
+  // ความถี่ตามช่วงเวลา: แบ่งช่วงวันที่ที่เลือกเป็นแท่ง (ไม่เกิน ~36 แท่ง)
+  const d0 = new Date(R.from), nd = Math.max(1, Math.round((new Date(R.to) - d0) / DAY) + 1), step = Math.max(1, Math.ceil(nd / 36)), nb = Math.ceil(nd / step);
+  const bins = Array.from({ length: nb }, (_, k) => ({ a: addDays(R.from, k * step), b: addDays(R.from, Math.min(nd - 1, k * step + step - 1)), n: 0, h: 0 }));
+  A.forEach(x => { const k = Math.floor(Math.round((new Date(x.date) - d0) / DAY) / step); if (bins[k]) { bins[k].n++; if (x.impact === "hold") bins[k].h++; } });
+  const bmax = Math.max(1, ...bins.map(b => b.n)), lbl = b => b.a === b.b ? dmy(b.a) : `${dmy(b.a)} – ${dmy(b.b)}`;
+  const SH = ["#3b82f6", "#8b5cf6", "#14b8a6", "#f59e0b"];
+  const bar = (k, v, tot, max, cls = "", ttl = "") => `<li class="${cls}" title="${esc(ttl || k)}"><div><span>${esc(k)}</span><em><b>${v}</b> · ${bdPct(v, tot)}%</em></div><i><u style="width:${Math.max(4, v / max * 100)}%"></u></i></li>`;
+  const list = (rows, tot, n, cur) => rows.map(([k, v], i) => bar(k, v, tot, rows[0][1], (i >= n ? "more " : "") + (k === cur ? "cur" : ""))).join("");
+  const more = (rows, n, what) => rows.length > n ? `<button type="button" class="bdr-more" data-bdmore>${I("plus")}ดูอีก ${rows.length - n} ${what}</button>` : "";
+  const NC = 5, NO = 6, NH = 8;
+  const row = x => `<button type="button" data-bdi="${esc(x.id)}" class="${x.impact === "hold" ? "hd" : ""}"><span class="d"><b>${dmy(x.date)}</b><small>${esc(x.time || "")}${x.shift ? ` · กะ ${esc(x.shift)}` : ""}</small></span>
+      <span class="c"><b>${esc(causeText(x) || BD_NOCAUSE)}</b>${x.action ? `<small>${I("tool")}${esc(x.action)}</small>` : ""}</span>${x.impact === "hold" ? `<em>${esc(holdTxt(x))}</em>` : ""}<span class="go">›</span></button>`;
   modal("", box => {
-    box.innerHTML = `<div class="bdr-h"><div><small>รายละเอียดหม้อ · ${dmy(R.from)} – ${dmy(R.to)}</small><h2>${esc(ret)} <span>· ${esc(nm)}</span></h2></div><button class="tm-x" data-close aria-label="ปิด">${I("x")}</button></div>
-      <div class="bdr-k"><div><b>${A.length}</b><span>ครั้ง (ปัญหานี้)</span></div><div><b>${L.length}</b><span>ปัญหาทั้งหมดของหม้อนี้</span></div>
-        <div><b>${shifts.map(([k, v]) => `${esc(k)} ${v}`).join(" · ") || "-"}</b><span>แยกตามกะ</span></div><div class="${holds.length ? "h" : ""}"><b>${holds.length ? `${holds.length} ครั้ง` : "ไม่มี"}</b><span>Hold${hq ? ` · ${Number(hq).toLocaleString()}` : ""}</span></div>
-        <div><b>${last ? `${dmy(last.date)} ${last.time || ""}` : "-"}</b><span>เกิดล่าสุด</span></div></div>
-      <div class="bdr-g"><section><h3>สาเหตุของ "${esc(nm)}" ที่หม้อนี้</h3><ul class="bdr-b">${bars(causes, A.length, "#f97316")}</ul></section>
-        <section><h3>ปัญหาทั้งหมดของ ${esc(ret)}</h3><ul class="bdr-b">${bars(others.slice(0, 8), L.length, "#2563eb")}</ul>${others.length > 8 ? `<small class="sub">อื่น ๆ อีก ${others.length - 8} หัวข้อ</small>` : ""}</section></div>
-      <h3 class="bdr-lh">ประวัติ "${esc(nm)}" ที่ ${esc(ret)} <small>${A.length} ครั้ง · ใหม่ → เก่า · แตะเพื่อดูบันทึก</small></h3>
-      <div class="bdr-l">${srt(A).slice(0, 60).map(x => `<button type="button" data-bdi="${esc(x.id)}"><span class="d">${dmy(x.date)}<small>${esc(x.time || "")} · ${esc(x.shift || "")}</small></span>
-        <span class="c"><b>${esc(causeText(x) || BD_NOCAUSE)}</b>${x.action ? `<small>แก้ไข: ${esc(x.action)}</small>` : ""}</span>${x.impact === "hold" ? `<em>${esc(holdTxt(x))}</em>` : ""}</button>`).join("")}</div>
-      ${A.length > 60 ? `<small class="sub">แสดง 60 ครั้งล่าสุด จากทั้งหมด ${A.length} ครั้ง</small>` : ""}`;
+    box.innerHTML = `<div class="bdr-hero" style="--a:${ca};--b:${cb}">
+        <div class="bdr-hi"><span class="bdr-pot">${I("thermo")}</span><div><small>${I("calendar")}${dmy(R.from)} – ${dmy(R.to)}</small><h2>${esc(ret)}</h2><span class="bdr-chip">${esc(nm)}</span></div></div>
+        <button class="tm-x" data-close aria-label="ปิด">${I("x")}</button></div>
+      <div class="bdr-k" style="--a:${ca};--b:${cb}">
+        <div class="k1"><span class="kl">${I("alert")}เกิดปัญหานี้</span><b>${A.length}<small>ครั้ง</small></b><span class="ks">${bdPct(A.length, allCat)}% ของ "${esc(nm)}" ทุกหม้อ</span><i class="kbar"><u style="width:${Math.max(3, A.length / Math.max(1, allCat) * 100)}%"></u></i></div>
+        <div><span class="kl">${I("clock")}แยกตามกะ</span><div class="bdr-sh">${shifts.map(([k, v], i) => `<u style="flex:${v};background:${SH[i % 4]}" title="กะ ${esc(k)} ${v} ครั้ง"></u>`).join("")}</div>
+          <span class="bdr-shl">${shifts.map(([k, v], i) => `<span><i style="background:${SH[i % 4]}"></i>${esc(k)} <b>${v}</b></span>`).join("") || "-"}</span></div>
+        <div class="${holds.length ? "h" : "ok"}"><span class="kl">${I("tag")}Hold สินค้า</span><b>${holds.length}<small>ครั้ง</small></b><span class="ks">${holds.length ? (hq ? `รวม ${Number(hq).toLocaleString()} ${esc(holds[0].holdUnit || "")}` : "มีการ Hold") : "ไม่มีการ Hold"}</span></div>
+        <div><span class="kl">${I("calendar")}เกิดล่าสุด</span><b class="sm">${last ? dmy(last.date) : "-"}</b><span class="ks">${last ? (ago <= 0 ? "วันนี้" : ago === 1 ? "เมื่อวาน" : `${ago} วันก่อน`) + (last.time ? ` · ${esc(last.time)} น.` : "") : ""}</span></div></div>
+      <section class="bdr-sec bdr-tr" style="--a:${ca};--b:${cb}"><h3>${I("chart")}ความถี่ที่เกิด <small>${step > 1 ? `แท่งละ ${step} วัน` : "รายวัน"} · <i class="bdr-lg"></i>มี Hold</small></h3>
+        <div class="bdr-bars">${bins.map(b => `<span title="${esc(lbl(b))}: ${b.n} ครั้ง${b.h ? ` (Hold ${b.h})` : ""}" class="${b.n ? "" : "z"}"><u style="height:${b.n ? Math.max(8, b.n / bmax * 100) : 3}%">${b.h ? `<i style="height:${b.h / b.n * 100}%"></i>` : ""}</u>${b.n ? `<em>${b.n}</em>` : ""}</span>`).join("")}</div>
+        <div class="bdr-ax"><span>${dmy(R.from)}</span><span>${dmy(R.to)}</span></div></section>
+      <div class="bdr-g">
+        <section class="bdr-sec c1"><h3>${I("target")}สาเหตุที่พบ <small>${causes.length} สาเหตุ</small></h3><ul class="bdr-b">${list(causes, A.length, NC)}</ul>${more(causes, NC, "สาเหตุ")}</section>
+        <section class="bdr-sec c2"><h3>${I("pie")}ปัญหาทั้งหมดของ ${esc(ret)} <small>${L.length} ครั้ง</small></h3><ul class="bdr-b">${list(others, L.length, NO, nm)}</ul>${more(others, NO, "หัวข้อ")}</section></div>
+      <section class="bdr-sec bdr-his"><h3>${I("list")}ประวัติการเกิด <small>${A.length} ครั้ง · ใหม่ → เก่า · แตะเพื่อดูบันทึก</small></h3>
+        <div class="bdr-l">${H.slice(0, NH).map(row).join("")}</div>
+        ${H.length > NH ? `<button type="button" class="bdr-more" id="bdrAll">${I("list")}ดูทั้งหมด ${H.length} ครั้ง</button>` : ""}</section>`;
     box.querySelectorAll("[data-close]").forEach(b => b.onclick = closeModal);
-    box.querySelectorAll("[data-bdi]").forEach(b => b.onclick = () => showItem(b.dataset.bdi));
+    box.onclick = e => { const b = e.target.closest("[data-bdi]"); if (b) return showItem(b.dataset.bdi);
+      const m = e.target.closest("[data-bdmore]"); if (m) { m.previousElementSibling.classList.add("all"); m.remove(); return; }
+      if (e.target.closest("#bdrAll")) { box.querySelector(".bdr-l").insertAdjacentHTML("beforeend", H.slice(NH, 300).map(row).join("")); e.target.closest("#bdrAll").remove(); } };
   }, "wide bdr");
 }
 function bdLayout() {

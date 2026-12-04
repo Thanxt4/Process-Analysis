@@ -97,9 +97,9 @@ function showItem(id) {
       ? `<button class="blk" id="mUnappr" style="margin-top:16px">${I("x")}ยกเลิกอนุมัติ</button>`
       : `<button class="blk pri savebig" id="mAppr" style="margin-top:16px">${I("check")}อนุมัติ</button>`}
     ${kindOf(x) === "ir" ? `<button class="blk" id="mIR" style="margin-top:10px">${I("grid")}คัดลอกเป็นแบบฟอร์ม IR</button>` : ""}
-    <div class="row" style="margin-top:10px">${S.role === "sup" ? `<button class="blk danger" id="mDel">${I("trash")}ลบ</button>` : ""}<button class="blk ${S.role === "sup" ? "" : "pri"}" id="mEdit">${I("pen")}แก้ไข</button></div>
+    ${isRO() ? "" : `<div class="row" style="margin-top:10px">${S.role === "sup" ? `<button class="blk danger" id="mDel">${I("trash")}ลบ</button>` : ""}<button class="blk ${S.role === "sup" ? "" : "pri"}" id="mEdit">${I("pen")}แก้ไข</button></div>`}
     <button class="ghost blk" data-close style="margin-top:6px">ปิด</button>`, box => {
-    box.querySelector("#mEdit").onclick = () => { closeModal(); openEdit(id); };
+    const me = box.querySelector("#mEdit"); if (me) me.onclick = () => { closeModal(); openEdit(id); };
     const ap = box.querySelector("#mAppr"); if (ap) ap.onclick = () => approveItem(id, false);
     const un = box.querySelector("#mUnappr"); if (un) un.onclick = () => approveItem(id, true);
     box.querySelectorAll("[data-mzoom]").forEach(im => im.onclick = () => window.open(photoUrl(im.dataset.mzoom), "_blank"));

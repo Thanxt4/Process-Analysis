@@ -1,9 +1,9 @@
 /* ---------- shell ---------- */
 function renderNav() {
   // พนักงาน: เห็นเฉพาะ บันทึก + รายการ เสมอ · หัวหน้า: ทุกแท็บตามที่ตั้งไว้ในแท็บ ปรับแต่ง
-  let vis = S.role === "sup" ? U.tabs.filter(t => t.show) : U.tabs.filter(t => STAFF_TABS.includes(t.k));
+  let vis = S.role === "sup" ? U.tabs.filter(t => t.show) : S.role === "en" ? EN_TABS.map(k => U.tabs.find(t => t.k === k)).filter(Boolean) : U.tabs.filter(t => STAFF_TABS.includes(t.k));
   // มือถือ (ทั้งหัวหน้าและพนักงาน): เหลือ บันทึก · รายการ (ปัญหา + IR) · รอบหม้อ · Survey ตามลำดับเดิม
-  if (MOBILE_MQ.matches) { const mv = U.tabs.filter(t => MOBILE_TABS.includes(t.k) && (t.k !== "board" || S.role === "sup") && (t.show || S.role !== "sup")); if (mv.length) vis = mv; }
+  if (MOBILE_MQ.matches && S.role !== "en") { const mv = U.tabs.filter(t => MOBILE_TABS.includes(t.k) && (t.k !== "board" || S.role === "sup") && (t.show || S.role !== "sup")); if (mv.length) vis = mv; }
   const home = MY.p.home && vis.some(t => t.k === MY.p.home) ? MY.p.home : U.defaultTab;  // หน้าแรกของฉัน
   const dflt = vis.some(t => t.k === home) ? home : vis[0].k;
   // เครื่องที่ยังไม่เคยเลือกแท็บ: เปิดแท็บเริ่มต้นตามการตั้งค่า (เลิกทำทันทีที่ผู้ใช้กดอะไรก็ตาม)
@@ -27,7 +27,8 @@ function render() {
   document.body.classList.remove("svfull");  // ออกจากตาราง Survey แบบเต็มจอ เมื่อไปแท็บอื่น
   ({ board: viewBoard, pcgmp: viewPcgmp, log: viewLog, list: viewList, analyze: viewAnalyze, progs: viewProgs, survey: viewSurvey, runs: viewRuns, irlist: viewIRList, pd: viewPD, ai: viewAI, settings: viewSettings, ui: viewUI })[S.view || "log"]();
   if (S.view !== "log") markAnim(S.view);
-  if (!S.user) askName(true);
+  if (!S.user && S.role === "en" && MY.acct) S.user = MY.acct.name;  // EN: ชื่อจากบัญชี
+  if (!S.user && S.role && S.role !== "en") askName(true);  // ยังไม่เข้าระบบ (หน้าใส่รหัส) ยังไม่ต้องถามชื่อ
   persistSoon();
 }
 /* เล่นแอนิเมชันเข้าหน้าเฉพาะตอนเปลี่ยนหน้า/ขั้นตอน (ไม่เล่นซ้ำตอนซิงก์ข้อมูลหรือเปลี่ยนตัวกรอง) */

@@ -1,5 +1,5 @@
 # ---------------------------------------------------------------- บัญชีผู้ใช้ (สมัครสมาชิก / เข้าสู่ระบบ ด้วยรหัสพนักงาน)
-DEPTS = ("QC", "PD", "TP", "QM", "QA")
+DEPTS = ("QC", "PD", "TP", "QM", "QA", "EN")  # EN = วิศวกรรม: เข้าหน้า Retort Analysis ได้เลย (ดูอย่างเดียว)
 USER_COOKIE = "pc_user"
 ADMIN_COOKIE = "pc_uadmin"
 ADMIN_PASS = os.environ.get("ADMIN_PASS", "Admin#12345")  # รหัส Admin สำหรับหน้าจัดการผู้ใช้ (/users.html)

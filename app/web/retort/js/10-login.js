@@ -1,13 +1,16 @@
 /* ---------- เข้าสู่ระบบ: หัวหน้า (Supervisor) / พนักงาน ---------- */
 const STAFF_TABS = ["log", "list", "runs", "survey"];  // Process Deviation: เฉพาะรหัสหัวหน้า
+const EN_TABS = ["board", "pd", "pcgmp"];  // บัญชี EN: Dashboard · Process Deviation (ดูอย่างเดียว) · ผลตรวจ PC/GMP
 const MOBILE_TABS = ["log", "list", "board", "runs", "survey"];  // Dashboard: เฉพาะหัวหน้า
 const MOBILE_MQ = matchMedia("(max-width:700px), (hover:none) and (pointer:coarse) and (max-height:500px)");
 MOBILE_MQ.addEventListener("change", () => { if (typeof renderNav === "function" && S.loaded !== undefined) { renderNav(); render(); } });
-const ROLE_NAME = { sup: "หัวหน้า", staff: "พนักงาน" };
+const ROLE_NAME = { sup: "หัวหน้า", staff: "พนักงาน", en: "EN · ดูอย่างเดียว" };
+const isRO = () => S.role === "en";
 function setRole(role) {
   S.role = role || ""; S.canAdmin = S.role === "sup"; lsSet("rt_role", S.role);
   const pill = $("#rolePill"); pill.textContent = ROLE_NAME[S.role] || ""; pill.className = "rolepill " + (S.role ? "r-" + S.role : "hide");
-  $("#logoutBtn").classList.toggle("hide", !S.role);
+  $("#logoutBtn").classList.toggle("hide", !S.role || S.role === "en");  // EN เข้าด้วยบัญชี → ออกจากระบบที่หน้าหลัก
+  document.body.classList.toggle("ro", S.role === "en");
 }
 $("#logoutBtn").onclick = () => confirmBox(`ออกจากระบบ (${ROLE_NAME[S.role] || ""})?`, () => {
   authEpoch++; jpost("/api/retort/logout", {}).catch(() => {});  // ไม่ต้องรอเซิร์ฟเวอร์ ออกทันที

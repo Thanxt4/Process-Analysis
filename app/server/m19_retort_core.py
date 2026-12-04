@@ -11,17 +11,33 @@ _RT_NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 _./-]{0,19}$")
 
 # บทบาท: หัวหน้า (Supervisor) เข้าด้วย EDIT_PIN → เห็นทุกแท็บ · พนักงานเข้าด้วย RETORT_PIN → บันทึก + รายการ
 RT_SUP_TOKEN = hashlib.sha256(("retort-sup:" + EDIT_PIN).encode()).hexdigest()[:32]
-RT_ROLE_NAME = {"sup": "หัวหน้า (Supervisor)", "staff": "พนักงาน"}
+RT_ROLE_NAME = {"sup": "หัวหน้า (Supervisor)", "staff": "พนักงาน", "en": "EN (ดูอย่างเดียว)"}
+RT_RO_DEPTS = ("EN",)  # บัญชีแผนกเหล่านี้: เข้าหน้า Retort ได้เลยไม่ต้องใส่รหัส · ดูอย่างเดียว
 
 
 def _rt_role(request: Request) -> str:
-    """sup / staff / '' (ยังไม่ได้เข้าระบบ) — จำไว้ใน cookie 400 วัน (เข้าครั้งเดียว)"""
+    """sup / staff / en / '' (ยังไม่ได้เข้าระบบ) — รหัสจำไว้ใน cookie 400 วัน · บัญชี EN เข้าได้เลย (ดูอย่างเดียว)"""
     t = request.cookies.get("rt_access") or ""
     if EDIT_PIN and t == RT_SUP_TOKEN:
         return "sup"
-    if t == RT_TOKEN or not RETORT_PIN:
+    if t == RT_TOKEN:
+        return "staff"
+    u = _me(request) if request.cookies.get(USER_COOKIE) else None
+    if u and u.get("dept") in RT_RO_DEPTS:
+        return "en"
+    if not RETORT_PIN:
         return "staff"
     return ""
+
+
+@app.middleware("http")
+async def rt_readonly_gate(request: Request, call_next):
+    """บัญชี EN: ดูหน้า Retort ได้อย่างเดียว — ห้ามบันทึก / แก้ไข / ลบ / อนุมัติ"""
+    p = request.url.path
+    if request.method not in ("GET", "HEAD", "OPTIONS") and p.startswith("/api/retort") and p not in ("/api/retort/login", "/api/retort/logout") \
+            and request.cookies.get(USER_COOKIE) and await run_in_threadpool(_rt_role, request) == "en":
+        return JSONResponse({"detail": "บัญชี EN ดูได้อย่างเดียว"}, status_code=403)
+    return await call_next(request)
 
 
 def _rt_cookie_ok(request: Request) -> bool:
