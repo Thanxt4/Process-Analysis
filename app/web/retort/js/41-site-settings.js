@@ -13,8 +13,9 @@ async function loadSite() {
 }
 loadSite(); setInterval(() => { if (!document.hidden) loadSite(); }, 120000);
 
-render();
-(async () => { if (S.role && await loadCache()) softRender(); syncAll(!lastSync); })();
+setTimeout(render, 0);  // หลังโหลดสคริปต์ครบ (Dashboard อยู่ท้ายไฟล์)
+setTimeout(async () => {  // รอให้สคริปต์ทุกส่วนโหลดครบก่อน (หน้าแรกของ EN = Dashboard ซึ่งอยู่ท้ายไฟล์)
+ if (S.role && await loadCache()) softRender(); syncAll(!lastSync); }, 0);
 /* ลากไฟล์ PDF มาวางในแถบ โปรแกรม → อัปเดตค่าโปรแกรม */
 { let dc = 0; const isFile = e => [...(e.dataTransfer?.types || [])].includes("Files"), on = v => document.body.classList.toggle("tpdrag", v);
   addEventListener("dragenter", e => { if (S.view !== "progs" || !isFile(e)) return; e.preventDefault(); dc++; on(true); });
