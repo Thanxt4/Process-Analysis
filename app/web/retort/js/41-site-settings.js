@@ -25,11 +25,7 @@ setTimeout(async () => {  // รอให้สคริปต์ทุกส่
 /* แอปบนมือถือ: เปิดหน้าจากที่จำไว้ในเครื่องทันที · มีเวอร์ชันใหม่จะบอกให้แตะโหลดใหม่ */
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("/sw.js").catch(() => {});
-  navigator.serviceWorker.addEventListener("message", e => {
-    if (!e.data || e.data.type !== "page-updated" || $("#updBar")) return;
-    const b = document.createElement("button"); b.id = "updBar"; b.className = "updbar"; b.type = "button";
-    b.innerHTML = "มีเวอร์ชันใหม่ · <b>แตะเพื่อโหลดใหม่</b>"; b.onclick = () => location.reload(); document.body.appendChild(b);
-  });
+  // มีเวอร์ชันใหม่: ไม่ขึ้นแจ้งเตือน · ได้เวอร์ชันใหม่เองเมื่อเปิดหน้าครั้งถัดไป
 }
 /* อัปเดตสด: เซิร์ฟเวอร์ส่งสัญญาณทันทีเมื่อมีคนบันทึก → ดึงเฉพาะที่เปลี่ยน (ไม่ต้องรอรอบ 20 วินาที)
    ปิดช่องตอนพับแอป/สลับแท็บ (ประหยัดแบต และไม่กินช่องเชื่อมต่อของเบราว์เซอร์) · เปิดกลับแล้วซิงก์ทันที */

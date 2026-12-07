@@ -105,12 +105,7 @@ ensureLogin().then(async () => { const [c, s] = await bootPre; refreshAll(c && s
 /* PWA: ติดตั้งเป็นแอปบนมือถือ */
 if("serviceWorker" in navigator){
   navigator.serviceWorker.register("/sw.js").catch(()=>{});
-  // หน้าเปิดจากที่จำไว้ในเครื่อง · มีเวอร์ชันใหม่บนเซิร์ฟเวอร์ → ขึ้นแถบให้แตะโหลดใหม่
-  navigator.serviceWorker.addEventListener("message", e => {
-    if(!e.data || e.data.type !== "page-updated" || $("#updBar")) return;
-    const b = document.createElement("button"); b.id = "updBar"; b.className = "updbar"; b.type = "button";
-    b.innerHTML = "มีเวอร์ชันใหม่ · <b>แตะเพื่อโหลดใหม่</b>"; b.onclick = () => location.reload(); document.body.appendChild(b);
-  });
+  // มีเวอร์ชันใหม่: ไม่ขึ้นแจ้งเตือน · ได้เวอร์ชันใหม่เองเมื่อเปิดหน้าครั้งถัดไป
 }
 let deferredPrompt = null;
 const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
