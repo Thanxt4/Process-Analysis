@@ -1,6 +1,6 @@
 /* ---------- แท็บ PD: ใส่เลข Noti / เลขเคส → เห็นเคส → ถ่ายรูป → ปิดเคส ----------
    เคส = ผลตรวจที่พบปัญหา · เลข Noti QC กรอกในฟอร์ม QC · เลขเคสวิ่งอัตโนมัติ · ไม่มีหัวข้อให้ PD ตอบ (ถ่ายรูป + ปิดเคสเท่านั้น) */
-const PDC = { items: [], files: {}, q: "", busy: false };  // files: sid → [File] ที่เลือกไว้ รอปิดเคส
+const PDC = { items: [], files: {}, dr: {}, q: "", busy: false };  // files: sid → [File] ที่เลือกไว้ รอปิดเคส · dr: sid → {noti, remark} ที่พิมพ์ค้างไว้ (ไม่หายเมื่อวาดการ์ดใหม่)
 const pdcCan = () => !!(ME && ME.dept === "PD");
 const pdcFmt = iso => iso ? `${thDate(bizISO(iso))} ${hm(iso)} น.` : "";
 
@@ -16,6 +16,13 @@ function pdcCard(c){
   const info = `<div class="pdc-i"><b>${esc(c.area)}</b>${c.topic ? ` · ${esc(c.topic)}` : ""}<small>${esc(c.zone)}${c.zone ? " · " : ""}ผู้ตรวจ ${nmd(c.inspector)} · ${pdcFmt(c.at)}</small>
     ${c.notify_to || c.supervisor ? `<small>ผู้รับแจ้ง ${esc(c.notify_to || "–")} · PD Supervisor ${esc(c.supervisor || "–")}</small>` : ""}</div>`;
   const note = c.note ? `<p class="pdc-n">${esc(c.note)}</p>` : "";
+  const dr = PDC.dr[c.sid] || {}, nv = dr.noti ?? c.noti_no, rv = dr.remark ?? c.pd_remark;
+  // Noti No / Remark: ไม่บังคับกรอก · PD ใส่ย้อนหลังได้ตลอด (ก่อนหรือหลังปิดเคส)
+  const edit = can ? `<div class="pdc-edit"><div class="pdc-et">เลข Noti / Remark <small>ไม่บังคับกรอก · ใส่ย้อนหลังได้</small></div>
+      <label>Noti No<input type="text" data-pdcnoti="${esc(c.sid)}" maxlength="60" autocomplete="off" value="${esc(nv)}" placeholder="เช่น N-69-123"></label>
+      <label>Remark<textarea data-pdcremark="${esc(c.sid)}" rows="2" maxlength="1000" placeholder="หมายเหตุจากฝ่ายผลิต">${esc(rv)}</textarea></label>
+      <button type="button" class="btn ghost sm" data-pdcsave="${esc(c.sid)}" ${PDC.busy ? "disabled" : ""}>บันทึก Noti / Remark</button></div>`
+    : (c.pd_remark ? `<p class="pdc-n"><b>Remark (PD):</b> ${esc(c.pd_remark)}</p>` : "");
   let foot;
   if(c.closed){
     foot = `<div class="pdc-done"><b>ปิดเคสโดย ${nmd(c.closed_by)}</b><small>${pdcFmt(c.closed_at)}</small>${pdrPhotos({photos: (c.photos || []).map(m => m.file)})}
@@ -29,7 +36,7 @@ function pdcCard(c){
   }else{
     foot = `<p class="pdc-hint">เฉพาะแผนก PD ปิดเคสได้</p>`;
   }
-  return `<article class="pdc ${c.closed ? "closed" : ""}" data-pdcase="${esc(c.sid)}">${head}${info}${note}${qcPh}${foot}</article>`;
+  return `<article class="pdc ${c.closed ? "closed" : ""}" data-pdcase="${esc(c.sid)}">${head}${info}${note}${qcPh}${edit}${foot}</article>`;
 }
 function pdcDraw(msg){
   const out = $("#pdcOut");
@@ -70,6 +77,19 @@ async function pdcClose(sid){
   }catch(err){ console.error("pd case close error:", err); toast("ปิดเคสไม่สำเร็จ: " + err.message, true); }
   finally{ PDC.busy = false; pdcDraw(); }
 }
+async function pdcSave(sid){
+  if(PDC.busy) return;
+  const noti = document.querySelector(`[data-pdcnoti="${sid}"]`), rem = document.querySelector(`[data-pdcremark="${sid}"]`); if(!noti || !rem) return;
+  PDC.busy = true;
+  const btn = document.querySelector(`[data-pdcsave="${sid}"]`); if(btn){ btn.disabled = true; btn.textContent = "กำลังบันทึก…"; }
+  try{
+    const r = await api(`/api/pd/case/${sid}/info`, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({noti_no: noti.value.trim(), remark: rem.value.trim()})});
+    delete PDC.dr[sid]; PDC.items = PDC.items.map(c => c.sid === sid ? r.case : c);
+    toast("บันทึก Noti / Remark แล้ว ✓");
+    if(typeof PR !== "undefined"){ PR.key = ""; }  // ตาราง Present โหลดใหม่ครั้งหน้า (เห็น Noti / Remark ที่ใส่)
+  }catch(err){ console.error("pd case info save error:", err); toast("บันทึกไม่สำเร็จ: " + err.message, true); }
+  finally{ PDC.busy = false; pdcDraw(); }
+}
 async function pdcReopen(sid){
   if(!confirm("เปิดเคสนี้อีกครั้ง? (รูปที่ถ่ายตอนปิดเคสจะถูกลบ)")) return;
   try{
@@ -84,11 +104,17 @@ $("#pdcOut").addEventListener("change", e => {
   const inp = e.target.closest("[data-pdcfile]"); if(!inp) return;
   const files = [...inp.files]; inp.value = ""; if(files.length) pdcAddFiles(inp.dataset.pdcfile, files);
 });
+$("#pdcOut").addEventListener("input", e => {  // จำที่พิมพ์ไว้ — การ์ดถูกวาดใหม่ตอนเพิ่ม/เอารูปออก ต้องไม่ทำให้ข้อความหาย
+  const n = e.target.closest("[data-pdcnoti]"), r = e.target.closest("[data-pdcremark]");
+  if(n) (PDC.dr[n.dataset.pdcnoti] = PDC.dr[n.dataset.pdcnoti] || {}).noti = n.value;
+  if(r) (PDC.dr[r.dataset.pdcremark] = PDC.dr[r.dataset.pdcremark] || {}).remark = r.value;
+});
 $("#pdcOut").addEventListener("click", e => {
-  const rm = e.target.closest("[data-pdcrm]"), cl = e.target.closest("[data-pdcclose]"), ro = e.target.closest("[data-pdcreopen]");
+  const rm = e.target.closest("[data-pdcrm]"), cl = e.target.closest("[data-pdcclose]"), ro = e.target.closest("[data-pdcreopen]"), sv = e.target.closest("[data-pdcsave]");
   if(rm){ const [sid, k] = rm.dataset.pdcrm.split(":"), L = PDC.files[sid] || []; const f = L.splice(+k, 1)[0]; if(f) URL.revokeObjectURL(f.url); pdcDraw(); }
   else if(cl) pdcClose(cl.dataset.pdcclose);
   else if(ro) pdcReopen(ro.dataset.pdcreopen);
+  else if(sv) pdcSave(sv.dataset.pdcsave);
 });
 document.querySelector('nav.tabs [data-tab="pd"]').addEventListener("click", () => { if(!PDC.items.length) setTimeout(() => $("#pdcQ").focus(), 50); });
 // บัญชี PD: เข้าระบบแล้วไปแท็บ PD ทันที (ใส่เลข Noti ได้เลย) · เรียกจากขั้นตอนเปิดหน้าเว็บหลังเข้าสู่ระบบ

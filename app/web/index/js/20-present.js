@@ -1,4 +1,6 @@
 /* ================= Present ปัญหาแต่ละ case: ตาราง + สไลด์ · Excel / PDF ================= */
+/* วาดตารางทีละ PR_LIM แถว (แถวละ ~50 DOM node · 400 แถวพร้อมกันทำให้เครื่องช้า/แท็บเล็ตค้างตอนเปิดแท็บ) · Excel / PDF ใช้ทุกแถวที่กรองไว้ ไม่จำกัด */
+const PR_LIM = 100, PR_STEP = 200;
 const PR = { cust: store.get("pc_prcust", ""), view: store.get("pc_prview", "table"), days: 7, start: "", end: "", deck: "all", reply: "all", q: "", rows: [], data: null, busy: false, pick: null, sig: "" };
 const prRangeOf = () => { const end = PR.pend ? CFG.current_round : PR.end || CFG.current_round, start = PR.pend ? isoAdd(end, -399) : PR.start || isoAdd(end, -(PR.days - 1)); return {start, end}; };
 async function prLoad(force){
@@ -9,7 +11,7 @@ async function prLoad(force){
   try{ const d = await api(`/api/problems?start=${start}&end=${end}${PR.pend ? "" : "&all=1"}`);
     // กระบวนการ Retort&Store ไม่นำมา Present ที่นี่ (Present ที่หน้า Retort Analysis › ผลตรวจ PC / GMP)
     const rp = d.rt_procs || ["Retort&Store"]; d.rt_n = d.items.filter(x => rp.includes(x.proc)).length; d.items = d.items.filter(x => !rp.includes(x.proc));
-    PR.data = d; PR.key = key; PR.pick = null; PR.lim = 400; }
+    PR.data = d; PR.key = key; PR.pick = null; PR.lim = PR_LIM; }
   catch(err){ $("#prBody").innerHTML = `<p class="muted-s">โหลดไม่สำเร็จ: ${esc(err.message)}</p>`; }
   finally{ PR.busy = false; }
   if(PR.data) prDraw();
@@ -41,10 +43,10 @@ function prCols(){
     {k: "supervisor", l: "PD Supervisor", v: x => x.supervisor || "", show: x => who(x.supervisor)},
     {k: "case_no", l: "เลขเคส", v: x => caseLbl(x)},
     {k: "noti_no", l: "Noti No", v: x => x.noti_no || ""},
-    {k: "photos", l: "รูป / วิดีโอ", v: x => String(prMedia(x).length), photo: 1},  // รูปที่ QC แนบ → อยู่ต่อจากส่วนของ QC (ก่อนส่วนของ PD)
-    {k: "pdst", l: "สถานะเคส (PD)", v: x => ({wait: "ยังไม่ปิดเคส", done: "ปิดเคสแล้ว", na: "-"})[prState(x)], pd: 1, show: x => prStateTag(x)},
-    {k: "pd_by", l: "PD ผู้ปิดเคส", v: x => P(x).by || "", pd: 1, show: x => who(P(x).by)},
+    {k: "photos", l: "รูป / วิดีโอที่พบปัญหา", v: x => String(prMedia(x).length), photo: 1, media: prMedia},  // รูปที่ QC แนบ → อยู่ต่อจากส่วนของ QC (ก่อนส่วนของ PD)
     {k: "pd_at", l: "ปิดเคสเมื่อ", v: x => (P(x).at || "").slice(0, 16).replace("T", " "), pd: 1},
+    {k: "pd_remark", l: "Remark (PD)", v: x => x.pd_remark || "", pd: 1, long: 1},
+    {k: "pd_photos", l: "รูป / วิดีโอแก้ไขปัญหา (PD)", v: x => String((x.pd_media || []).length), pd: 1, photo: 1, media: x => x.pd_media || []},  // รูปที่ PD ถ่ายตอนปิดเคส
   ];
 }
 const PRV = (c, x) => String(c.v(x) ?? "");
@@ -53,7 +55,7 @@ function prBase(){
   const cm = x => { if(!PR.cust) return true; const L = custList(x.cust); return PR.cust === "any" ? L.length > 0 : PR.cust === "none" ? !L.length : L.includes(PR.cust); };
   return (PR.data ? PR.data.items : []).filter(x => (PR.deck === "all" || x.deck === PR.deck) && cm(x)
     && (PR.reply === "all" || (prState(x) === PR.reply))
-    && (!q || norm([x.no, x.name, x.zone, x.plant, x.shift, x.topic, x.note, x.inspector, x.notify_to, x.supervisor, x.cause, x.action, x.remark, ...Object.values(x.pdr || {}).map(v => typeof v === "string" ? v : ""), ...((x.pdr || {}).extra || []).map(e => e.v)].join(" ")).includes(q)));
+    && (!q || norm([x.no, x.name, x.zone, x.plant, x.shift, x.topic, x.note, x.inspector, x.notify_to, x.supervisor, x.cause, x.action, x.remark, x.noti_no, caseLbl(x), x.pd_remark, ...Object.values(x.pdr || {}).map(v => typeof v === "string" ? v : ""), ...((x.pdr || {}).extra || []).map(e => e.v)].join(" ")).includes(q)));
 }
 function prFilter(skip){
   const C = prCols(), cf = PR.cf || {};
@@ -94,14 +96,14 @@ function prDraw(){
   if(!L.length){ $("#prBody").innerHTML = `<div class="pr-empty">ไม่พบรายการในช่วง/ตัวกรองที่เลือก</div>`; prFit(); return; }
   if(PR.view === "slide") return prDrawPick(L);
   if(prCardMode()) return prDrawCards(L);
-  const C = prColsView(), cf = PR.cf || {}, CA = prCols(), lim = PR.lim || 400, LV = L.slice(0, lim);
+  const C = prColsView(), cf = PR.cf || {}, CA = prCols(), lim = PR.lim || PR_LIM, LV = L.slice(0, lim);
   const cls = c => [c.pd ? "pdc" : "qcc", c.fz ? "fz" : ""].join(" ");
   $("#prBody").innerHTML = `${Object.keys(cf).length || PR.cs ? `<div class="pr-act">ตัวกรองคอลัมน์: ${Object.keys(cf).map(k => `<span>${esc((CA.find(c => c.k === k) || {}).l || k)} (${cf[k].size})</span>`).join("")}${PR.cs ? `<span>เรียง: ${esc((CA.find(c => c.k === PR.cs.k) || {}).l || "")} ${PR.cs.dir > 0 ? "↑" : "↓"}</span>` : ""}<button type="button" class="linkb" data-prclr="1">ล้างทั้งหมด</button></div>` : ""}
     <div class="pr-tw"><table class="pr-t xl"><thead><tr><th class="eye fz" title="ดูแบบขยายเต็มจอ">${ic("eye", 15)}</th>${C.map(c => `<th data-prcol="${esc(c.k)}" class="${c.pd ? "pdh" : "qch"} ${c.fz ? "fz" : ""} ${cf[c.k] ? "flt" : ""} ${PR.cs && PR.cs.k === c.k ? "srt" : ""}"><span>${c.fz ? ic("pushpin", 12) + " " : ""}${esc(c.l)}</span><i class="fi">${PR.cs && PR.cs.k === c.k ? (PR.cs.dir > 0 ? "▲" : "▼") : cf[c.k] ? "⧩" : "▾"}</i></th>`).join("")}</tr></thead><tbody>`
     + LV.map((x, i) => `<tr class="${isNG(x) ? "ng" : "okr"}"><td class="eye fz"><button type="button" class="pr-eye" data-pri="${i}" title="ดูแบบขยายเต็มจอ" aria-label="ดูแบบขยายเต็มจอ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></td>`
-      + C.map(c => { if(c.photo){ const im = prMedia(x); return `<td class="ph ${cls(c)}">${im.length ? `<div class="thumbs prth">${im.map(prThumb).join("")}</div>${im.length > 3 ? `<span class="prmore">+${im.length - 3}</span>` : ""}` : `<span class="muted-s">–</span>`}</td>`; }
+      + C.map(c => { if(c.photo){ const im = c.media(x); return `<td class="ph ${cls(c)}">${im.length ? `<div class="thumbs prth">${im.map(prThumb).join("")}</div>${im.length > 3 ? `<span class="prmore">+${im.length - 3}</span>` : ""}` : `<span class="muted-s">–</span>`}</td>`; }
         const v = PRV(c, x); return `<td class="${c.long ? "lg" + c.long : ""} ${cls(c)}">${c.show ? c.show(x, i) : v ? `<div class="cv">${esc(v)}</div>` : ""}</td>`; }).join("") + `</tr>`).join("")
-    + `</tbody></table>${L.length > lim ? `<div class="pr-more"><button type="button" class="btn ghost sm" data-prmore="1">แสดงเพิ่มอีก ${Math.min(400, L.length - lim)} รายการ (แสดง ${lim} จาก ${L.length})</button></div>` : ""}</div>`;
+    + `</tbody></table>${L.length > lim ? `<div class="pr-more"><button type="button" class="btn ghost sm" data-prmore="1">แสดงเพิ่มอีก ${Math.min(PR_STEP, L.length - lim)} รายการ (แสดง ${lim} จาก ${L.length})</button></div>` : ""}</div>`;
   requestAnimationFrame(() => { prFreeze(); prFit(); });
 }
 /* ----- ตั้งค่าคอลัมน์: ซ่อน / ตรึง (freeze) / ลำดับ · จำไว้ในเครื่อง ----- */
@@ -206,7 +208,7 @@ ${x.late ? kv("หมายเหตุการส่ง", "ส่งย้อ�
       ${x.edited_at ? prEditsHtml(x) : ""}
       <div class="pc-sec"><b>รายละเอียดที่พบ</b>${pgs.length > 1 ? pgs.map((p, i) => `<p><i>สไลด์ ${i + 1}${(p.media || []).length ? ` · ${p.media.length} รูป` : ""}:</i> ${esc(p.note || "-")}</p>`).join("") : `<p>${esc(x.note || "-")}</p>`}</div>
       <div class="pc-sec qc"><b>QC</b><p><i>สาเหตุ:</i> ${x.cause ? esc(x.cause) : na}</p><p><i>การแก้ไข:</i> ${x.action ? esc(x.action) : na}</p>${x.remark ? `<p><i>หมายเหตุ:</i> ${esc(x.remark)}</p>` : ""}</div>
-      <div class="pc-sec pd"><b>สถานะเคส (PD) ${prStateTag(x)}</b>${pdrEmpty(d) ? `<p class="muted-s">ยังไม่ปิดเคส · PD ใส่เลข Noti / เลขเคสที่แท็บ PD เพื่อถ่ายรูปและปิดเคส</p>` : pdrReadHtml(d, !big)}</div>
+      <div class="pc-sec pd"><b>สถานะเคส (PD) ${prStateTag(x)}</b>${x.pd_remark ? `<p><i>Remark (PD):</i> ${esc(x.pd_remark)}</p>` : ""}${pdrEmpty(d) ? `<p class="muted-s">ยังไม่ปิดเคส · PD ใส่เลข Noti / เลขเคสที่แท็บ PD เพื่อถ่ายรูปและปิดเคส</p>` : pdrReadHtml(d, !big)}</div>
     </div></div>`;
 }
 function prFullDraw(){
@@ -293,7 +295,7 @@ function prPdf(list, mode){
           ${kv("ผู้ตรวจ", esc(x.inspector))}${kv("ผู้รับแจ้ง", esc(x.notify_to))}${kv("PD Supervisor", esc(x.supervisor))}${kv("สถานะเคส (PD)", stTxt(x))}</div>
         <div class="bx"><b>รายละเอียดที่พบ</b>${notes(x)}</div>
         <div class="bx qc"><b>QC</b><p><b>สาเหตุ:</b> ${x.cause ? esc(x.cause) : na}</p><p><b>การแก้ไข:</b> ${x.action ? esc(x.action) : na}</p>${x.remark ? `<p><b>หมายเหตุ:</b> ${esc(x.remark)}</p>` : ""}</div>
-        <div class="bx pd"><b>สถานะเคส (PD)</b>${pdrTxt(x.pdr || {})}</div>${editTxt(x)}</div></div>`; };
+        <div class="bx pd"><b>สถานะเคส (PD)</b>${x.pd_remark ? `<p><b>Remark (PD):</b> ${esc(x.pd_remark)}</p>` : ""}${pdrTxt(x.pdr || {})}</div>${editTxt(x)}</div></div>`; };
   const ng = list.filter(isNG), cover = `<div class="cv"><small>PROCESS CONTROL &amp; GMP</small><h1>Present ปัญหา</h1><div class="r">${rng}</div>
     <div class="k"><div><b>${list.length}</b>เรื่อง</div><div><b>${ng.length}</b>พบปัญหา</div><div><b>${ng.filter(y => prState(y) !== "wait").length}</b>ปิดเคสแล้ว</div><div><b>${ng.filter(y => prState(y) === "wait").length}</b>ยังไม่ตอบกลับ</div><div><b>${new Set(list.map(y => y.zone)).size}</b>พื้นที่</div></div></div>`;
   const body = mode === "table" ? `<h1 class="t">Present ปัญหาแต่ละ case</h1><div class="s">${rng} · ${list.length} เรื่อง</div><table><thead><tr><th>วันที่ / เวลาที่ส่งผล</th><th>กะ</th><th>Plant / พื้นที่ / กระบวนการ</th><th>หัวข้อ / รายละเอียดที่พบ</th><th>QC: สาเหตุ / การแก้ไข</th><th>ผู้ตรวจ</th><th>ผู้รับแจ้ง</th><th>PD Supervisor</th><th>รูป</th><th>ตอบกลับของ PD</th></tr></thead><tbody>`
@@ -301,7 +303,7 @@ function prPdf(list, mode){
         <td class="qcc"><b>${esc(prTitle(x))}</b>${x.topic && x.no ? `<p>เรื่อง: ${esc(x.topic)}</p>` : ""}${x.note ? `<p>${esc(x.note)}</p>` : ""}</td>
         <td class="qcc">${x.cause ? `<p><b>สาเหตุ:</b> ${esc(x.cause)}</p>` : ""}${x.action ? `<p><b>แก้ไข:</b> ${esc(x.action)}</p>` : ""}${x.remark ? `<p><b>หมายเหตุ:</b> ${esc(x.remark)}</p>` : ""}</td>
         <td>${esc(x.inspector)}</td><td>${esc(x.notify_to || "-")}</td><td>${esc(x.supervisor || "-")}</td><td>${prImgs(x).slice(0, 6).map(m => `<img src="${m.thumb}">`).join("")}${prImgs(x).length > 6 ? `<p class="mut">+${prImgs(x).length - 6}</p>` : ""}</td>
-        <td class="pdc"><p><b>${stTxt(x)}</b></p>${pdrTxt(x.pdr || {})}</td></tr>`).join("") + `</tbody></table>`
+        <td class="pdc"><p><b>${stTxt(x)}</b></p>${x.pd_remark ? `<p><b>Remark (PD):</b> ${esc(x.pd_remark)}</p>` : ""}${pdrTxt(x.pdr || {})}</td></tr>`).join("") + `</tbody></table>`
     : (list.length > 1 ? cover : "") + list.map(page).join("");
   const html = `<!doctype html><html><head><meta charset="utf-8"><title>Present ปัญหา ${rng}</title><style>${css}</style></head><body>${body}</body></html>`;
   const f = document.createElement("iframe"); f.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden"; document.body.appendChild(f);
@@ -330,10 +332,10 @@ ckGo(store.get("pc_ckpg", "present"), true);
 
 
 /* ----- ค้างปิดเคสทั้งหมด (ทุกวันที่) · กรอง/เรียงตาม PD Supervisor: ใช้ได้ทั้งตารางและการ์ดบนมือถือ ----- */
-$("#prPend").onclick = () => { PR.pend = !PR.pend; if(PR.pend){ PR.reply = "wait"; PR.start = PR.end = ""; } else PR.reply = "all"; PR.lim = 400; prLoad(true); };
+$("#prPend").onclick = () => { PR.pend = !PR.pend; if(PR.pend){ PR.reply = "wait"; PR.start = PR.end = ""; } else PR.reply = "all"; PR.lim = PR_LIM; prLoad(true); };
 /* ----- Present เฉพาะลูกค้า (ใช้กับตาราง · สไลด์ · Excel/PDF) ----- */
 $("#prCust").innerHTML = [["", "ทั้งหมด"], ["any", "เฉพาะหัวข้อลูกค้า (ทุกลูกค้า)"], ...CUSTS.map(c => [c, c]), ["none", "ไม่มีลูกค้า"]].map(([v, l]) => `<option value="${v}">${l}</option>`).join("");
 $("#prCust").value = PR.cust; if($("#prCust").selectedIndex < 0){ PR.cust = ""; $("#prCust").value = ""; }
-$("#prCust").onchange = e => { PR.cust = e.target.value; store.set("pc_prcust", PR.cust); PR.pick = null; PR.lim = 400; prDraw(); };
-$("#prSup").onchange = e => { const v = e.target.value; PR.cf = PR.cf || {}; if(e.target.selectedIndex === 0) delete PR.cf.supervisor; else PR.cf.supervisor = new Set([v]); PR.lim = 400; prDraw(); };
+$("#prCust").onchange = e => { PR.cust = e.target.value; store.set("pc_prcust", PR.cust); PR.pick = null; PR.lim = PR_LIM; prDraw(); };
+$("#prSup").onchange = e => { const v = e.target.value; PR.cf = PR.cf || {}; if(e.target.selectedIndex === 0) delete PR.cf.supervisor; else PR.cf.supervisor = new Set([v]); PR.lim = PR_LIM; prDraw(); };
 $("#prSort").onchange = e => { const v = e.target.value; if(!v) PR.cs = null; else { const [k, d] = v.split("|"); PR.cs = {k, dir: +d}; } prDraw(); };

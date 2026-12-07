@@ -150,7 +150,7 @@ def _present_rows(start, end, deck="", q="", all=0):
         def hay(x):
             d = x.get("pdr") or {}
             return " ".join(str(v) for v in [x["name"], x["zone"], x["topic"], x["note"], x["cause"], x["action"], x["inspector"], x.get("notify_to"), x.get("supervisor"),
-                                              x.get("noti_no"), x.get("case_no"), x.get("case_code")]).lower()
+                                              x.get("noti_no"), x.get("case_no"), x.get("case_code"), x.get("pd_remark")]).lower()
         L = [x for x in L if q in hay(x)]
     return sorted(L, key=lambda x: (x["round"], x["at"]))
 
@@ -194,12 +194,15 @@ def api_present_xlsx(request: Request, start: Optional[str] = None, end: Optiona
     imgs_of = {x["sid"]: [m for m in x["media"] if m["kind"] == "image"] for x in L}
     vids_of = {x["sid"]: len([m for m in x["media"] if m["kind"] == "video"]) for x in L}
     NIMG = min(30, max([len(v) for v in imgs_of.values()] or [0]))
+    pdimgs_of = {x["sid"]: [m for m in (x.get("pd_media") or []) if m["kind"] == "image"] for x in L}  # รูปที่ PD ถ่ายตอนปิดเคส
+    pdvids_of = {x["sid"]: len([m for m in (x.get("pd_media") or []) if m["kind"] == "video"]) for x in L}
+    NPD = min(10, max([len(v) for v in pdimgs_of.values()] or [0]))
     DW, DH = 360, 270  # กรอบรูป (px) ต่อ 1 ช่อง
     qc_cols = [("วันที่ (รอบ)", 11), ("เวลาที่ส่งผล", 8), ("กะ", 5), ("Plant", 8), ("พื้นที่", 16), ("ประเภท", 10), ("กระบวนการ", 12), ("เลขที่", 6),
                ("หัวข้อ Checklist", 30), ("เรื่อง (หัวข้อเพิ่มเติม)", 22), ("ลูกค้า", 12), ("ผลการตรวจ", 10), ("รายละเอียดที่พบ", 40), ("สาเหตุ (QC)", 26),
                ("การแก้ไข (QC)", 26), ("หมายเหตุ", 20), ("จำนวน", 8), ("ผู้ตรวจ", 14), ("ผู้รับแจ้ง", 14), ("PD Supervisor", 14), ("Noti No", 14), ("QC แก้ไขล่าสุด", 22)]
-    ph_cols = [("จำนวนรูป", 9)] + [(f"รูป {k + 1}", DW / 7) for k in range(NIMG)]
-    pd_cols = [("เลขเคส", 15), ("สถานะเคส (PD)", 14), ("PD ผู้ปิดเคส", 14), ("ปิดเคสเมื่อ", 16)]
+    ph_cols = [("รูป/วิดีโอที่พบปัญหา", 12)] + [(f"รูป {k + 1}", DW / 7) for k in range(NIMG)]
+    pd_cols = [("เลขเคส", 15), ("ปิดเคสเมื่อ", 16), ("Remark (PD)", 26), ("รูป/วิดีโอแก้ไขปัญหา (PD)", 12)] + [(f"รูปแก้ไข {k + 1}", DW / 7) for k in range(NPD)]
     cols = qc_cols + ph_cols + pd_cols
     PC = len(qc_cols)                      # คอลัมน์ จำนวนรูป
     pd0 = PC + len(ph_cols)                # เริ่มส่วนของ PD
@@ -223,14 +226,16 @@ def api_present_xlsx(request: Request, start: Optional[str] = None, end: Optiona
 
     for r, x in enumerate(L, start=1):
         d = x.get("pdr") or {}
-        st = "-" if x.get("status") != "พบปัญหา" else "ปิดแล้ว" if d.get("closed") else "ยังไม่ปิด"
         ims = imgs_of[x["sid"]]
+        pims = pdimgs_of[x["sid"]]
+        npv = pdvids_of[x["sid"]]
         nv = vids_of[x["sid"]]
         qc_vals = [x["round"], (x["at"] or "")[11:16], x.get("shift", ""), x.get("plant", ""), x["zone"], "GMP" if x["deck"] == "gmp" else "Process Control",
                    x.get("proc", ""), x["no"], x["name"], x["topic"], x.get("cust", ""), x.get("status", ""), x["note"], x["cause"], x["action"], x.get("remark", ""),
                    "" if x.get("qty") is None else f'{x["qty"]} {x.get("qty_unit", "")}'.strip(), x["inspector"], x.get("notify_to", ""), x.get("supervisor", ""),
                    x.get("noti_no", ""), edited_txt(x)]
-        pd_vals = [x.get("case_code") or x.get("case_no") or "", st, d.get("by", ""), (d.get("at") or "").replace("T", " ")[:16]]
+        pd_vals = [x.get("case_code") or x.get("case_no") or "", (d.get("at") or "").replace("T", " ")[:16] if d.get("closed") else "", x.get("pd_remark", ""),
+                   ((f"{len(pims)} รูป" if pims else "-") + (f"\n+ วิดีโอ {npv}" if npv else "")) if d.get("closed") else "-"]
         for c, v in enumerate(qc_vals):
             ws.write(r, c, v, C)
         ws.write(r, PC, (f"{len(ims)} รูป" if ims else "-") + (f"\n+ วิดีโอ {nv}" if nv else ""), P)
@@ -238,6 +243,8 @@ def api_present_xlsx(request: Request, start: Optional[str] = None, end: Optiona
             ws.write(r, PC + 1 + k, "", P)
         for c, v in enumerate(pd_vals):
             ws.write(r, pd0 + c, v, O if 1 <= c else C)
+        for k in range(NPD):
+            ws.write(r, pd0 + len(pd_vals) + k, "", O)
         # รูปขนาดใหญ่ 1 รูปต่อ 1 ช่อง ในแถวเดียวกับข้อมูล · กดรูป = เปิดรูปเต็มในเบราว์เซอร์
         placed = 0
         for k, m in enumerate(ims[:NIMG]):
@@ -249,6 +256,16 @@ def api_present_xlsx(request: Request, start: Optional[str] = None, end: Optiona
             ws.insert_image(r, PC + 1 + k, m["file"], {"image_data": b, "x_scale": sc, "y_scale": sc,
                                                        "x_offset": 4 + (DW - w * sc) / 2, "y_offset": 4 + (DH - h * sc) / 2,
                                                        "url": f'{base}/uploads/{m["file"]}', "tip": "กดเพื่อเปิดรูปเต็ม", "object_position": 1})
+            placed += 1
+        for k, m in enumerate(pims[:NPD]):  # รูปแก้ไขปัญหาจาก PD (ช่องต่อจากข้อมูล PD)
+            got = _xl_img(UPLOAD_DIR / m["file"], maxw=720)
+            if not got:
+                continue
+            b, w, h = got
+            sc = min(DW / w, DH / h)
+            ws.insert_image(r, pd0 + len(pd_vals) + k, "pd_" + m["file"], {"image_data": b, "x_scale": sc, "y_scale": sc,
+                                                                            "x_offset": 4 + (DW - w * sc) / 2, "y_offset": 4 + (DH - h * sc) / 2,
+                                                                            "url": f'{base}/uploads/{m["file"]}', "tip": "กดเพื่อเปิดรูปเต็ม", "object_position": 1})
             placed += 1
         ws.set_row(r, (DH + 10) * 0.75 if placed else 95)
     wb.close()
@@ -266,7 +283,6 @@ def _edits_of(r) -> list:
         return []
 
 
-@app.get("/api/problems")
 def api_problems(start: Optional[str] = None, end: Optional[str] = None, all: int = 0):
     """หน้ารวมปัญหา: ผลตรวจที่ "พบปัญหา" ในช่วงวันที่ (รอบ) ที่เลือก · เฉพาะ Checklist ของโรงงานผู้ใช้"""
     cur = round_of(now())
@@ -311,7 +327,8 @@ def api_problems(start: Optional[str] = None, end: Optional[str] = None, all: in
                         "topic": r.get("topic") or "", "note": "\n".join(n for n in notes if n.strip()) or (r.get("note") or ""),
                         "cause": r.get("cause") or "", "action": r.get("action") or "", "remark": r.get("remark") or "",
                         "resp": r.get("resp") or "", "pd_cause": r.get("pd_cause") or "", "pd_action": r.get("pd_action") or "", "pd_by": r.get("pd_by") or "", "pd_at": r.get("pd_at") or "",
-                        "pdr": pdr_of(r), "notify_to": r.get("notify_to") or "", "supervisor": r.get("supervisor") or "",
+                        "pdr": pdr_of(r), "pd_remark": r.get("pd_remark") or "", "pd_media": [media_info(f) for f in (pdr_of(r).get("photos") or [])],
+                        "notify_to": r.get("notify_to") or "", "supervisor": r.get("supervisor") or "",
                         "noti_no": r.get("noti_no") or (pdr_of(r).get("noti_no") or ""), "case_no": r.get("case_no"), "case_code": r.get("case_code") or "",
                         "media": [media_info(f) for f in imgs]})
         # ผลตรวจ "ปกติ" ในช่วงเดียวกัน: รวมเป็นจำนวนครั้งต่อหัวข้อ (+ ครั้งล่าสุด ไว้เปิดดูผลตรวจ)
@@ -330,5 +347,12 @@ def api_problems(start: Optional[str] = None, end: Optional[str] = None, all: in
                         "deck": zdeck.get(it.get("zone_id"), "pc"), "proc": it.get("proc", ""), "cust": _cust_norm(it.get("cust")), "n": 1,
                         "last": r["created_at"], "round": r["round_date"], "sid": r["id"], "inspector": r["inspector"]}
     return {"start": a.isoformat(), "end": b.isoformat(), "items": out, "ok": list(oks.values()), "rt_procs": RT_PC_PROC}
+
+
+@app.get("/api/problems")
+def api_problems_route(start: Optional[str] = None, end: Optional[str] = None, all: int = 0):
+    """ข้อมูลก้อนใหญ่ (หลาย MB ต่อช่วงวันที่ยาว): ส่งตรงด้วย JSONResponse ข้าม jsonable_encoder ของ FastAPI (เร็วขึ้นราว 30%)
+    api_problems() ยังคืน dict เหมือนเดิม เพราะ Excel / หน้า Retort เรียกใช้ภายใน"""
+    return JSONResponse(api_problems(start, end, all))
 
 

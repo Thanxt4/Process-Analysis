@@ -13,7 +13,7 @@ def _pd_case(r: dict) -> dict:
     notes = [p if isinstance(p, str) else str((p or {}).get("note", "")) for p in pages]
     with db() as con:
         qc_imgs = [x["filename"] for x in con.execute("SELECT filename FROM images WHERE submission_id=? ORDER BY page, seq LIMIT 40", (r["id"],))]
-    return {"sid": r["id"], "case_no": r.get("case_no"), "case_code": r.get("case_code") or "", "noti_no": r.get("noti_no") or "", "round": r["round_date"], "at": r["created_at"],
+    return {"sid": r["id"], "case_no": r.get("case_no"), "case_code": r.get("case_code") or "", "noti_no": r.get("noti_no") or "", "pd_remark": r.get("pd_remark") or "", "round": r["round_date"], "at": r["created_at"],
             "area": f'{it.get("no", "")} {it.get("name", r["area_id"])}'.strip(), "zone": it.get("zone", ""), "topic": r.get("topic") or "",
             "inspector": r.get("inspector") or "", "notify_to": r.get("notify_to") or "", "supervisor": r.get("supervisor") or "",
             "note": "\n".join(n for n in notes if n.strip()) or (r.get("note") or ""), "qc_media": [media_info(f) for f in qc_imgs],
@@ -59,6 +59,26 @@ def api_pd_case(request: Request, q: str = ""):
                 "ORDER BY created_at DESC LIMIT 200", (like_code, like))]
             rows = [r for r in rows if item_in_fac(r["area_id"])]
     return {"items": [_pd_case(r) for r in rows[:20]]}
+
+
+@app.post("/api/pd/case/{sid}/info")
+async def api_pd_case_info(sid: str, request: Request):
+    """PD ใส่เลข Noti / Remark ของเคส (ไม่บังคับกรอก · ใส่ย้อนหลังได้หลังจาก QC เปิดเคสแล้ว ทั้งก่อนและหลังปิดเคส)
+    ส่ง JSON {noti_no, remark} · ช่องที่ไม่ส่ง = ไม่แก้ · ส่งค่าว่าง = ล้างค่า"""
+    _pd_user(request)
+    d = await request.json()
+    with db() as con:
+        row = con.execute("SELECT * FROM submissions WHERE id=?", (sid,)).fetchone()
+        if not row or row["status"] != "พบปัญหา":
+            raise HTTPException(404, "ไม่พบเคสนี้")
+        if not item_in_fac(row["area_id"]):
+            raise HTTPException(403, "เคสนี้อยู่คนละโรงงาน")
+        noti = _clean(str(d["noti_no"]))[:60] if d.get("noti_no") is not None else (row["noti_no"] or "")
+        remark = _clean(str(d["remark"]))[:1000] if d.get("remark") is not None else (row["pd_remark"] or "")
+        con.execute("UPDATE submissions SET noti_no=?, pd_remark=? WHERE id=?", (noti, remark, sid))
+        row = con.execute("SELECT * FROM submissions WHERE id=?", (sid,)).fetchone()
+    regen_if_closed(date.fromisoformat(row["round_date"]))
+    return {"ok": True, "case": _pd_case(dict(row))}
 
 
 @app.post("/api/pd/case/{sid}/close")

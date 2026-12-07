@@ -25,7 +25,7 @@ function prPopDraw(c){
 function prPopClose(){ $("#prPop").hidden = true; }
 $("#prBody").addEventListener("click", e => { const th = e.target.closest("[data-prcol]"); if(th){ e.stopPropagation(); prPopOpen(th); return; }
   if(e.target.closest("[data-prclr]")){ PR.cf = {}; PR.cs = null; prDraw(); }
-  if(e.target.closest("[data-prmore]")){ PR.lim = (PR.lim || 400) + 400; prDraw(); } }, true);
+  if(e.target.closest("[data-prmore]")){ PR.lim = (PR.lim || PR_LIM) + PR_STEP; prDraw(); } }, true);
 $("#prPop").addEventListener("input", e => { if(e.target.classList.contains("pp-q")){ PRP.q = e.target.value; const pos = e.target.selectionStart; prPopDraw(); const i = $("#prPop .pp-q"); i.focus(); i.setSelectionRange(pos, pos); } });
 $("#prPop").addEventListener("change", e => { const t = e.target;
   if(t.dataset.pp === "all"){ const vis = PRP.vis.map(([v]) => v); if(!PRP.sel) PRP.sel = new Set(PRP.all.map(([v]) => v)); vis.forEach(v => t.checked ? PRP.sel.add(v) : PRP.sel.delete(v)); prPopDraw(); return; }
@@ -72,7 +72,7 @@ function prCardHtml(x, i){
   </div>`;
 }
 function prDrawCards(L){
-  const lim = PR.lim || 400, LV = L.slice(0, lim);
+  const lim = PR.lim || PR_LIM, LV = L.slice(0, lim);
   $("#prBody").innerHTML = `<div class="pcd-list">${LV.map((x, i) => prCardHtml(x, i)).join("")}</div>${L.length > lim ? `<div class="pr-more"><button type="button" class="btn ghost sm" data-prmore="1">แสดงเพิ่ม (แสดง ${lim} จาก ${L.length})</button></div>` : ""}`;
   document.documentElement.classList.remove("prlock");
 }

@@ -116,7 +116,7 @@ with db() as con:
         con.execute("ALTER TABLE submissions ADD COLUMN late INTEGER NOT NULL DEFAULT 0")
     if "qty" not in cols:  # จำนวนที่นับ เช่น วัตถุดิบ Delay แยกห้อง (JSON)
         con.execute("ALTER TABLE submissions ADD COLUMN qty TEXT")
-    for c in ("remark", "action", "cause", "resp", "resp_by", "resp_at", "pd_cause", "pd_action", "pd_by", "pd_at", "notify_to", "supervisor", "pd_reply"):  # หมายเหตุ / การแก้ไข / สาเหตุ / ฝ่ายที่ตอบ (QC/PD) และผู้ตอบ
+    for c in ("remark", "action", "cause", "resp", "resp_by", "resp_at", "pd_cause", "pd_action", "pd_by", "pd_at", "notify_to", "supervisor", "pd_reply", "pd_remark"):  # หมายเหตุ / การแก้ไข / สาเหตุ / ฝ่ายที่ตอบ (QC/PD) และผู้ตอบ
         if c not in cols:
             con.execute(f"ALTER TABLE submissions ADD COLUMN {c} TEXT")
     if "noti_no" not in cols:  # เลข Noti (QC กรอกตอนพบปัญหา · PD ใช้ค้นเคส)
@@ -137,7 +137,7 @@ with db() as con:
 
 
 def is_video(fn: str) -> bool:
-    return Path(fn).suffix.lower() in VIDEO_EXT
+    return os.path.splitext(fn)[1].lower() in VIDEO_EXT
 
 
 def media_info(fn: str) -> dict:

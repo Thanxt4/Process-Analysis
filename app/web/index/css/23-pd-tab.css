@@ -36,3 +36,10 @@
 .pdr-h .pdc-st{margin-left:auto}
 .pdr-ph{margin-top:8px}
 @media(min-width:900px){#tab-pd{max-width:760px;margin:0 auto}}
+.pdc-edit{margin-top:12px;padding:12px;border-radius:12px;background:var(--slate-50,#f8fafc);border:1px solid var(--slate-200)}
+.pdc-et{font-weight:800;font-size:15px;color:var(--ink-strong);margin-bottom:8px}.pdc-et small{font-weight:500;color:var(--ink-muted);margin-left:6px}
+.pdc-edit label{display:block;font-weight:700;font-size:14px;margin-bottom:8px}
+.pdc-edit input,.pdc-edit textarea{display:block;width:100%;margin-top:4px;font:inherit;font-weight:400;font-size:16px;padding:10px 12px;border:2px solid var(--slate-300);border-radius:10px;background:#fff;box-sizing:border-box}
+.pdc-edit textarea{resize:vertical;min-height:56px}
+.pdc-edit input:focus,.pdc-edit textarea:focus{outline:0;border-color:var(--blue-600)}
+.pdc-edit .btn{width:100%;padding:12px}
