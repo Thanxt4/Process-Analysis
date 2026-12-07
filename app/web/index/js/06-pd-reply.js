@@ -14,6 +14,7 @@ function pdrReadHtml(d, compact){
   return `<div class="pdr-read ${compact ? "cp" : ""}">
     ${PDR_F.map(([k, l]) => row(l, d[k])).join("")}
     ${(d.extra || []).map(e => row(e.k, e.v)).join("")}
+    ${d.note ? `<p class="pdc-cn">${esc(d.note)}</p>` : ""}
     ${pdrPhotos(d)}
     ${d.by ? `<small class="pdr-by">${d.legacy ? "ตอบโดย" : "ปิดเคสโดย"} ${pdrBy(d)}${d.at ? ` · ${thDate(bizISO(d.at))} ${hm(d.at)} น.` : ""}</small>` : ""}</div>`;
 }

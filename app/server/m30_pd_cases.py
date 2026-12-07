@@ -18,7 +18,7 @@ def _pd_case(r: dict) -> dict:
             "area": f'{it.get("no", "")} {it.get("name", r["area_id"])}'.strip(), "zone": it.get("zone", ""), "topic": r.get("topic") or "",
             "inspector": r.get("inspector") or "", "notify_to": r.get("notify_to") or "", "supervisor": r.get("supervisor") or "",
             "note": "\n".join(n for n in notes if n.strip()) or (r.get("note") or ""), "qc_media": [media_info(f) for f in qc_imgs],
-            "closed": bool(d.get("closed")), "closed_by": d.get("by") or "", "closed_dept": d.get("dept") or "", "closed_at": d.get("at") or "",
+            "closed": bool(d.get("closed")), "closed_by": d.get("by") or "", "closed_dept": d.get("dept") or "", "closed_at": d.get("at") or "", "close_note": d.get("note") or "",
             "photos": [media_info(f) for f in (d.get("photos") or [])]}
 
 
@@ -114,6 +114,9 @@ async def api_pd_case_close(sid: str, request: Request):
     photos = await save_media(form, 0, rd, f"{sid}_pd{uuid.uuid4().hex[:4]}")
     ts = now().isoformat(timespec="seconds")
     out = {"closed": True, "by": u["name"], "by_id": u["emp_id"], "dept": u["dept"], "at": ts, "photos": photos}
+    note = _clean(str(form.get("note") or ""))[:1000]  # ข้อความตอนปิดเคส (ไม่บังคับ)
+    if note:
+        out["note"] = note
     with db() as con:
         con.execute("UPDATE submissions SET pd_reply=?, pd_by=?, pd_at=? WHERE id=?", (json.dumps(out, ensure_ascii=False), u["name"], ts, sid))
         row = con.execute("SELECT * FROM submissions WHERE id=?", (sid,)).fetchone()
