@@ -1,6 +1,6 @@
 /* ---------- แท็บ PD: ใส่เลข Noti / เลขเคส → เห็นเคส → ถ่ายรูป → ปิดเคส ----------
    เคส = ผลตรวจที่พบปัญหา · เลข Noti QC กรอกในฟอร์ม QC · เลขเคสวิ่งอัตโนมัติ · ไม่มีหัวข้อให้ PD ตอบ (ถ่ายรูป + ปิดเคสเท่านั้น) */
-const PDC = { items: [], files: {}, dr: {}, q: "", busy: false };  // files: sid → [{kind: "image"|"video", file, url, vurl?, poster?}] ที่เลือกไว้ รอปิดเคส · dr: sid → {noti, remark} ที่พิมพ์ค้างไว้ (ไม่หายเมื่อวาดการ์ดใหม่)
+const PDC = { items: [], files: {}, dr: {}, notes: {}, q: "", busy: false };  // files: sid → [{kind: "image"|"video", file, url, vurl?, poster?}] ที่เลือกไว้ รอปิดเคส · dr: sid → {noti, remark} ที่พิมพ์ค้างไว้ (ไม่หายเมื่อวาดการ์ดใหม่)
 const pdcCan = () => !!(ME && ME.dept === "PD");  // ใส่เลข Noti / Remark: เฉพาะ PD
 const cbxCan = () => !!(ME && (ME.dept === "PD" || ME.dept === "QC"));  // ถ่ายรูป/วิดีโอ + ปิดเคส / เปิดเคสอีกครั้ง: PD และ QC (QC ปิดเคสเองได้)
 const pdcFmt = iso => iso ? `${thDate(bizISO(iso))} ${hm(iso)} น.` : "";
@@ -20,6 +20,7 @@ function cbxInner(sid){
       <label class="btn ghost"><input type="file" accept="image/*,video/*" multiple data-pdcfile="${k}" hidden>เลือกรูป / วิดีโอจากเครื่อง</label></div>
     <small class="pdc-lim">วิดีโอยาวไม่เกิน ${CFG.max_video_sec || 15} วินาที · แนบรวมไม่เกิน ${CFG.max_images || 8} ไฟล์</small>
     <div class="pdc-pvs">${pdcPreview(sid)}</div>
+    <label class="pdc-note"><span>ข้อความ <small>(ไม่บังคับ)</small></span><textarea data-cbxnote="${k}" rows="2" maxlength="1000" placeholder="พิมพ์ข้อความเพิ่มเติม เช่น สิ่งที่แก้ไขแล้ว">${esc(PDC.notes[sid] || "")}</textarea></label>
     <button type="button" class="btn pdc-close" data-pdcclose="${k}" ${n && !PDC.busy ? "" : "disabled"}>${n ? `ปิดเคส (${n} ไฟล์${nvid ? ` · วิดีโอ ${nvid}` : ""})` : "ถ่ายรูป / วิดีโอก่อน แล้วกดปิดเคส"}</button>`;
 }
 const closeBox = sid => cbxCan() ? `<div class="pdc-act cbx" data-cbx="${esc(sid)}">${cbxInner(sid)}</div>` : "";
@@ -27,7 +28,7 @@ const cbxReopen = sid => cbxCan() ? `<div class="cbx-ro"><button type="button" c
 function cbxRefresh(sid){ document.querySelectorAll(".cbx").forEach(el => { if(el.dataset.cbx === sid) el.innerHTML = cbxInner(sid); }); }
 // เคสถูกปิด / เปิดใหม่ (c = เคสจากเซิร์ฟเวอร์) → อัปเดตทุกที่ที่แสดงเคสนี้อยู่ โดยไม่ต้องโหลดหน้าใหม่
 function pdcApply(sid, c){
-  const pdr = c.closed ? {closed: true, by: c.closed_by, dept: c.closed_dept, at: c.closed_at, photos: (c.photos || []).map(m => m.file)} : {};
+  const pdr = c.closed ? {closed: true, by: c.closed_by, dept: c.closed_dept, at: c.closed_at, note: c.close_note || "", photos: (c.photos || []).map(m => m.file)} : {};
   PDC.items = PDC.items.map(x => x.sid === sid ? c : x);
   if(PDC.items.some(x => x.sid === sid)) pdcDraw();
   if(typeof prevSubs !== "undefined" && prevSubs[sid]){  // ฟอร์ม QC: กล่องสถานะเคสใต้ผลตรวจ (รวมสำเนาในหน้าต่างขยายเต็มจอ)
@@ -61,7 +62,7 @@ function pdcCard(c){
     : (c.pd_remark ? `<p class="pdc-n"><b>Remark (PD):</b> ${esc(c.pd_remark)}</p>` : "");
   let foot;
   if(c.closed){
-    foot = `<div class="pdc-done"><b>ปิดเคสโดย ${pdrBy({by: c.closed_by, dept: c.closed_dept})}</b><small>${pdcFmt(c.closed_at)}</small>${pdrPhotos({photos: (c.photos || []).map(m => m.file)})}${cbxReopen(c.sid)}</div>`;
+    foot = `<div class="pdc-done"><b>ปิดเคสโดย ${pdrBy({by: c.closed_by, dept: c.closed_dept})}</b><small>${pdcFmt(c.closed_at)}</small>${c.close_note ? `<p class="pdc-cn">${esc(c.close_note)}</p>` : ""}${pdrPhotos({photos: (c.photos || []).map(m => m.file)})}${cbxReopen(c.sid)}</div>`;
   }else if(cbxCan()){
     foot = closeBox(c.sid);
   }else{
@@ -105,11 +106,12 @@ async function pdcClose(sid){
   const fd = new FormData();
   L.forEach(f => { if(f.kind === "video"){ fd.append("videos_0", f.file, f.file.name || "video.mp4"); fd.append("vposters_0", f.poster || new Blob(), "poster.jpg"); }
     else fd.append("images_0", f.file, f.file.name || "photo.jpg"); });
+  const nt = (PDC.notes[sid] || "").trim(); if(nt) fd.append("note", nt);
   PDC.busy = true; cbxRefresh(sid);
   const btns = cbxBtns("data-pdcclose", sid), say = t => btns.forEach(b => { b.disabled = true; b.textContent = t; }); say("กำลังปิดเคส…");
   try{
     const r = await upload(`/api/pd/case/${sid}/close`, "POST", fd, (a, t) => say(a < t ? `กำลังอัปโหลด ${Math.round(a / t * 100)}%` : "กำลังปิดเคส…"));
-    L.forEach(pdcRevoke); delete PDC.files[sid];
+    L.forEach(pdcRevoke); delete PDC.files[sid]; delete PDC.notes[sid];
     toast("ปิดเคสแล้ว ✓"); pdcApply(sid, r.case);
   }catch(err){ console.error("pd case close error:", err); toast("ปิดเคสไม่สำเร็จ: " + err.message, true); }
   finally{ PDC.busy = false; if(PDC.items.length) pdcDraw(); cbxRefresh(sid); }
@@ -141,6 +143,9 @@ document.addEventListener("change", e => {
   const inp = e.target.closest && e.target.closest("[data-pdcfile]"); if(!inp) return;
   const files = [...inp.files]; inp.value = ""; if(files.length) pdcAddFiles(inp.dataset.pdcfile, files);
 });
+// ข้อความตอนปิดเคส (ไม่บังคับ): จำไว้ทุกหน้าที่มีฟอมปิดเคส (แท็บ PD · ฟอร์ม QC · Present)
+document.addEventListener("input", e => { const cn = e.target.closest && e.target.closest("[data-cbxnote]"); if(!cn) return; PDC.notes[cn.dataset.cbxnote] = cn.value;
+  document.querySelectorAll("[data-cbxnote]").forEach(t => { if(t !== cn && t.dataset.cbxnote === cn.dataset.cbxnote) t.value = cn.value; }); });
 $("#pdcOut").addEventListener("input", e => {  // จำที่พิมพ์ไว้ — การ์ดถูกวาดใหม่ตอนเพิ่ม/เอารูปออก ต้องไม่ทำให้ข้อความหาย
   const n = e.target.closest("[data-pdcnoti]"), r = e.target.closest("[data-pdcremark]");
   if(n) (PDC.dr[n.dataset.pdcnoti] = PDC.dr[n.dataset.pdcnoti] || {}).noti = n.value;

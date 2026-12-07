@@ -62,3 +62,9 @@ article.pdc.closed{border-left-color:var(--green-600)}
 .pb-oh .cno,.srr .cno,.fu-irow .cno,.fu-src .cno{margin-left:6px}
 /* ปุ่มปิดเคสในช่องรูปของคอลัมน์ฟ้า (ตาราง Present) */
 .pr-t td .pr-closebtn{background:var(--green-600);color:#fff;border:0;border-radius:8px;padding:6px 12px;font-weight:800;font-size:13px;cursor:pointer;white-space:nowrap}
+/* ข้อความตอนปิดเคส (ไม่บังคับ) */
+.pdc-note{display:flex;flex-direction:column;gap:4px;margin:10px 0 4px;font-size:13px;font-weight:700;color:#334155}
+.pdc-note small{font-weight:500;color:#94a3b8}
+.pdc-note textarea{width:100%;box-sizing:border-box;min-height:56px;padding:8px 10px;border:1px solid #cbd5e1;border-radius:10px;font:inherit;font-weight:400;font-size:14px;resize:vertical;background:#fff}
+.pdc-note textarea:focus{outline:2px solid #93c5fd;border-color:#3b82f6}
+.pdc-cn{margin:6px 0;padding:8px 10px;border-radius:10px;background:#f0f9ff;border-left:3px solid #0ea5e9;font-size:13.5px;color:#0f172a;white-space:pre-wrap;overflow-wrap:anywhere}
