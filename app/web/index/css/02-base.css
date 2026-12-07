@@ -342,3 +342,15 @@ textarea{min-height:96px;resize:vertical}
 .namechips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .namechips button{border:1.5px solid var(--line);background:#fff;border-radius:99px;padding:7px 14px;font-weight:600;font-size:14px}
 .namechips button.on{background:var(--navy);border-color:var(--navy);color:#fff}
+/* มือถือ: หัวผลการตรวจจัด 3 แถว (สถานะ + ผู้ตรวจ · เลขเคส + เวลา · ปุ่ม) ไม่ล้นจอ */
+@media (max-width:640px){
+  .sub{min-width:0;overflow-wrap:anywhere}
+  .sub .h{flex-wrap:wrap;gap:6px 8px}
+  .sub .h b{flex:1 1 calc(100% - 120px);min-width:0}
+  .sub .h .cno{order:2}
+  .sub .h .note{order:3;flex:1 1 auto;white-space:nowrap;font-size:13px}
+  .sub .h .zoom{order:4;margin-left:auto}
+  .sub .h .fumk,.sub .h .edit,.sub .h .del{order:5}
+  .sub .thumbs{grid-template-columns:repeat(4,1fr)}
+  .subfull .sub .h{padding-right:44px}
+}
