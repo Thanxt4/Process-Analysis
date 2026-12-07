@@ -21,7 +21,7 @@ function cbxInner(sid){
     <small class="pdc-lim">วิดีโอยาวไม่เกิน ${CFG.max_video_sec || 15} วินาที · แนบรวมไม่เกิน ${CFG.max_images || 8} ไฟล์</small>
     <div class="pdc-pvs">${pdcPreview(sid)}</div>
     <label class="pdc-note"><span>ข้อความ <small>(ไม่บังคับ)</small></span><textarea data-cbxnote="${k}" rows="2" maxlength="1000" placeholder="พิมพ์ข้อความเพิ่มเติม เช่น สิ่งที่แก้ไขแล้ว">${esc(PDC.notes[sid] || "")}</textarea></label>
-    <button type="button" class="btn pdc-close" data-pdcclose="${k}" ${n && !PDC.busy ? "" : "disabled"}>${n ? `ปิดเคส (${n} ไฟล์${nvid ? ` · วิดีโอ ${nvid}` : ""})` : "ถ่ายรูป / วิดีโอก่อน แล้วกดปิดเคส"}</button>`;
+    ${n ? `<button type="button" class="btn pdc-close" data-pdcclose="${k}" ${PDC.busy ? "disabled" : ""}>ปิดเคส (${n} ไฟล์${nvid ? ` · วิดีโอ ${nvid}` : ""})</button>` : ""}`;
 }
 const closeBox = sid => cbxCan() ? `<div class="pdc-act cbx" data-cbx="${esc(sid)}">${cbxInner(sid)}</div>` : "";
 const cbxReopen = sid => cbxCan() ? `<div class="cbx-ro"><button type="button" class="btn ghost sm" data-pdcreopen="${esc(sid)}">เปิดเคสอีกครั้ง</button></div>` : "";
@@ -72,11 +72,13 @@ function pdcCard(c){
 }
 /* ดูเคสตามประเภท / พื้นที่ / สถานะ (เฉพาะผลตรวจที่พบปัญหา) · แต่ละเคสแนบรูป + พิมพ์ข้อความ แล้วปิดเคสได้เลย */
 function pdcBrDraw(){
-  const f = PDC.f, c = PDC.counts, seg = (k, opts) => `<div class="seg pdc-seg">${opts.map(([v, l]) => `<button type="button" data-pdcf="${k}" data-v="${esc(v)}" class="${PDC.mode === "b" && String(f[k]) === String(v) ? "on" : ""}">${l}</button>`).join("")}</div>`;
+  const f = PDC.f, c = PDC.counts, on = (k, v) => PDC.mode === "b" && String(f[k]) === String(v),
+    seg = (k, opts, lab) => `<div class="seg pdc-seg">${opts.map(([v, l]) => `<button type="button" data-pdcf="${k}" data-v="${esc(v)}" class="${on(k, v) ? "on" : ""}">${l}</button>`).join("")}</div>`
+      + `<label class="pdc-dd"><span>${lab}</span><select data-pdcs="${k}">${PDC.mode === "b" ? "" : `<option value="" selected disabled>—</option>`}${opts.map(([v, l]) => `<option value="${esc(v)}" ${on(k, v) ? "selected" : ""}>${l}</option>`).join("")}</select></label>`;
   const pls = [...new Set(["PF1", "PF2", ...(PDC.plants || [])])].sort();
   $("#pdcBr").innerHTML = `<div class="pdc-bh"><b>ดูเคสที่พบปัญหา</b><small>เลือกประเภท / พื้นที่ แล้วแตะเคสเพื่อแนบรูปและพิมพ์ข้อความ</small></div>
-    <div class="pdc-fs">${seg("deck", [["", "ทั้งหมด"], ["pc", "Process Control"], ["gmp", "GMP"]])}${seg("plant", [["", "ทุกพื้นที่"], ...pls.map(p => [p, p])])}
-      ${seg("state", [["open", `รอปิดเคส${c ? ` (${c.open})` : ""}`], ["closed", `ปิดแล้ว${c ? ` (${c.closed})` : ""}`], ["all", "ทั้งหมด"]])}${seg("days", [["7", "7 วัน"], ["30", "30 วัน"], ["90", "90 วัน"]])}</div>`;
+    <div class="pdc-fs">${seg("deck", [["", "ทั้งหมด"], ["pc", "Process Control"], ["gmp", "GMP"]], "ประเภท")}${seg("plant", [["", "ทุกพื้นที่"], ...pls.map(p => [p, p])], "พื้นที่")}
+      ${seg("state", [["open", `รอปิดเคส${c ? ` (${c.open})` : ""}`], ["closed", `ปิดแล้ว${c ? ` (${c.closed})` : ""}`], ["all", "ทั้งหมด"]], "สถานะ")}${seg("days", [["7", "7 วัน"], ["30", "30 วัน"], ["90", "90 วัน"]], "ช่วงเวลา")}</div>`;
 }
 async function pdcBrowse(){
   PDC.mode = "b"; pdcBrDraw(); pdcDraw("กำลังโหลดเคส…");
@@ -158,6 +160,8 @@ async function pdcReopen(sid){
 $("#pdcGo").addEventListener("click", pdcSearch);
 $("#pdcBr").addEventListener("click", e => { const b = e.target.closest("[data-pdcf]"); if(!b) return;
   PDC.f[b.dataset.pdcf] = b.dataset.v; store.set("pc_pdcf", JSON.stringify(PDC.f)); $("#pdcQ").value = ""; pdcBrowse(); });
+$("#pdcBr").addEventListener("change", e => { const sel = e.target.closest("[data-pdcs]"); if(!sel) return;
+  PDC.f[sel.dataset.pdcs] = sel.value; store.set("pc_pdcf", JSON.stringify(PDC.f)); $("#pdcQ").value = ""; pdcBrowse(); });
 $("#pdcQ").addEventListener("keydown", e => { if(e.key === "Enter"){ e.preventDefault(); pdcSearch(); } });
 // ฟอมปิดเคสอยู่ได้หลายหน้า (แท็บ PD · ฟอร์ม QC · Present) → รับเหตุการณ์ที่ document
 document.addEventListener("change", e => {
