@@ -195,3 +195,13 @@ body.op-on .bd-grid>.bd-card{z-index:auto!important}
 .bhtx-d{flex:1;min-width:0;background:#f6f8fc;border-radius:22px;overflow:hidden;padding-bottom:16px;box-shadow:0 16px 36px -26px rgba(15,23,42,.55);border:1px solid #e2e8f0}
 .bhtx-d .bdr-hero .tm-x{display:none}
 @media(max-width:700px){.bhtx-p{flex-direction:column}.bhtx-rk{position:static;flex-direction:row;width:auto}}
+/* การ์ด 5 หม้อ (หน้า Dashboard) แบบกระชับ: เห็นครบในจอเดียว · หน้าขยาย (#bhtX) ไม่กระทบ */
+.bd-hold .bht{gap:7px;padding:11px 11px 10px}
+.bd-hold .bht-h b{font-size:18px}.bd-hold .bht-h small{font-size:12px}.bd-hold .bht-n{width:30px;height:30px;font-size:15px}.bd-hold .bht-g{width:42px;height:42px}
+.bd-hold .bht-st{padding:5px 6px;gap:2px}.bd-hold .bht-st small{font-size:11px}.bd-hold .bht-st b{font-size:13.5px}
+.bd-hold .bht-tr,.bd-hold .bht-pk{font-size:11.5px}.bd-hold .bht-sp{height:24px}.bd-hold .bht-pk{display:none}
+.bd-hold .bht ul{gap:6px}.bd-hold .bht li{padding:5px 8px 6px}
+.bd-hold .bht li>div b{font-size:13px!important;line-height:1.3}.bd-hold .bht li>div em{font-size:12px!important}
+.bd-hold .bht li i{margin:2px 0}.bd-hold .bht li small span{font-size:12px!important;padding:2px 0!important}
+.bd-hold .bht-pg{display:none}
+.bd-hold .bht-rc span{font-size:12px!important;padding:3px 0}.bd-hold .bht-rc>small{font-size:11px}.bd-hold .bht-rc span i{font-size:11.5px}

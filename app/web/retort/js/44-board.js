@@ -180,13 +180,13 @@ function bdHoldTop(L, q, fmt, PV) {
   L = L.filter(x => x.retort); const RG = bdRange(), DAY = 864e5, d0 = new Date(RG.from), nd = Math.max(1, Math.round((new Date(RG.to) - d0) / DAY) + 1), pv = bdCount((PV || []).filter(x => x.retort), x => x.retort), pvm = new Map(pv); const R = bdCount(L, x => x.retort).slice(0, 5); if (!R.length) return "";
   const mx = R[0][1];
   const card = ([ret, n], i) => { const A = L.filter(x => x.retort === ret), Hd = A.filter(x => x.impact === "hold");
-    const P = bdCount(A, x => x.category).slice(0, 4);
-    const tk = x => `${x.date || ""} ${x.time || ""}`, rec = [...A].sort((p, r) => tk(r) < tk(p) ? -1 : 1).slice(0, 3), last = rec[0], sh = bdCount(A, x => x.shift).sort((p, r) => String(p[0]).localeCompare(String(r[0])));
+    const P = bdCount(A, x => x.category).slice(0, 3);
+    const tk = x => `${x.date || ""} ${x.time || ""}`, rec = [...A].sort((p, r) => tk(r) < tk(p) ? -1 : 1).slice(0, 1), last = rec[0], sh = bdCount(A, x => x.shift).sort((p, r) => String(p[0]).localeCompare(String(r[0])));
     const pn = pvm.get(ret) || 0, chg = pn ? Math.round((n - pn) / pn * 100) : null, nc = A.filter(x => !causeText(x)).length;
     const days = new Array(nd).fill(0); A.forEach(x => { const k = Math.round((new Date(x.date) - d0) / DAY); if (k >= 0 && k < nd) days[k]++; });
     const dm = Math.max(1, ...days), sp = days.map((v, k) => `${(k / Math.max(1, nd - 1) * 100).toFixed(1)},${(28 - v / dm * 26).toFixed(1)}`).join(" ");
     const pg = bdCount(A.filter(x => x.program), x => x.program).slice(0, 2), worst = days.indexOf(dm);
-    const prob = ([c, v]) => { const C = bdCount(A.filter(x => x.category === c), x => causeText(x) || BD_NOCAUSE).slice(0, 3);
+    const prob = ([c, v]) => { const C = bdCount(A.filter(x => x.category === c), x => causeText(x) || BD_NOCAUSE).slice(0, 1);
       return `<li><div><b>${esc(catById(c)?.name || "หัวข้อที่ถูกลบ")}</b><em>${v}<s> ครั้ง · ${bdPct(v, n)}%</s></em></div><i><u style="width:${v / n * 100}%"></u></i>
         <small>${C.map(([k, m]) => `<span><t>${esc(k)}</t><s>${m}</s></span>`).join("")}</small></li>`; };
     return `<button type="button" class="bht r${i + 1}" data-bdret="${esc(ret)}" data-bdcat="${esc(P[0][0])}" style="animation-delay:${i * 70}ms">
