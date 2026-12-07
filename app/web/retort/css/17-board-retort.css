@@ -169,3 +169,19 @@ body.op-on{overflow:hidden}
 #bhtX .bht-rc span{font-size:15px}#bhtX .bht-rc span i{font-size:13.5px}
 @media(max-width:1300px){#bhtX .bht-g5{grid-template-columns:repeat(3,minmax(0,1fr))!important}}@media(max-width:800px){#bhtX .bht-g5{grid-template-columns:1fr!important}}
 body.op-on .bd-grid>.bd-card{z-index:auto!important}
+/* อ่านง่าย: ปัญหาเป็นบล็อก · สาเหตุเป็นแถว (ชื่อ ซ้าย / จำนวน ขวา) · พบล่าสุดแยกบรรทัด */
+.bht ul{gap:12px}
+.bht li{padding:9px 10px 10px;border-radius:12px;background:#fff;border:1px solid #eef2f7;border-left:4px solid var(--a)}
+.bht li>div{flex-direction:column;align-items:flex-start!important;gap:1px!important}
+.bht li>div b{font-size:15px!important;line-height:1.35}
+.bht li>div em{font-size:13px!important}
+.bht li small{display:flex!important;flex-direction:column;gap:0!important;margin-top:2px}
+.bht li small span{display:flex!important;justify-content:space-between;align-items:flex-start;gap:8px;background:none!important;border:0!important;border-top:1px dashed #eef2f7!important;
+  border-radius:0!important;padding:4px 0!important;white-space:normal!important;font-size:13px!important;color:#334155!important;line-height:1.35}
+.bht li small span:first-child{border-top:0!important}
+.bht li small t{flex:1;min-width:0}
+.bht li small s{flex:none;text-decoration:none;font-weight:800;color:#0f172a!important;background:#f1f5f9;border-radius:6px;padding:0 6px;font-size:12px}
+.bht-pg span{font-size:13px}
+.bht-rc{gap:0}.bht-rc span{padding:6px 0;border-top:1px dashed #eef2f7;font-size:13.5px!important}.bht-rc>small+span{border-top:0}
+.bht-rc span b{display:block}
+#bhtX .bht li small span{font-size:14.5px!important}#bhtX .bht li>div b{font-size:17px!important}

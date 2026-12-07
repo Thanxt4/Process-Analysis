@@ -188,7 +188,7 @@ function bdHoldTop(L, q, fmt, PV) {
     const pg = bdCount(A.filter(x => x.program), x => x.program).slice(0, 2), worst = days.indexOf(dm);
     const prob = ([c, v]) => { const C = bdCount(A.filter(x => x.category === c), x => causeText(x) || BD_NOCAUSE).slice(0, 3);
       return `<li><div><b>${esc(catById(c)?.name || "หัวข้อที่ถูกลบ")}</b><em>${v}<s> ครั้ง · ${bdPct(v, n)}%</s></em></div><i><u style="width:${v / n * 100}%"></u></i>
-        <small>${C.map(([k, m]) => `<span>${esc(k)}${C.length > 1 || m < v ? ` <s>×${m}</s>` : ""}</span>`).join("")}</small></li>`; };
+        <small>${C.map(([k, m]) => `<span><t>${esc(k)}</t><s>${m}</s></span>`).join("")}</small></li>`; };
     return `<button type="button" class="bht r${i + 1}" data-bdret="${esc(ret)}" data-bdcat="${esc(P[0][0])}" style="animation-delay:${i * 70}ms">
       <div class="bht-h"><span class="bht-n">${i + 1}</span><div><b>${esc(ret)}</b><small>${n} ครั้ง · ${bdCount(A, x => x.category).length} หัวข้อ</small></div>
         <svg class="bht-g" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15" class="t"/><circle cx="18" cy="18" r="15" class="p" pathLength="100" stroke-dasharray="${Math.round(n / L.length * 100)} 100"/><text x="18" y="21.5">${Math.round(n / L.length * 100)}%</text></svg></div>
