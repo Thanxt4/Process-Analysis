@@ -166,7 +166,6 @@ document.addEventListener("change", e => {
   const inp = e.target.closest && e.target.closest("[data-pdcfile]"); if(!inp) return;
   const files = [...inp.files]; inp.value = ""; if(files.length) pdcAddFiles(inp.dataset.pdcfile, files);
 });
-// ข้อความตอนปิดเคส (ไม่บังคับ): จำไว้ทุกหน้าที่มีฟอมปิดเคส (แท็บ PD · ฟอร์ม QC · Present)
 $("#pdcOut").addEventListener("input", e => {  // จำที่พิมพ์ไว้ — การ์ดถูกวาดใหม่ตอนเพิ่ม/เอารูปออก ต้องไม่ทำให้ข้อความหาย
   const n = e.target.closest("[data-pdcnoti]"), r = e.target.closest("[data-pdcremark]");
   if(n) (PDC.dr[n.dataset.pdcnoti] = PDC.dr[n.dataset.pdcnoti] || {}).noti = n.value;
