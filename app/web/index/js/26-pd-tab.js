@@ -20,7 +20,6 @@ function cbxInner(sid){
       <label class="btn ghost"><input type="file" accept="image/*,video/*" multiple data-pdcfile="${k}" hidden>เลือกรูป / วิดีโอจากเครื่อง</label></div>
     <small class="pdc-lim">วิดีโอยาวไม่เกิน ${CFG.max_video_sec || 15} วินาที · แนบรวมไม่เกิน ${CFG.max_images || 8} ไฟล์</small>
     <div class="pdc-pvs">${pdcPreview(sid)}</div>
-    <label class="pdc-note"><span>ข้อความ <small>(ไม่บังคับ)</small></span><textarea data-cbxnote="${k}" rows="2" maxlength="1000" placeholder="พิมพ์ข้อความเพิ่มเติม เช่น สิ่งที่แก้ไขแล้ว">${esc(PDC.notes[sid] || "")}</textarea></label>
     ${n ? `<button type="button" class="btn pdc-close" data-pdcclose="${k}" ${PDC.busy ? "disabled" : ""}>ปิดเคส (${n} ไฟล์${nvid ? ` · วิดีโอ ${nvid}` : ""})</button>` : ""}`;
 }
 const closeBox = sid => cbxCan() ? `<div class="pdc-act cbx" data-cbx="${esc(sid)}">${cbxInner(sid)}</div>` : "";
@@ -127,7 +126,6 @@ async function pdcClose(sid){
   const fd = new FormData();
   L.forEach(f => { if(f.kind === "video"){ fd.append("videos_0", f.file, f.file.name || "video.mp4"); fd.append("vposters_0", f.poster || new Blob(), "poster.jpg"); }
     else fd.append("images_0", f.file, f.file.name || "photo.jpg"); });
-  const nt = (PDC.notes[sid] || "").trim(); if(nt) fd.append("note", nt);
   PDC.busy = true; cbxRefresh(sid);
   const btns = cbxBtns("data-pdcclose", sid), say = t => btns.forEach(b => { b.disabled = true; b.textContent = t; }); say("กำลังปิดเคส…");
   try{
@@ -168,9 +166,6 @@ document.addEventListener("change", e => {
   const inp = e.target.closest && e.target.closest("[data-pdcfile]"); if(!inp) return;
   const files = [...inp.files]; inp.value = ""; if(files.length) pdcAddFiles(inp.dataset.pdcfile, files);
 });
-// ข้อความตอนปิดเคส (ไม่บังคับ): จำไว้ทุกหน้าที่มีฟอมปิดเคส (แท็บ PD · ฟอร์ม QC · Present)
-document.addEventListener("input", e => { const cn = e.target.closest && e.target.closest("[data-cbxnote]"); if(!cn) return; PDC.notes[cn.dataset.cbxnote] = cn.value;
-  document.querySelectorAll("[data-cbxnote]").forEach(t => { if(t !== cn && t.dataset.cbxnote === cn.dataset.cbxnote) t.value = cn.value; }); });
 $("#pdcOut").addEventListener("input", e => {  // จำที่พิมพ์ไว้ — การ์ดถูกวาดใหม่ตอนเพิ่ม/เอารูปออก ต้องไม่ทำให้ข้อความหาย
   const n = e.target.closest("[data-pdcnoti]"), r = e.target.closest("[data-pdcremark]");
   if(n) (PDC.dr[n.dataset.pdcnoti] = PDC.dr[n.dataset.pdcnoti] || {}).noti = n.value;
