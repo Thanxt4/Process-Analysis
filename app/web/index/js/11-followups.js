@@ -85,7 +85,7 @@ function renderFollow(){
     : `<div class="card fu-empty">${q ? `ไม่พบเรื่องที่ค้นหา "${esc(FU.q.trim())}"` : FU.filter === "active" ? "ไม่มีเรื่องค้าง · กด <b>เพิ่มเรื่อง</b> เพื่อเปิดเรื่องใหม่" : "ไม่มีเรื่องในหมวดนี้"}</div>`;
   // ปัญหาที่พบล่าสุด: แสดงเฉพาะเรื่องที่ติดตามแล้ว แยกตามวัน · เรียงวันที่ได้ · มีสถานะการติดตาม
   const asc = FU.issSort === "asc", open = store.get("pc_fuiss", "1") === "1";
-  const fl = FU.issues.map(i => ({i, x: fuOf(i.sid)})).filter(r => r.x && (!q || [r.i.no, r.i.name, r.i.zone, r.i.note, r.i.inspector, r.x.owner, r.x.title].join(" ").toLowerCase().includes(q)))
+  const fl = FU.issues.map(i => ({i, x: fuOf(i.sid)})).filter(r => r.x && (!q || [r.i.no, r.i.name, r.i.zone, r.i.note, r.i.inspector, r.i.case_code, r.i.noti_no, r.x.owner, r.x.title].join(" ").toLowerCase().includes(q)))
     .sort((p, q) => (p.i.round === q.i.round ? (p.i.at < q.i.at ? -1 : 1) : (p.i.round < q.i.round ? -1 : 1)) * (asc ? 1 : -1));
   const days = [...new Set(fl.map(r => r.i.round))];
   const nDone = fl.filter(r => r.x.status === "done").length;
@@ -93,11 +93,11 @@ function renderFollow(){
     <div class="fu-isort"><span>เรียงวันที่</span><div class="fu-seg"><button type="button" data-issort="desc" class="${asc ? "" : "on"}">ใหม่ → เก่า</button><button type="button" data-issort="asc" class="${asc ? "on" : ""}">เก่า → ใหม่</button></div></div>
     ${days.map(d => { const rs = fl.filter(r => r.i.round === d);
       return `<div class="fu-iday"><b>${thDate(d)}</b><span>${rs.length} เรื่อง${rs.some(r => r.x.status !== "done") ? ` · ค้าง ${rs.filter(r => r.x.status !== "done").length}` : " · เสร็จหมดแล้ว"}</span></div>` + rs.map(({i, x}) => {
-        const wait = x.src_info && x.src_info.pd_by ? `<span class="pdwait ok" style="margin:0">PD ปิดเคสแล้ว</span>` : "";
+        const wait = x.src_info && x.src_info.pd_by ? `<span class="pdwait ok" style="margin:0">ปิดเคสแล้ว</span>` : "";
         const last = [...(x.notes || [])].reverse().find(m => m.kind !== "status" && m.kind !== "chat");
         return `<div class="fu-irow st-${x.status}" data-fuissv="${i.sid}">${i.thumb ? `<img src="${i.thumb.thumb}" loading="lazy" alt="">` : ""}<div class="t">
           <div class="fu-l1"><span class="fu-st st-${x.status}">${FU_ST[x.status]}</span>${x.urgent && x.status !== "done" ? `<span class="fu-urg">ด่วน</span>` : ""}${fuOver(x) ? `<span class="fu-urg">เกินกำหนด</span>` : ""}${wait}</div>
-          <b>${esc(i.no)} ${esc(i.name)}</b><small>${esc(i.zone)} · ${hm(i.at)} น. · ${nmd(i.inspector)}${x.owner ? ` · ผู้รับผิดชอบ ${esc(x.owner)}` : ""}${x.due ? ` · กำหนด ${fuDueTxt(x)}` : ""}</small>${i.note ? `<p>${esc(i.note)}</p>` : ""}
+          <b>${esc(i.no)} ${esc(i.name)}</b><small>${esc(i.zone)} · ${hm(i.at)} น. · ${nmd(i.inspector)}${caseLbl(i) ? ` · เคส ${esc(caseLbl(i))}` : ""}${x.owner ? ` · ผู้รับผิดชอบ ${esc(x.owner)}` : ""}${x.due ? ` · กำหนด ${fuDueTxt(x)}` : ""}</small>${i.note ? `<p>${esc(i.note)}</p>` : ""}
           ${last ? `<div class="fu-last">${esc(last.text)} <i>· ${esc(last.by)} ${fuAt(last.at)}</i></div>` : ""}</div></div>`; }).join(""); }).join("")}
     </details>` : `<div class="card fu-empty" style="margin-bottom:12px">ยังไม่มีปัญหาที่ติดตามใน ${FU.days} วันล่าสุด · กด <b>＋ ติดตาม</b> ในผลตรวจที่พบปัญหา (หน้า Checklist) เพื่อเริ่มติดตาม</div>`;
   const box = $("#fuIssBox"); if(box) box.ontoggle = () => store.set("pc_fuiss", box.open ? "1" : "0");
@@ -132,7 +132,7 @@ function fuRenderSheet0(){
   const c = FU.cur, old = !!c.id, si = c.src_info;
   const notes = old ? [{at: c.created_at, by: c.created_by, text: "เปิดเรื่อง", kind: "open"}, ...(c.notes || []).filter(m => m.kind !== "chat")] : [];
   $("#fuBody").innerHTML = `
-    ${si ? `<div class="fu-src"><b>มาจากผลตรวจที่พบปัญหา</b> · ${esc(si.no)} ${esc(si.name)}<br><span class="note">${esc(si.zone)} · ${thDate(si.round)} · ตรวจโดย ${nmd(si.inspector)}</span>
+    ${si ? `<div class="fu-src"><b>มาจากผลตรวจที่พบปัญหา</b> · ${esc(si.no)} ${esc(si.name)}<br><span class="note">${esc(si.zone)} · ${thDate(si.round)} · ตรวจโดย ${nmd(si.inspector)}</span>${caseChip(si, 1)}
       ${si.note ? `<p>${esc(si.note)}</p>` : ""}<div class="sub" style="border:0;padding:0;margin:0;background:none">${respBlock({...si, status: "พบปัญหา"})}</div>${(si.media || []).length ? `<div class="thumbs">${si.media.map(m => `<div><img src="${m.thumb}" data-full="${m.poster}" loading="lazy" alt="" ${m.kind === "video" ? `data-video="${m.url}"` : ""}></div>`).join("")}</div>` : ""}</div>` : ""}
     ${old ? `<div class="fu-chat"><div class="ch"><b>แชทถามตอบ</b><span id="fuChN"></span></div><div class="fu-msgs" id="fuMsgs"><div class="empty">กำลังโหลด…</div></div>
       <div class="fu-chin"><button type="button" class="igat" data-tagbtn data-for="fuChatIn" title="แท็กชื่อ">@</button><input type="text" id="fuChatIn" maxlength="1000" placeholder="พิมพ์ข้อความ ถาม/ตอบ… (@ เพื่อแท็ก)" autocomplete="off"><button type="button" class="send" id="fuChatSend">ส่ง</button></div></div>` : ""}

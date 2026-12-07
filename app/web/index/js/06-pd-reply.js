@@ -1,7 +1,9 @@
-/* ---------- สถานะเคสฝั่ง PD: PD ค้นเคสด้วย Noti No / เลขเคสที่แท็บ PD → ถ่ายรูป → ปิดเคส (ไม่มีหัวข้อให้ตอบแล้ว)
+/* ---------- สถานะเคส: PD ค้นเคสด้วย Noti No / เลขเคสที่แท็บ PD → ถ่ายรูป → ปิดเคส · QC ปิดเคสเองได้จากใต้ผลตรวจที่พบปัญหา (ไม่มีหัวข้อให้ตอบแล้ว)
    คำตอบเก่า (Containment / Root Cause / ...) ยังอ่านได้ แต่ไม่มีช่องให้กรอกอีก ---------- */
 const PDR_F = [["containment", "Containment Action"], ["rca", "Root Cause Analysis"], ["corrective", "Corrective Action"], ["preventive", "Preventive Action"]];  // อ่านคำตอบเก่าเท่านั้น
 const pdrEmpty = d => !d || !d.closed;  // ยังไม่ปิดเคส
+// บัญชีที่ถ่ายรูปปิดเคส: ชื่อ + แผนก (PD / QC) ที่บันทึกไว้ตอนปิด · เคสเก่าที่ไม่มีแผนกใช้ป้ายแผนกจากทะเบียนผู้ใช้
+const pdrBy = d => d.dept ? `${esc(d.by)}<span class="dpt d-${esc(d.dept)}">${esc(d.dept)}</span>` : nmd(d.by);
 const isVidFile = f => /\.(mp4|mov|m4v|webm|3gp)$/i.test(String(f || ""));
 const pdrPhotos = d => (d && d.photos || []).length ? `<div class="thumbs pdr-ph">${d.photos.map(f => isVidFile(f)
   ? `<div class="isv"><img src="/t/${esc(f)}" data-full="/uploads/${esc(f)}.jpg" data-video="/uploads/${esc(f)}" loading="lazy" alt=""><span class="vbadge">▶</span></div>`
@@ -13,14 +15,14 @@ function pdrReadHtml(d, compact){
     ${PDR_F.map(([k, l]) => row(l, d[k])).join("")}
     ${(d.extra || []).map(e => row(e.k, e.v)).join("")}
     ${pdrPhotos(d)}
-    ${d.by ? `<small class="pdr-by">${d.legacy ? "ตอบโดย" : "ปิดเคสโดย"} ${nmd(d.by)}${d.at ? ` · ${thDate(bizISO(d.at))} ${hm(d.at)} น.` : ""}</small>` : ""}</div>`;
+    ${d.by ? `<small class="pdr-by">${d.legacy ? "ตอบโดย" : "ปิดเคสโดย"} ${pdrBy(d)}${d.at ? ` · ${thDate(bizISO(d.at))} ${hm(d.at)} น.` : ""}</small>` : ""}</div>`;
 }
 const I_PD = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 9l-5 5M5 21l4-1 11-11a2.1 2.1 0 0 0-3-3L6 17l-1 4Z"/></svg>`;
 const caseTag = s => `เคส ${esc(caseLbl(s) || "#-")}${s.noti_no ? ` · Noti ${esc(s.noti_no)}` : ""}`;
-function pdPanel(s){  // สถานะเคสใต้ผลตรวจที่พบปัญหา (อ่านอย่างเดียว · ปิดเคสที่แท็บ PD)
+function pdPanel(s){  // สถานะเคสใต้ผลตรวจที่พบปัญหา · PD / QC ถ่ายรูปปิดเคสได้ตรงนี้ (ฟอมเดียวกับแท็บ PD) · แผนกอื่นดูอย่างเดียว
   if(s.status !== "พบปัญหา") return "";
   const d = s.pdr || {}, open = pdrEmpty(d);
-  return `<div class="pdr" data-pdr="${s.id}"><div class="pdr-h"><span class="pdr-t">${I_PD}${caseTag(s)}</span><span class="pdc-st ${open ? "open" : "done"}">${open ? "รอ PD ปิดเคส" : "ปิดเคสแล้ว"}</span></div>${open ? "" : pdrReadHtml(d)}</div>`;
+  return `<div class="pdr" data-pdr="${s.id}"><div class="pdr-h"><span class="pdr-t">${I_PD}${caseTag(s)}</span><span class="pdc-st ${open ? "open" : "done"}">${open ? "รอปิดเคส" : "ปิดเคสแล้ว"}</span></div>${open ? closeBox(s.id) : pdrReadHtml(d) + cbxReopen(s.id)}</div>`;
 }
 let editingId = null, prevSubs = {};
 async function renderPrev(){
@@ -29,7 +31,7 @@ async function renderPrev(){
   setTimeout(drawIg, 0);
   const editable = canEdit(sheetItem.round);
   $("#prevWrap").innerHTML = subs.length ? `<h4>ผลการตรวจในรอบ${sheetItem.round===CFG.current_round?"นี้":" "+thDate(sheetItem.round)} (${subs.length})</h4>` + subs.map(s => `
-    <div class="sub ${s.id===editingId?"being-edited":""}"><div class="h"><span class="pill ${s.status==="พบปัญหา"?"ng":s.status===NO_ACT?"na":"ok"}">${esc(s.status)}</span><b>${s.topic?esc(s.topic)+" · ":""}${nmd(s.inspector)}</b>
+    <div class="sub ${s.id===editingId?"being-edited":""}"><div class="h"><span class="pill ${s.status==="พบปัญหา"?"ng":s.status===NO_ACT?"na":"ok"}">${esc(s.status)}</span><b>${s.topic?esc(s.topic)+" · ":""}${nmd(s.inspector)}</b>${s.status === "พบปัญหา" ? caseChip(s) : ""}
       <span class="note">${thDate(bizISO(s.created_at))} ${hm(s.created_at)} น.${s.late?`<span class="tag-late">ส่งย้อนหลัง</span>`:""}${s.edited_at?`<span class="tag-ed" title="${esc(editSummary(s))}">แก้ไขแล้ว ${hm(s.edited_at)} น.</span>`:""}</span><button class="zoom" data-id="${s.id}" title="ขยายเต็มหน้าจอ" aria-label="ขยายเต็มหน้าจอ"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>ขยาย</button>${s.status==="พบปัญหา"?`<button class="fumk" data-id="${s.id}" title="เปิดเรื่องที่ต้องติดตามจากผลตรวจนี้">${FU.items.some(x => (x.src||{}).sid === s.id) ? "✓ ติดตามแล้ว" : "＋ ติดตาม"}</button>`:""}${editable&&canReport()?`<button class="edit" data-id="${s.id}">แก้ไข</button><button class="del" data-id="${s.id}">ลบ</button>`:""}</div>
       ${s.pages.map((p,i)=>`${s.pages.length>1?`<div class="pl">สไลด์ ${i+1}</div>`:""}
         ${p.note?`<p>${esc(p.note)}</p>`:""}

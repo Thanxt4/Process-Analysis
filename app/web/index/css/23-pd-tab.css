@@ -6,8 +6,9 @@
 .pdc-row input:focus{outline:0;border-color:var(--blue-600)}
 .pdc-row .btn{padding:0 22px;font-size:17px}
 .pdc-msg{margin:18px 4px;color:var(--ink-muted);font-size:15px;text-align:center}
-.pdc{background:#fff;border:1px solid var(--slate-200);border-left:5px solid var(--orange-500);border-radius:16px;padding:14px;margin-bottom:14px}
-.pdc.closed{border-left-color:var(--green-600)}
+/* article.pdc = การ์ดเคสในแท็บ PD · (td.pdc ในตาราง Present = คอลัมน์ฟ้า ต้องไม่รับกรอบ/มุมมนของการ์ด) */
+article.pdc{background:#fff;border:1px solid var(--slate-200);border-left:5px solid var(--orange-500);border-radius:16px;padding:14px;margin-bottom:14px}
+article.pdc.closed{border-left-color:var(--green-600)}
 .pdc-h{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:8px}
 .pdc-no{font-size:22px;color:var(--ink-strong)}
 .pdc-noti{padding:2px 10px;border-radius:99px;background:var(--blue-50);border:1px solid var(--blue-200);color:var(--blue-800);font-weight:700;font-size:14px}
@@ -47,3 +48,17 @@
 .pdc-vb{position:absolute;left:3px;bottom:3px;padding:1px 6px;border-radius:6px;background:rgba(15,23,42,.78);color:#fff;font-size:11px;font-weight:700}
 .pdc-lim{display:block;margin-top:8px;color:var(--ink-muted);font-size:13px}
 .pdc-pick .btn{flex:1 1 130px}
+
+/* ฟอมปิดเคส (ใช้ร่วมกัน: แท็บ PD · ฟอร์ม QC · หน้าต่างดูเคสใน Present) */
+.cbx.pdc-act{margin-top:10px;padding-top:10px}
+.pdr .cbx,.pc-sec .cbx{margin-top:8px}
+.pc-sec .cbx .pdc-pick .btn,.pdr .cbx .pdc-pick .btn{padding:11px;font-size:15px}
+.pc-sec .cbx .pdc-close,.pdr .cbx .pdc-close{padding:13px;font-size:16px}
+.cbx-ro{margin-top:8px}
+/* เลขเคส (GMP-yymmdd-nnn / PCC-yymmdd-nnn) ที่แสดงตามจุดต่าง ๆ */
+.cno{display:inline-block;padding:1px 9px;border-radius:99px;background:var(--blue-50);border:1px solid var(--blue-200);color:var(--blue-800);font-weight:800;font-size:12px;white-space:nowrap;letter-spacing:.2px}
+.cno.n{background:var(--slate-100);border-color:var(--slate-200);color:var(--slate-700);font-weight:600}
+.pcd-cn{margin:4px 0 2px;display:flex;flex-wrap:wrap;gap:6px}
+.pb-oh .cno,.srr .cno,.fu-irow .cno,.fu-src .cno{margin-left:6px}
+/* ปุ่มปิดเคสในช่องรูปของคอลัมน์ฟ้า (ตาราง Present) */
+.pr-t td .pr-closebtn{background:var(--green-600);color:#fff;border:0;border-radius:8px;padding:6px 12px;font-weight:800;font-size:13px;cursor:pointer;white-space:nowrap}

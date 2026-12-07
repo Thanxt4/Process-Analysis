@@ -53,7 +53,7 @@ function drawProb(){
     const okRow = t.okx ? `<div class="pb-o okrow"><div class="pb-oh"><b>ปกติ ${t.ok} ครั้ง</b><span>ล่าสุด ${esc(thDate(t.okx.round))} ${esc(hm(t.okx.last))} น. · ${nmd(t.okx.inspector || "")}</span>
           <button type="button" class="btn sm ghost" data-pbopen="${esc(t.a.area_id)}|${esc(t.okx.round)}|${esc(t.okx.sid)}">เปิดผลตรวจล่าสุด</button></div></div>` : "";
     const det = `<div class="pb-x"><div class="pb-xh"><div><small>${esc(t.a.zone)}${t.a.proc ? " · " + esc(t.a.proc) : ""}</small><b>${esc(t.a.no)}. ${esc(t.a.name)}</b>${custTag(t.a)}</div><em${bad ? "" : ' class="g"'}>${bad ? `${t.n} ครั้งที่พบปัญหา` : "ปกติทุกครั้ง"}</em><button type="button" class="pb-close" data-pa="${esc(t.a.area_id)}" aria-label="ย่อ">×</button></div>
-      ${okRow}${t.arr.map(x => `<div class="pb-o"><div class="pb-oh"><b>${esc(thDate(x.round))}</b><span>${esc(hm(x.at))} น. · ${nmd(x.inspector)}</span>
+      ${okRow}${t.arr.map(x => `<div class="pb-o"><div class="pb-oh"><b>${esc(thDate(x.round))}</b><span>${esc(hm(x.at))} น. · ${nmd(x.inspector)}</span>${caseChip(x, 1)}
           <button type="button" class="btn sm ghost" data-pbopen="${esc(x.area_id)}|${esc(x.round)}|${esc(x.sid)}">เปิดผลตรวจ</button></div>
         ${x.topic ? `<div class="pb-tp">${esc(x.topic)}</div>` : ""}${x.note ? `<div class="pb-nt">${esc(x.note)}</div>` : ""}
         ${x.cause ? `<div class="pb-kv"><b>สาเหตุ:</b> ${esc(x.cause)}</div>` : ""}${x.action ? `<div class="pb-kv"><b>การแก้ไข:</b> ${esc(x.action)}</div>` : ""}${x.remark ? `<div class="pb-kv mut"><b>หมายเหตุ:</b> ${esc(x.remark)}</div>` : ""}

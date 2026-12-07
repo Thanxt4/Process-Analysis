@@ -26,6 +26,7 @@ def _fu_sub_info(con, sid: str):
     return {"sid": sid, "round": r["round_date"], "area_id": r["area_id"], "no": it.get("no", ""),
             "name": it.get("name", r["area_id"]), "zone": it.get("zone", ""), "zone_id": it.get("zone_id", ""),
             "inspector": r["inspector"], "at": r["created_at"], "note": r.get("note") or "",
+            "case_code": r.get("case_code") or "", "case_no": r.get("case_no"), "noti_no": r.get("noti_no") or "",
             "cause": r.get("cause") or "", "action": r.get("action") or "",
             "resp": r.get("resp") or "", "resp_by": r.get("resp_by") or "", "resp_at": r.get("resp_at") or "",
             "pd_cause": r.get("pd_cause") or "", "pd_action": r.get("pd_action") or "", "pd_by": r.get("pd_by") or "", "pd_at": r.get("pd_at") or "",
@@ -80,6 +81,7 @@ def api_followups():
         issues.append({"sid": r["id"], "round": r["round_date"], "area_id": r["area_id"], "no": it.get("no", ""),
                        "name": it.get("name", r["area_id"]), "zone": it.get("zone", ""), "zone_id": it.get("zone_id", ""),
                        "deck": zdeck.get(it.get("zone_id"), "pc"), "inspector": r["inspector"], "at": r["created_at"],
+                       "case_code": r.get("case_code") or "", "case_no": r.get("case_no"), "noti_no": r.get("noti_no") or "",
                        "note": r.get("note") or "", "cause": r.get("cause") or "", "action": r.get("action") or "",
                        "resp": r.get("resp") or "", "pd_cause": r.get("pd_cause") or "", "pd_action": r.get("pd_action") or "", "pd_by": r.get("pd_by") or "", "pd_at": r.get("pd_at") or "", "thumb": thumbs.get(r["id"]), "linked": r["id"] in linked})
     return {"items": items, "issues": issues[:120], "issue_days": FU_ISSUE_DAYS, "status": FU_STATUS}

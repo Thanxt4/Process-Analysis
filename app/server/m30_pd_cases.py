@@ -1,6 +1,7 @@
 # ---------------------------------------------------------------- หน้า PD: ใส่เลข Noti / เลขเคส → เห็นเคส → ถ่ายรูป → ปิดเคส
 # เคส = ผลตรวจที่พบปัญหา (submissions.status = 'พบปัญหา') · เลขเคส (case_code = GMP-yymmdd-nnn / PCC-yymmdd-nnn · เลขเดิม case_no) ออกอัตโนมัติ · เลข Noti (noti_no) QC กรอกในฟอร์ม
-# สถานะ "ปิดแล้ว" เก็บใน submissions.pd_reply = {"closed": true, "by", "at", "photos": [ไฟล์รูป]} (รูปของ QC อยู่ที่ตาราง images เหมือนเดิม)
+# สถานะ "ปิดแล้ว" เก็บใน submissions.pd_reply = {"closed": true, "by": ชื่อบัญชีที่ถ่ายรูปปิดเคส, "by_id": รหัสพนักงาน, "dept": PD/QC, "at", "photos": [ไฟล์รูป/วิดีโอ]}
+# (รูปของ QC อยู่ที่ตาราง images เหมือนเดิม) · ปิด / เปิดเคสอีกครั้งได้ทั้งแผนก PD และ QC (QC ปิดเคสเองได้) · ใส่ Noti / Remark เฉพาะ PD
 
 
 def _pd_case(r: dict) -> dict:
@@ -17,7 +18,7 @@ def _pd_case(r: dict) -> dict:
             "area": f'{it.get("no", "")} {it.get("name", r["area_id"])}'.strip(), "zone": it.get("zone", ""), "topic": r.get("topic") or "",
             "inspector": r.get("inspector") or "", "notify_to": r.get("notify_to") or "", "supervisor": r.get("supervisor") or "",
             "note": "\n".join(n for n in notes if n.strip()) or (r.get("note") or ""), "qc_media": [media_info(f) for f in qc_imgs],
-            "closed": bool(d.get("closed")), "closed_by": d.get("by") or "", "closed_at": d.get("at") or "",
+            "closed": bool(d.get("closed")), "closed_by": d.get("by") or "", "closed_dept": d.get("dept") or "", "closed_at": d.get("at") or "",
             "photos": [media_info(f) for f in (d.get("photos") or [])]}
 
 
@@ -26,7 +27,17 @@ def _pd_user(request: Request) -> dict:
     if not u:
         raise HTTPException(401, "LOGIN_REQUIRED")
     if u.get("dept") != "PD":
-        raise HTTPException(403, "เฉพาะแผนกผลิต (PD) ปิดเคสได้")
+        raise HTTPException(403, "เฉพาะแผนกผลิต (PD) ใส่เลข Noti / Remark ได้")
+    return u
+
+
+def _close_user(request: Request) -> dict:
+    """ผู้ที่ปิด / เปิดเคสอีกครั้งได้: แผนก PD และ QC"""
+    u = _me(request)
+    if not u:
+        raise HTTPException(401, "LOGIN_REQUIRED")
+    if u.get("dept") not in ("PD", "QC"):
+        raise HTTPException(403, "เฉพาะแผนกผลิต (PD) หรือ QC ปิดเคสได้")
     return u
 
 
@@ -83,8 +94,8 @@ async def api_pd_case_info(sid: str, request: Request):
 
 @app.post("/api/pd/case/{sid}/close")
 async def api_pd_case_close(sid: str, request: Request):
-    """PD ถ่ายรูป / วิดีโอ (อย่างน้อย 1 ไฟล์) แล้วปิดเคส · ฟิลด์ฟอร์ม: images_0 (รูป) · videos_0 + vposters_0 (วิดีโอ + ภาพหน้าปก) · รวมไม่เกิน MAX_IMAGES ไฟล์"""
-    u = _pd_user(request)
+    """PD หรือ QC ถ่ายรูป / วิดีโอ (อย่างน้อย 1 ไฟล์) แล้วปิดเคส · เก็บว่าบัญชีไหน / แผนกอะไรเป็นคนถ่าย · ฟิลด์ฟอร์ม: images_0 (รูป) · videos_0 + vposters_0 (วิดีโอ + ภาพหน้าปก) · รวมไม่เกิน MAX_IMAGES ไฟล์"""
+    u = _close_user(request)
     form = await request.form()
     files = [f for f in form.getlist("images_0") + form.getlist("videos_0") if getattr(f, "filename", None)]
     if not files:
@@ -102,7 +113,7 @@ async def api_pd_case_close(sid: str, request: Request):
     rd = date.fromisoformat(row["round_date"])
     photos = await save_media(form, 0, rd, f"{sid}_pd{uuid.uuid4().hex[:4]}")
     ts = now().isoformat(timespec="seconds")
-    out = {"closed": True, "by": u["name"], "at": ts, "photos": photos}
+    out = {"closed": True, "by": u["name"], "by_id": u["emp_id"], "dept": u["dept"], "at": ts, "photos": photos}
     with db() as con:
         con.execute("UPDATE submissions SET pd_reply=?, pd_by=?, pd_at=? WHERE id=?", (json.dumps(out, ensure_ascii=False), u["name"], ts, sid))
         row = con.execute("SELECT * FROM submissions WHERE id=?", (sid,)).fetchone()
@@ -112,8 +123,8 @@ async def api_pd_case_close(sid: str, request: Request):
 
 @app.post("/api/pd/case/{sid}/reopen")
 def api_pd_case_reopen(sid: str, request: Request):
-    """เปิดเคสอีกครั้ง (กดปิดผิด) · ลบรูป/วิดีโอที่ PD ถ่ายไว้ตอนปิด"""
-    _pd_user(request)
+    """เปิดเคสอีกครั้ง (กดปิดผิด) · ลบรูป/วิดีโอที่ถ่ายไว้ตอนปิด · PD และ QC ทำได้"""
+    _close_user(request)
     with db() as con:
         row = con.execute("SELECT * FROM submissions WHERE id=?", (sid,)).fetchone()
         if not row or row["status"] != "พบปัญหา":

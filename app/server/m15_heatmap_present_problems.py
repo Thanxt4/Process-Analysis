@@ -202,7 +202,7 @@ def api_present_xlsx(request: Request, start: Optional[str] = None, end: Optiona
                ("หัวข้อ Checklist", 30), ("เรื่อง (หัวข้อเพิ่มเติม)", 22), ("ลูกค้า", 12), ("ผลการตรวจ", 10), ("รายละเอียดที่พบ", 40), ("สาเหตุ (QC)", 26),
                ("การแก้ไข (QC)", 26), ("หมายเหตุ", 20), ("จำนวน", 8), ("ผู้ตรวจ", 14), ("ผู้รับแจ้ง", 14), ("PD Supervisor", 14), ("Noti No", 14), ("QC แก้ไขล่าสุด", 22)]
     ph_cols = [("รูป/วิดีโอที่พบปัญหา", 12)] + [(f"รูป {k + 1}", DW / 7) for k in range(NIMG)]
-    pd_cols = [("เลขเคส", 15), ("ปิดเคสเมื่อ", 16), ("Remark (PD)", 26), ("รูป/วิดีโอแก้ไขปัญหา (PD)", 12)] + [(f"รูปแก้ไข {k + 1}", DW / 7) for k in range(NPD)]
+    pd_cols = [("เลขเคส", 15), ("ปิดเคสเมื่อ", 16), ("Remark (PD)", 26), ("รูป/วิดีโอแก้ไขปัญหา (PD)", 12), ("Account ผู้ถ่ายรูปปิดเคส", 22)] + [(f"รูปแก้ไข {k + 1}", DW / 7) for k in range(NPD)]
     cols = qc_cols + ph_cols + pd_cols
     PC = len(qc_cols)                      # คอลัมน์ จำนวนรูป
     pd0 = PC + len(ph_cols)                # เริ่มส่วนของ PD
@@ -235,7 +235,8 @@ def api_present_xlsx(request: Request, start: Optional[str] = None, end: Optiona
                    "" if x.get("qty") is None else f'{x["qty"]} {x.get("qty_unit", "")}'.strip(), x["inspector"], x.get("notify_to", ""), x.get("supervisor", ""),
                    x.get("noti_no", ""), edited_txt(x)]
         pd_vals = [x.get("case_code") or x.get("case_no") or "", (d.get("at") or "").replace("T", " ")[:16] if d.get("closed") else "", x.get("pd_remark", ""),
-                   ((f"{len(pims)} รูป" if pims else "-") + (f"\n+ วิดีโอ {npv}" if npv else "")) if d.get("closed") else "-"]
+                   ((f"{len(pims)} รูป" if pims else "-") + (f"\n+ วิดีโอ {npv}" if npv else "")) if d.get("closed") else "-",
+                   (f'{d.get("by")}' + (f' ({d["dept"]})' if d.get("dept") else "") if d.get("by") else "") if d.get("closed") else ""]
         for c, v in enumerate(qc_vals):
             ws.write(r, c, v, C)
         ws.write(r, PC, (f"{len(ims)} รูป" if ims else "-") + (f"\n+ วิดีโอ {nv}" if nv else ""), P)

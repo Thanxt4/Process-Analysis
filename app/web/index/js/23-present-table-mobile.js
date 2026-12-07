@@ -59,7 +59,7 @@ function prCardHtml(x, i){
   return `<div class="pcd ${ng ? "ng" : "ok"}" data-pcd="${i}">
     <div class="pcd-h"><span class="pill ${ng ? "ng" : x.status === NO_ACT ? "na" : "ok"}">${esc(x.status || "พบปัญหา")}</span><span class="pcd-m">${thDate((x.at || x.round).slice(0, 10))} ${hm(x.at)} น.${x.shift ? ` · ${esc(x.shift)}` : ""}</span>
       <button type="button" class="pr-eye" data-pri="${i}" aria-label="ดูแบบขยาย"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
-    <b class="pcd-t">${esc(prTitle(x))}</b><small class="pcd-z">${esc([x.plant, x.zone, x.proc].filter(Boolean).join(" · "))} · ผู้ตรวจ ${esc(x.inspector)}</small>
+    <b class="pcd-t">${esc(prTitle(x))}</b>${ng && caseLbl(x) ? `<div class="pcd-cn">${caseChip(x, 1)}</div>` : ""}<small class="pcd-z">${esc([x.plant, x.zone, x.proc].filter(Boolean).join(" · "))} · ผู้ตรวจ ${esc(x.inspector)}</small>
     ${x.note ? `<p class="pcd-n">${esc(x.note)}</p>` : ""}
     ${im.length ? `<div class="thumbs pcd-ph">${im.map(prThumb).join("")}</div>` : ""}
     ${x.cause || x.action ? `<div class="pcd-qc">${x.cause ? `<p><b>สาเหตุ:</b> ${esc(x.cause)}</p>` : ""}${x.action ? `<p><b>การแก้ไข:</b> ${esc(x.action)}</p>` : ""}</div>` : ""}
@@ -68,7 +68,7 @@ function prCardHtml(x, i){
         <label class="pcd-l">PD Supervisor <b class="req">*</b> <small>ผู้ดูแลพื้นที่ฝ่ายผลิต · ต้องกรอก</small><input type="text" list="pdList" data-pcdw="supervisor" maxlength="120" value="${esc(x.supervisor || "")}" placeholder="พิมพ์ชื่อ หรือเลือก"></label>
         <button type="button" class="btn pcd-save" data-pcdwho="${i}">บันทึก</button></div>`
       : `<div class="pcd-who"><span>ผู้รับแจ้ง: <b>${esc(x.notify_to || "–")}</b></span><span>PD Supervisor: <b>${esc(x.supervisor || "–")}</b></span></div>`) : ""}
-    ${ng ? `<div class="pcd-pdr"><div class="pcd-ft">สถานะเคส (PD) ${prStateTag(x)}</div>${pdrEmpty(d) ? `<p class="muted-s">ยังไม่ปิดเคส</p>` : pdrReadHtml(d, true)}</div>` : ""}
+    ${ng ? `<div class="pcd-pdr"><div class="pcd-ft">สถานะเคส (PD) ${prStateTag(x, 1)}</div>${pdrEmpty(d) ? (cbxCan() ? closeBox(x.sid) : `<p class="muted-s">ยังไม่ปิดเคส</p>`) : pdrReadHtml(d, true) + cbxReopen(x.sid)}</div>` : ""}
   </div>`;
 }
 function prDrawCards(L){

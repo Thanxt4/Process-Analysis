@@ -11,7 +11,7 @@ from pptx.enum.shapes import MSO_SHAPE
 from pptx.enum.text import MSO_ANCHOR, MSO_AUTO_SIZE, PP_ALIGN
 from pptx.util import Emu, Inches, Pt
 
-SLIDES_VERSION = "2026-10-26"  # แสดงในหน้าต่าง server ตอนเปิด ใช้เช็คว่าใช้ไฟล์ล่าสุดอยู่
+SLIDES_VERSION = "2026-12-07"  # แสดงในหน้าต่าง server ตอนเปิด ใช้เช็คว่าใช้ไฟล์ล่าสุดอยู่
 
 FONT = os.environ.get("SLIDE_FONT", "TH Sarabun New")
 # TH Sarabun New ตัวเล็กกว่าฟอนต์ทั่วไป → ขยายทุกขนาดอัตโนมัติ และบีบระยะบรรทัดเล็กน้อย
@@ -614,8 +614,11 @@ def _info_strip(slide, sub, n_img):
         ("ผู้ตรวจ  ", 11, False, MUTED), (sub["inspector"], 15, True, TEXT),
         ("        เวลา  ", 11, False, MUTED), (f"{th_date(dt.date())}  {dt.strftime('%H:%M')} น.", 13, False, TEXT),
     ) + ((("   (ส่งย้อนหลัง)", 11, True, AMBER),) if sub.get("late") else ())], anchor=MSO_ANCHOR.MIDDLE)
-    if n_img:
-        _text(slide, Inches(10.4), y, Inches(2.53), Inches(0.45), f"รูป/วิดีโอ {n_img} ไฟล์", 11, False, MUTED,
+    case = (sub.get("case_code") or "").strip()  # เลขเคส GMP-yymmdd-nnn / PCC-yymmdd-nnn (เฉพาะผลตรวจที่พบปัญหา)
+    if case or n_img:
+        right = ([(("เคส  ", 10, False, MUTED), (case, 12, True, RED))] if case else []) + \
+                ([((f"รูป/วิดีโอ {n_img} ไฟล์", 10, False, MUTED),)] if n_img else [])
+        _text(slide, Inches(10.2), y, Inches(2.73), Inches(0.45), right, 11, False, MUTED,
               PP_ALIGN.RIGHT, MSO_ANCHOR.MIDDLE)
     _box(slide, LEFT, Inches(1.85), FULL_W, Inches(0.02), fill=RGBColor(0xE2, 0xE8, 0xF0))
 
@@ -831,13 +834,15 @@ def _issue_summary(prs, blank, groups, item_no, round_label, foot, show_date=Fal
         name = (f"เพิ่มเติม: {topic}" if no == "+" else f"{no}. {x['area_name']}" + (f" – {topic}" if topic else ""))
         latest = lambda f: next((" ".join(clean_note(p[1].get(f) or "")) for p in reversed(g) if (p[1].get(f) or "").strip()),
                                 "— ยังไม่ระบุ —")
+        codes = [c for c in dict.fromkeys((p[1].get("case_code") or "").strip() for p in g) if c]  # เลขเคสของการพบแต่ละครั้ง
         if len(g) == 1:
             info = (f"{th_date(date.fromisoformat(x['round_date']))} · " if show_date else "") + \
-                   f"{x['zone']} · {x['inspector']} · {hm(x['created_at'])} น."
+                   f"{x['zone']} · {x['inspector']} · {hm(x['created_at'])} น." + (f" · เคส {codes[0]}" if codes else "")
         else:
             days = sorted({date.fromisoformat(p[1]["round_date"]) for p in g})
             dl = ", ".join(f"{d.day}" for d in days) + f" {TH_MONTH[days[-1].month - 1]}" if len(days) > 1 else th_date(days[0])
-            info = f"{x['zone']} · พบ {len(g)} ครั้ง" + (f" ({dl})" if show_date or len(days) > 1 else "")
+            info = f"{x['zone']} · พบ {len(g)} ครั้ง" + (f" ({dl})" if show_date or len(days) > 1 else "") + \
+                   (f" · เคส {', '.join(codes)}" if codes else "")
         rows.append((name, info, latest("cause"), latest("action"), len(g)))
     per = 6
     pages = [rows[i:i + per] for i in range(0, len(rows), per)]

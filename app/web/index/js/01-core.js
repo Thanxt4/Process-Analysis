@@ -12,6 +12,8 @@ const bizISO = t => { const c = cutMs(), k = t + "|" + c; let v = _bizC.get(k); 
 const bizDM = t => { const [y, m, d] = bizISO(t).split("-").map(Number); return `${d} ${TH_M[m-1]}`; };
 /* เลขเคส: GMP-261207-001 / PCC-261207-001 (เคสที่ยังไม่มี = เลขเดิม #n) */
 const caseLbl = x => (x && (x.case_code || (x.case_no ? "#" + x.case_no : ""))) || "";
+// ป้ายเลขเคส (+ Noti) สำหรับแสดงในรายการต่าง ๆ — ว่างถ้ายังไม่มีเลขเคส (ผลตรวจที่ไม่ใช่ "พบปัญหา")
+const caseChip = (x, noti) => caseLbl(x) ? `<span class="cno" title="เลขเคส">เคส ${esc(caseLbl(x))}</span>${noti && x.noti_no ? `<span class="cno n" title="เลข Noti">Noti ${esc(x.noti_no)}</span>` : ""}` : "";
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const store = { get(k,d){ try{ return localStorage.getItem(k) ?? d }catch{ return d } }, set(k,v){ try{ localStorage.setItem(k,v) }catch{} } };
 /* ชื่อผู้ตรวจของเครื่องนี้: เก็บทั้ง localStorage และ cookie (บางเบราว์เซอร์ในแอปล้าง localStorage) */

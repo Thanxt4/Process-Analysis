@@ -26,11 +26,12 @@ def api_search(q: str = "", days: int = Query(90, ge=1, le=400)):
                 pages = []
             notes = " ".join(p if isinstance(p, str) else str((p or {}).get("note", "")) for p in pages) or (r.get("note") or "")
             if not hit(notes, r.get("topic"), r.get("cause"), r.get("action"), r.get("remark"), r.get("inspector"), r.get("status"),
-                       it.get("no"), it.get("name"), it.get("zone")):
+                       it.get("no"), it.get("name"), it.get("zone"), r.get("case_code"), r.get("noti_no")):
                 continue
             f = con.execute("SELECT filename FROM images WHERE submission_id=? ORDER BY page, seq LIMIT 1", (r["id"],)).fetchone()
             subs.append({"sid": r["id"], "area_id": r["area_id"], "round": r["round_date"], "at": r["created_at"], "inspector": r["inspector"],
                          "status": r["status"], "no": it.get("no", ""), "name": it.get("name", r["area_id"]), "zone": it.get("zone", ""),
+                         "case_code": r.get("case_code") or "", "noti_no": r.get("noti_no") or "",
                          "text": " · ".join(x for x in [r.get("topic") or "", notes, r.get("cause") and "สาเหตุ: " + r["cause"],
                                                           r.get("action") and "แก้ไข: " + r["action"], r.get("remark") or ""] if x)[:400],
                          "thumb": media_info(f["filename"])["thumb"] if f else ""})

@@ -66,7 +66,7 @@ def api_notifications(request: Request, name: str = "", days: int = Query(14, ge
     since_iso = datetime.fromtimestamp(since / 1000, tz=now().tzinfo).isoformat(timespec="seconds")
     with db() as con:
         pdr = [dict(r) for r in con.execute(
-            "SELECT id, area_id, round_date, inspector, noti_no, case_no, case_code, pd_by, pd_at FROM submissions WHERE pd_at IS NOT NULL AND pd_at<>'' AND pd_at>=?", (since_iso,))]
+            "SELECT id, area_id, round_date, inspector, noti_no, case_no, case_code, pd_by, pd_at, pd_reply FROM submissions WHERE pd_at IS NOT NULL AND pd_at<>'' AND pd_at>=?", (since_iso,))]
     for r in pdr:  # ฝ่ายผลิตตอบในผลตรวจที่พบปัญหา → แจ้งผู้ตรวจ (และทุกคนเห็นในรายการ)
         if not item_in_fac(r["area_id"]):
             continue
@@ -76,11 +76,12 @@ def api_notifications(request: Request, name: str = "", days: int = Query(14, ge
         except ValueError:
             continue
         mine = not same(r["pd_by"]) and same(r["inspector"])
+        who = pdr_of(r).get("dept") or "PD"  # แผนกของบัญชีที่ปิดเคส (PD / QC)
         ev.append({"id": f'pd:{r["id"]}:{at}', "type": "pdans", "at": at, "by": r["pd_by"] or "",
-                   "text": f'PD ปิดเคส {r["case_code"] or "#" + str(r["case_no"] or "-")}' + (f' · Noti {r["noti_no"]}' if r["noti_no"] else ""),
+                   "text": f'{who} ปิดเคส {r["case_code"] or "#" + str(r["case_no"] or "-")}' + (f' · Noti {r["noti_no"]}' if r["noti_no"] else ""),
                    "area_id": r["area_id"], "sid": r["id"], "round": r["round_date"],
                    "title": f'{it.get("no", "")} {it.get("name", r["area_id"])}'.strip(), "zone": it.get("zone", ""),
-                   "mine": mine, "reason": "ฝ่ายผลิต (PD) ปิดเคสในผลตรวจของคุณ" if mine else "ฝ่ายผลิต (PD) ปิดเคส", "ng": True})
+                   "mine": mine, "reason": (f"{who} ปิดเคสในผลตรวจของคุณ" if who == "QC" else "ฝ่ายผลิต (PD) ปิดเคสในผลตรวจของคุณ") if mine else ("QC ปิดเคส" if who == "QC" else "ฝ่ายผลิต (PD) ปิดเคส"), "ng": True})
     # แจ้งผู้รับแจ้ง / Supervisor ที่ผู้ตรวจระบุไว้ในผลตรวจที่พบปัญหา (เฉพาะที่ชื่อตรงกับบัญชีของฉัน)
     if me:
         with db() as con:
