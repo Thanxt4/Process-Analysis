@@ -206,15 +206,15 @@ function bdHoldTop(L, q, fmt, PV) {
 // One Page Summary: สรุปการ Hold ทั้งหน้า (KPI · กราฟ · 5 หม้อที่ Hold บ่อย) · พิมพ์ / บันทึก PDF ได้ 1 หน้า A4 แนวนอน
 // ขยาย 5 หม้อที่พบปัญหามากที่สุด เต็มจอ (การ์ดใหญ่ อ่านง่าย · แตะการ์ดเพื่อดูรายละเอียดหม้อ)
 function bhtExpand() {
-  const src = document.querySelector("#main .bht-w"); if (!src) return;
-  const R = bdRange(), ov = document.createElement("div"); ov.id = "bhtX";
-  ov.innerHTML = `<div class="op-bar"><b>5 หม้อที่พบปัญหามากที่สุด · ${dmy(R.from)} – ${dmy(R.to)}</b><span></span><button type="button" class="ghost sm" data-bhtc>${I("x")}ปิด</button></div><div class="bhtx-b"></div>`;
-  const c = src.cloneNode(true); c.querySelector(".bht-x")?.remove(); ov.querySelector(".bhtx-b").appendChild(c);
+  const L = (BD._L || []).filter(x => x.retort), R = bdCount(L, x => x.retort).slice(0, 5); if (!R.length) return;
+  const RG = bdRange(), ov = document.createElement("div"); ov.id = "bhtX";
+  ov.innerHTML = `<div class="op-bar"><b>5 หม้อที่พบปัญหามากที่สุด · ${dmy(RG.from)} – ${dmy(RG.to)}</b><span></span><button type="button" class="ghost sm" data-bhtc>${I("x")}ปิด</button></div>
+    <div class="bhtx-b">${R.map(([r, n], i) => `<section class="bhtx-p" data-i="${i}"><div class="bhtx-rk r${i + 1}"><b>${i + 1}</b><span>${n} ครั้ง</span></div><div class="bhtx-d bdr"></div></section>`).join("")}</div>`;
   document.body.appendChild(ov); document.body.classList.add("op-on");
+  ov.querySelectorAll(".bhtx-p").forEach((sec, i) => { const ret = R[i][0], cat = bdCount(L.filter(x => x.retort === ret), x => x.category)[0][0]; bdRetDetail(ret, cat, i + 1, sec.querySelector(".bhtx-d")); });
   const close = () => { ov.remove(); document.body.classList.remove("op-on"); document.removeEventListener("keydown", esc1); };
   const esc1 = e => { if (e.key === "Escape" && !$("#modalRoot").innerHTML) close(); }; document.addEventListener("keydown", esc1);
-  ov.onclick = e => { if (e.target.closest("[data-bhtc]")) return close(); const b = e.target.closest("[data-bdret]");
-    if (b) bdRetDetail(b.dataset.bdret, b.dataset.bdcat, (b.className.match(/\br(\d)\b/) || [])[1]); };
+  ov.querySelector("[data-bhtc]").onclick = close;
 }
 function bdOnePage() {
   const src = document.querySelector("#main .bd-hold"); if (!src) return;
@@ -284,7 +284,7 @@ function bdHold(L, P, R) {
 }
 /* แตะหม้อในการ์ด Top ปัญหา → รายละเอียดของหม้อนั้น (ปัญหานี้ + ภาพรวมหม้อในช่วงที่เลือก) */
 const BD_RC = { 1: ["#ef4444", "#f97316"], 2: ["#f97316", "#f59e0b"], 3: ["#eab308", "#f59e0b"], 4: ["#3b82f6", "#6366f1"], 5: ["#8b5cf6", "#6366f1"] };
-function bdRetDetail(ret, cat, rank) {
+function bdRetDetail(ret, cat, rank, host) {
   const L = (BD._L || []).filter(x => (x.retort || BD_NORET) === ret), A = L.filter(x => x.category === cat), nm = catById(cat)?.name || "หัวข้อที่ถูกลบ";
   const allCat = (BD._L || []).filter(x => x.category === cat).length, [ca, cb] = BD_RC[rank] || BD_RC[4];
   const tk = x => `${x.date || ""} ${x.time || ""}`, srt = a => [...a].sort((p, q) => tk(q) < tk(p) ? -1 : 1);
@@ -311,7 +311,7 @@ function bdRetDetail(ret, cat, rank) {
   const cgHtml = (cRows.map(([k, its]) => cLi(k, its)).join("") + (OT.length ? cLi("อื่นๆ", OT, "ot", [...otC.entries()].sort((p, q) => q[1].length - p[1].length)) : "")) || `<li class="sub">ไม่มีข้อมูล</li>`;
   const row = x => `<button type="button" data-bdi="${esc(x.id)}" class="${x.impact === "hold" ? "hd" : ""}"><span class="d"><b>${dmy(x.date)}</b><small>${esc(x.time || "")}${x.shift ? ` · กะ ${esc(x.shift)}` : ""}</small></span>
       <span class="c"><b>${esc(causeText(x) || BD_NOCAUSE)}</b>${x.action ? `<small>${I("tool")}${esc(x.action)}</small>` : ""}</span>${x.impact === "hold" ? `<em>${esc(holdTxt(x))}</em>` : ""}<span class="go">›</span></button>`;
-  modal("", box => {
+  const fill = box => {
     box.innerHTML = `<div class="bdr-hero" style="--a:${ca};--b:${cb}">
         <div class="bdr-hi"><span class="bdr-pot">${I("thermo")}</span><div><small>${I("calendar")}${dmy(R.from)} – ${dmy(R.to)}</small><h2>${esc(ret)}</h2><span class="bdr-chip">${esc(nm)}</span></div></div>
         <button class="tm-x" data-close aria-label="ปิด">${I("x")}</button></div>
@@ -339,7 +339,9 @@ function bdRetDetail(ret, cat, rank) {
         return; }
       const m = e.target.closest("[data-bdmore]"); if (m) { m.previousElementSibling.classList.add("all"); m.remove(); return; }
       if (e.target.closest("#bdrAll")) { box.querySelector(".bdr-l").insertAdjacentHTML("beforeend", H.slice(NH, 300).map(row).join("")); e.target.closest("#bdrAll").remove(); } };
-  }, "wide bdr");
+  };
+  if (host) return fill(host);
+  modal("", fill, "wide bdr");
 }
 function bdLayout() {
   const g = document.querySelector("#main .bd-grid"); if (!g) return;

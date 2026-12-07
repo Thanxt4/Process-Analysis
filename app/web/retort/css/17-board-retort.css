@@ -186,3 +186,12 @@ body.op-on .bd-grid>.bd-card{z-index:auto!important}
 .bht-rc span b{display:block}
 #bhtX .bht li small span{font-size:14.5px!important}#bhtX .bht li>div b{font-size:17px!important}
 #bhtX .bht-w,#bhtX .bht-g5{width:100%;max-width:none}
+/* มุมมองขยาย: 5 หม้อ เรียงแบบหน้ารายละเอียดหม้อ */
+.bhtx-p{display:flex;gap:14px;align-items:flex-start;margin-bottom:22px}
+.bhtx-rk{flex:none;position:sticky;top:64px;display:flex;flex-direction:column;align-items:center;gap:4px;width:64px}
+.bhtx-rk b{display:grid;place-items:center;width:52px;height:52px;border-radius:16px;color:#fff;font-size:24px;font-weight:900;background:linear-gradient(135deg,var(--a),var(--b));box-shadow:0 10px 18px -10px var(--a)}
+.bhtx-rk span{font-size:12.5px;font-weight:800;color:#475569;text-align:center}
+.bhtx-rk.r1{--a:#ef4444;--b:#f97316}.bhtx-rk.r2{--a:#f97316;--b:#f59e0b}.bhtx-rk.r3{--a:#eab308;--b:#f59e0b}.bhtx-rk.r4{--a:#3b82f6;--b:#6366f1}.bhtx-rk.r5{--a:#8b5cf6;--b:#6366f1}
+.bhtx-d{flex:1;min-width:0;background:#f6f8fc;border-radius:22px;overflow:hidden;padding-bottom:16px;box-shadow:0 16px 36px -26px rgba(15,23,42,.55);border:1px solid #e2e8f0}
+.bhtx-d .bdr-hero .tm-x{display:none}
+@media(max-width:700px){.bhtx-p{flex-direction:column}.bhtx-rk{position:static;flex-direction:row;width:auto}}
