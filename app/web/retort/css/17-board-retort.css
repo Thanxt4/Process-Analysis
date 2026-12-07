@@ -160,7 +160,7 @@ body.op-on{overflow:hidden}
 .bht-x{margin-left:auto;display:inline-flex!important;align-items:center;gap:5px;height:auto!important;min-height:0!important;padding:6px 12px!important;border-radius:10px!important;
   border:1px solid #e2e8f0!important;background:#fff!important;color:#334155!important;font-size:12.5px!important;font-weight:800}.bht-x svg.i{width:14px;height:14px}.bht-x:hover{background:#f1f5f9!important}
 #bhtX{position:fixed;inset:0;z-index:15;background:#f1f5f9;overflow:auto}
-.bhtx-b{padding:18px 22px 40px;max-width:1900px;margin:0 auto}
+.bhtx-b{padding:18px 22px 40px;width:100%;max-width:none;box-sizing:border-box}
 #bhtX .bht-w{margin:0;padding:0;border:0}#bhtX .bht-t small{font-size:14px}#bhtX .bht-t b{font-size:20px}
 #bhtX .bht-g5{gap:16px}#bhtX .bht{padding:20px 18px;gap:14px;font-size:115%}
 #bhtX .bht-h b{font-size:28px}#bhtX .bht-h small{font-size:15px}#bhtX .bht-n{width:44px;height:44px;font-size:21px}#bhtX .bht-g{width:64px;height:64px}
@@ -185,3 +185,4 @@ body.op-on .bd-grid>.bd-card{z-index:auto!important}
 .bht-rc{gap:0}.bht-rc span{padding:6px 0;border-top:1px dashed #eef2f7;font-size:13.5px!important}.bht-rc>small+span{border-top:0}
 .bht-rc span b{display:block}
 #bhtX .bht li small span{font-size:14.5px!important}#bhtX .bht li>div b{font-size:17px!important}
+#bhtX .bht-w,#bhtX .bht-g5{width:100%;max-width:none}
