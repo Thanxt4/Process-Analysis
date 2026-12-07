@@ -74,3 +74,21 @@ article.pdc.closed{border-left-color:var(--green-600)}
 .pdc-fs{display:flex;flex-wrap:wrap;gap:8px}
 .pdc-seg{flex-wrap:wrap}.pdc-seg button{font-size:13px;padding:6px 11px}
 .pdc-seg button.on{background:#1d4ed8!important;color:#fff!important;box-shadow:0 4px 10px -6px #1d4ed8}
+/* มือถือ: ตัวกรองเป็น dropdown */
+.pdc-dd{display:none}
+@media (max-width:640px){
+  .pdc-fs .pdc-seg{display:none}
+  .pdc-fs{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px}
+  .pdc-dd{display:flex;flex-direction:column;gap:3px;font-size:12px;font-weight:700;color:#475569;min-width:0}
+  .pdc-dd select{width:100%;min-width:0;padding:9px 30px 9px 10px;border:1px solid #cbd5e1;border-radius:10px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='3'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center;-webkit-appearance:none;appearance:none;font:inherit;font-size:14px;font-weight:600;color:#0f172a}
+  .pdc-dd select:focus{outline:2px solid #93c5fd;border-color:#3b82f6}
+}
+/* คอม: ช่องค้นหาเลขเคส + ตัวกรองอยู่บรรทัดเดียวกัน · การ์ดเคสแบ่งสองฝั่ง */
+@media(min-width:1100px){
+  #tab-pd{max-width:1500px;display:grid;grid-template-columns:minmax(340px,420px) 1fr;gap:14px;align-items:stretch}
+  #tab-pd .pdc-find,#tab-pd .pdc-br{margin:0}
+  #tab-pd .pdc-find{display:flex;flex-direction:column;justify-content:center}
+  #pdcOut{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+  #pdcOut article.pdc{margin:0;min-width:0}
+  #pdcOut>:not(article){grid-column:1/-1}
+}
