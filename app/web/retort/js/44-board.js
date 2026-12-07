@@ -162,7 +162,7 @@ function viewBoard() {
     </div>
     <p class="bd-foot">Top ${N}: เปลี่ยนจำนวนอันดับได้ที่หน้า <b>ตั้งค่า → Dashboard</b> · กดชื่อปัญหาในหน้า วิเคราะห์ เพื่อดูรายละเอียดเพิ่ม</p></div>`;
   bdWatch();
-  $("#main").onclick = e => { const rb = e.target.closest("[data-bdret]"); if (rb) { bdRetDetail(rb.dataset.bdret, rb.dataset.bdcat, ((rb.closest(".bdp-col, .bht") || {}).className || "").match(/\br(\d)\b/)?.[1]); return; }
+  $("#main").onclick = e => { if (e.target.closest("[data-bdop]")) { bdOnePage(); return; } const rb = e.target.closest("[data-bdret]"); if (rb) { bdRetDetail(rb.dataset.bdret, rb.dataset.bdcat, ((rb.closest(".bdp-col, .bht") || {}).className || "").match(/\br(\d)\b/)?.[1]); return; }
     const b = e.target.closest(".bd-seg [data-v]"); if (!b) return; const k = b.parentElement.dataset.bd;
     BD[k] = b.dataset.v; lsSet("rt_bd_" + k, BD[k]);
     if (k === "range" && BD.range === "custom" && !(BD.from && BD.to)) { BD.to = todayISO(); BD.from = addDays(BD.to, -29); lsSet("rt_bd_from", BD.from); lsSet("rt_bd_to", BD.to); }
@@ -191,6 +191,19 @@ function bdHoldTop(H, q, fmt, unit) {
   return `<div class="bht-w"><div class="bht-t"><b>${I("target")}5 หม้อที่ Hold บ่อยที่สุด</b><small>ปัญหาที่ทำให้ Hold · สาเหตุหลัก · % = สัดส่วนของการ Hold ทั้งหมด · แตะเพื่อดูรายละเอียดหม้อ</small></div>
     <div class="bht-g5">${R.map(card).join("")}</div></div>`;
 }
+// One Page Summary: สรุปการ Hold ทั้งหน้า (KPI · กราฟ · 5 หม้อที่ Hold บ่อย) · พิมพ์ / บันทึก PDF ได้ 1 หน้า A4 แนวนอน
+function bdOnePage() {
+  const src = document.querySelector("#main .bd-hold"); if (!src) return;
+  const R = bdRange(), c = src.cloneNode(true); c.querySelectorAll(".bd-h, .bdh-ov").forEach(e => e.remove());
+  c.querySelectorAll("[data-bdret]").forEach(b => b.removeAttribute("data-bdret"));
+  const ov = document.createElement("div"); ov.id = "bdOP";
+  ov.innerHTML = `<div class="op-bar"><b>One Page Summary · การ Hold สินค้า</b><span></span><button type="button" class="pri sm" data-op="p">${I("printer")}พิมพ์ / PDF</button><button type="button" class="ghost sm" data-op="x">${I("x")}ปิด</button></div>
+    <div class="op-page"><header><div><small>Retort Analysis · One Page Summary</small><h1>สรุปการ Hold สินค้า</h1></div>
+      <div class="op-meta"><b>${dmy(R.from)} – ${dmy(R.to)}</b><span>${esc(BD.plant && BD.plant !== "all" ? "พื้นที่ " + BD.plant : "ทุก Plant")} · พิมพ์ ${dmy(todayISO())} ${new Date().toTimeString().slice(0, 5)}</span></div></header>
+      <div class="op-body"></div></div>`;
+  ov.querySelector(".op-body").appendChild(c); document.body.appendChild(ov); document.body.classList.add("op-on");
+  ov.onclick = e => { const b = e.target.closest("[data-op]"); if (!b) return; if (b.dataset.op === "p") window.print(); else { ov.remove(); document.body.classList.remove("op-on"); } };
+}
 function bdHold(L, P, R) {
   const H = L.filter(x => x.impact === "hold"), HP = P.filter(x => x.impact === "hold"), q = x => +x.holdQty || 0;
   const days = []; for (let d = R.from; d <= R.to; d = addDays(d, 1)) days.push(d);
@@ -204,7 +217,7 @@ function bdHold(L, P, R) {
     b.n = I.length; b.q = I.reduce((s, x) => s + q(x), 0); b.pq = IP.reduce((s, x) => s + q(x), 0); b.ret = bdCount(I, x => x.retort).slice(0, 3); });
   const tq = H.reduce((s, x) => s + q(x), 0), tpq = HP.reduce((s, x) => s + q(x), 0), units = bdCount(H.filter(x => x.holdUnit), x => x.holdUnit), unit = units[0]?.[0] || "หน่วย";
   const fmt = v => Number(Math.round(v)).toLocaleString();
-  const head = `<div class="bd-h"><span class="bd-ic" style="--c:#f59e0b">${I("alert")}</span><div><b>แนวโน้มการ Hold สินค้า</b><small>${mode === "d" ? "รายวัน" : mode === "w" ? "รายสัปดาห์" : "รายเดือน"} · พื้นที่ = จำนวนที่ Hold · แท่ง = จำนวนครั้ง · เส้นประ = ช่วงก่อนหน้า</small></div></div>`;
+  const head = `<div class="bd-h"><span class="bd-ic" style="--c:#f59e0b">${I("alert")}</span><div><b>แนวโน้มการ Hold สินค้า</b><small>${mode === "d" ? "รายวัน" : mode === "w" ? "รายสัปดาห์" : "รายเดือน"} · พื้นที่ = จำนวนที่ Hold · แท่ง = จำนวนครั้ง · เส้นประ = ช่วงก่อนหน้า</small></div><button type="button" class="bdh-op" data-bdop="1">${I("doc")}One Page Summary</button></div>`;
   if (!H.length && !HP.length) return `<div class="card bd-card bd-hold">${head}<div class="bdh-zero"><b>ไม่มีการ Hold สินค้าในช่วงนี้</b><span>เยี่ยมมาก ✓ สินค้าไม่ถูกกระทบจากปัญหา Retort</span></div></div>`;
   const ak = R.from + R.to + (BD.plant || ""), an = BD._hak !== ak; BD._hak = ak;  // วาดแบบเคลื่อนไหวครั้งแรกเท่านั้น (ข้อมูลอัปเดตสด → ไม่วาดซ้ำ)
   const W = 900, Ht = 280, pl = 52, pr = 40, pt = 26, pb = 34, cw = W - pl - pr, ch = Ht - pt - pb;
