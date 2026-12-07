@@ -52,12 +52,10 @@ function prFit(){
 addEventListener("resize", () => { clearTimeout(prFit.t); prFit.t = setTimeout(prFit, 120); });
 document.querySelectorAll("nav.tabs button").forEach(b => b.addEventListener("click", () => setTimeout(prFit, 0)));
 
-/* ----- มือถือ: แสดงเป็นการ์ด มีช่องกรอก (QC: ผู้รับแจ้ง / Supervisor · PD: ตอบกลับ) แทนตาราง ----- */
+/* ----- มือถือ: แสดงเป็นการ์ด มีช่องกรอก (QC: ผู้รับแจ้ง / Supervisor) แทนตาราง ----- */
 const prCardMode = () => innerWidth < 820;
 function prCardHtml(x, i){
-  const d = x.pdr || {}, ng = isNG(x), im = prMedia(x), isPD = ME && ME.dept === "PD", isQC = ME && ME.dept === "QC";
-  const f = (k, l, sub, type) => { const v = k.startsWith("x:") ? (((d.extra || []).find(e => e.k === k.slice(2))) || {}).v || "" : d[k] || "";
-    return `<label class="pcd-l">${esc(l)}${sub ? ` <small>${esc(sub)}</small>` : ""}${type === "date" ? `<input type="date" data-pcdk="${esc(k)}" value="${esc(v)}">` : type === "line" ? `<input type="text" data-pcdk="${esc(k)}" maxlength="300" value="${esc(v)}">` : `<textarea rows="2" data-pcdk="${esc(k)}">${esc(v)}</textarea>`}</label>`; };
+  const d = x.pdr || {}, ng = isNG(x), im = prMedia(x), isQC = ME && ME.dept === "QC";
   return `<div class="pcd ${ng ? "ng" : "ok"}" data-pcd="${i}">
     <div class="pcd-h"><span class="pill ${ng ? "ng" : x.status === NO_ACT ? "na" : "ok"}">${esc(x.status || "พบปัญหา")}</span><span class="pcd-m">${thDate((x.at || x.round).slice(0, 10))} ${hm(x.at)} น.${x.shift ? ` · ${esc(x.shift)}` : ""}</span>
       <button type="button" class="pr-eye" data-pri="${i}" aria-label="ดูแบบขยาย"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
@@ -70,11 +68,7 @@ function prCardHtml(x, i){
         <label class="pcd-l">PD Supervisor <b class="req">*</b> <small>ผู้ดูแลพื้นที่ฝ่ายผลิต · ต้องกรอก</small><input type="text" list="pdList" data-pcdw="supervisor" maxlength="120" value="${esc(x.supervisor || "")}" placeholder="พิมพ์ชื่อ หรือเลือก"></label>
         <button type="button" class="btn pcd-save" data-pcdwho="${i}">บันทึก</button></div>`
       : `<div class="pcd-who"><span>ผู้รับแจ้ง: <b>${esc(x.notify_to || "–")}</b></span><span>PD Supervisor: <b>${esc(x.supervisor || "–")}</b></span></div>`) : ""}
-    ${ng ? (isPD ? `<div class="pcd-f pd"><div class="pcd-ft">การตอบกลับของ PD ${prStateTag(x)}</div>
-        ${PDR_F.map(([k, l, sub]) => f(k, l, sub)).join("")}${f("noti_no", "Noti No", "", "line")}${f("due", "Due date", "", "date")}
-        ${pdrExtraDefs(d).map(e => f("x:" + e.label, e.label, e.hint, e.type)).join("")}
-        <button type="button" class="btn pcd-save" data-pcdpd="${i}">บันทึกคำตอบ</button></div>`
-      : `<div class="pcd-pdr"><div class="pcd-ft">การตอบกลับของ PD ${prStateTag(x)}</div>${pdrEmpty(d) ? `<p class="muted-s">ยังไม่มีการตอบกลับ</p>` : pdrReadHtml(d, true)}</div>`) : ""}
+    ${ng ? `<div class="pcd-pdr"><div class="pcd-ft">สถานะเคส (PD) ${prStateTag(x)}</div>${pdrEmpty(d) ? `<p class="muted-s">ยังไม่ปิดเคส</p>` : pdrReadHtml(d, true)}</div>` : ""}
   </div>`;
 }
 function prDrawCards(L){
@@ -83,18 +77,15 @@ function prDrawCards(L){
   document.documentElement.classList.remove("prlock");
 }
 $("#prBody").addEventListener("click", async e => {
-  const bw = e.target.closest("[data-pcdwho]"), bp = e.target.closest("[data-pcdpd]"); if(!bw && !bp) return;
-  const b = bw || bp, i = +(bw ? bw.dataset.pcdwho : bp.dataset.pcdpd), x = PR.rows[i], card = b.closest(".pcd"); if(!x) return;
+  const b = e.target.closest("[data-pcdwho]"); if(!b) return;
+  const i = +b.dataset.pcdwho, x = PR.rows[i], card = b.closest(".pcd"); if(!x) return;
   b.disabled = true; const t0 = b.textContent; b.textContent = "กำลังบันทึก…";
   try{
-    if(bw){ const body = {}; card.querySelectorAll("[data-pcdw]").forEach(inp => { body[inp.dataset.pcdw] = inp.value.trim(); });
-      const r = await api(`/api/submissions/${x.sid}/who`, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
-      x.notify_to = r.notify_to; x.supervisor = r.supervisor; }
-    else { const body = {extra: []}; card.querySelectorAll("[data-pcdk]").forEach(inp => { const k = inp.dataset.pcdk, v = inp.value.trim(); if(k.startsWith("x:")){ if(v) body.extra.push({k: k.slice(2), v}); } else body[k] = v; });
-      const r = await api(`/api/submissions/${x.sid}/pdreply`, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
-      x.pdr = r.pdr || {}; }
+    const body = {}; card.querySelectorAll("[data-pcdw]").forEach(inp => { body[inp.dataset.pcdw] = inp.value.trim(); });
+    const r = await api(`/api/submissions/${x.sid}/who`, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+    x.notify_to = r.notify_to; x.supervisor = r.supervisor;
     toast("บันทึกแล้ว ✓"); card.outerHTML = prCardHtml(x, i); setTimeout(loadNotif, 300);
-  }catch(err){ toast(err.message, true); b.disabled = false; b.textContent = t0; }
+  }catch(err){ console.error("who save error:", err); toast(err.message, true); b.disabled = false; b.textContent = t0; }
 });
 { let wasCard = null; addEventListener("resize", () => { const m = prCardMode(); if(wasCard !== null && m !== wasCard && PR.data && $("#tab-check").dataset.pg === "present") prDraw(); wasCard = m; }); }
 

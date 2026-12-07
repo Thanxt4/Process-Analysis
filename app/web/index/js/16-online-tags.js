@@ -44,7 +44,7 @@ $("#pplX").onclick = pplClose;
 $("#pplBg").addEventListener("click", e => { if(e.target.id === "pplBg") pplClose(); });
 $("#pplQ").addEventListener("input", drawPpl);
 // ช่องที่พิมพ์ล่าสุด (ความคิดเห็น / ความคืบหน้า / สาเหตุ-การแก้ไข) → ปุ่มแท็กใส่ชื่อให้ตรงนั้น
-const TAGGABLE = "#fuChatIn, [data-igtext], #cmText, #fuNote, #fuCause, #fuAct, [data-pdc], [data-pda], #pagesWrap textarea, #cause, #action, #remark";
+const TAGGABLE = "#fuChatIn, [data-igtext], #cmText, #fuNote, #pagesWrap textarea, #cause, #action, #remark";
 let lastTag = null;
 document.addEventListener("focusin", e => { if(e.target.matches && e.target.matches(TAGGABLE)) lastTag = e.target; });
 function insTag(el, name, from){  // from = ตำแหน่ง @ ที่พิมพ์ค้างไว้ (ถ้ามี)
@@ -100,7 +100,7 @@ const bootPre = Promise.all(["/api/config", "/api/status"].map(u => fetch(u).the
   if(!b || !b.cfg || !b.st || b.st.round !== b.cfg.current_round || new Date(b.cfg.round_end) <= Date.now()) return;
   loadConfig(Object.assign({}, b.cfg, {server_time: new Date().toISOString()})).then(() => loadStatus(b.st)).catch(() => {});
 }catch{} })();
-ensureLogin().then(async () => { const [c, s] = await bootPre; refreshAll(c && s && s.round === c.current_round ? {cfg: c, st: s} : null); loadPpl(); loadPdrFields(); setTimeout(() => { if(typeof pcLive === "function") pcLive(); }, 0); });  // เข้าสู่ระบบก่อน แล้วค่อยโหลดข้อมูล  // เข้าสู่ระบบก่อน แล้วค่อยโหลดข้อมูล
+ensureLogin().then(async () => { const [c, s] = await bootPre; refreshAll(c && s && s.round === c.current_round ? {cfg: c, st: s} : null); loadPpl(); if(typeof pdcLanding === "function") pdcLanding(); setTimeout(() => { if(typeof pcLive === "function") pcLive(); }, 0); });  // เข้าสู่ระบบก่อน แล้วค่อยโหลดข้อมูล  // เข้าสู่ระบบก่อน แล้วค่อยโหลดข้อมูล
 
 /* PWA: ติดตั้งเป็นแอปบนมือถือ */
 if("serviceWorker" in navigator){

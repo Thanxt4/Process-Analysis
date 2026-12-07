@@ -1,5 +1,5 @@
 # ---------- HACCP: แผนผังกระบวนการ (flowchart) + จุด CCP ของแต่ละขั้นตอน · เก็บที่ data/haccp.json ----------
-HACCP_PIN = (os.environ.get("HACCP_PIN") or PDR_PIN).strip()
+HACCP_PIN = (os.environ.get("HACCP_PIN") or os.environ.get("PDR_PIN") or "0000").strip()  # (PDR_PIN = ค่าเดิมที่เคยใช้ร่วมกัน)
 HACCP_PATH = DATA_DIR / "haccp.json"
 CCP_KEYS = ("no", "step", "hazard", "limit", "monitor", "freq", "action", "verify", "record", "owner")
 

@@ -309,15 +309,15 @@ function renderHot(){
 function drawPdStat(){
   const p = (HM && HM.pdstat) || null, el = $("#pdStat"); if(!el) return;
   if(!p || !p.ng){ el.innerHTML = ""; return; }
-  el.innerHTML = `<div><b>${p.ng}</b><span>ปัญหาที่พบในช่วงนี้</span></div><div class="ok"><b>${p.replied}</b><span>PD ตอบกลับแล้ว</span></div>`
-    + `<div class="w"><b>${p.ng - p.replied}</b><span>ยังไม่ตอบกลับ</span></div><div class="${p.overdue ? "bad" : ""}"><b>${p.overdue}</b><span>เกิน Due date</span></div>`
+  el.innerHTML = `<div><b>${p.ng}</b><span>ปัญหาที่พบในช่วงนี้</span></div><div class="ok"><b>${p.replied}</b><span>ปิดเคสแล้ว</span></div>`
+    + `<div class="w"><b>${p.ng - p.replied}</b><span>ยังไม่ปิดเคส</span></div>`
     + `<button type="button" class="btn sm" data-ckgo="present">ดูรายละเอียดทีละ case ›</button>`;
 }
 document.addEventListener("click", e => { const b = e.target.closest("[data-ckgo]"); if(b){ ckGo(b.dataset.ckgo); } });
-function hxChips(x){ const d = x.pdr || {}, due = pdrDue(d), c = [];
+function hxChips(x){ const d = x.pdr || {}, c = [];
   if(x.notify_to) c.push(`<span>ผู้รับแจ้ง ${esc(x.notify_to)}</span>`); if(x.supervisor) c.push(`<span>Sup. ${esc(x.supervisor)}</span>`);
-  c.push(pdrEmpty(d) ? `<span class="w">ยังไม่มีตอบกลับ PD</span>` : `<span class="ok">PD ตอบแล้ว${d.noti_no ? " · " + esc(d.noti_no) : ""}</span>`);
-  if(d.due) c.push(`<span class="${due}">Due ${thDate(d.due)}</span>`);
+  if(x.noti_no) c.push(`<span>Noti ${esc(x.noti_no)}</span>`);
+  c.push(pdrEmpty(d) ? `<span class="w">ยังไม่ปิดเคส</span>` : `<span class="ok">ปิดเคสแล้ว</span>`);
   return `<div class="hx-c">${c.join("")}</div>`; }
 function hotExtras(gid, L, noHead){
   if(!L.length) return "";

@@ -1,0 +1,38 @@
+/* ===== แท็บ PD: ใส่เลข Noti / เลขเคส → เห็นเคส → ถ่ายรูป → ปิดเคส (ปุ่มใหญ่ ใช้งานง่ายบนมือถือหน้างาน) ===== */
+.pdc-find{background:#fff;border:1px solid var(--slate-200);border-radius:16px;padding:16px;margin-bottom:14px}
+.pdc-find label{display:block;font-weight:800;font-size:17px;color:var(--ink-strong);margin-bottom:8px}
+.pdc-row{display:flex;gap:8px}
+.pdc-row input{flex:1;min-width:0;font-size:20px;padding:13px 14px;border:2px solid var(--slate-300);border-radius:12px;text-transform:uppercase}
+.pdc-row input:focus{outline:0;border-color:var(--blue-600)}
+.pdc-row .btn{padding:0 22px;font-size:17px}
+.pdc-msg{margin:18px 4px;color:var(--ink-muted);font-size:15px;text-align:center}
+.pdc{background:#fff;border:1px solid var(--slate-200);border-left:5px solid var(--orange-500);border-radius:16px;padding:14px;margin-bottom:14px}
+.pdc.closed{border-left-color:var(--green-600)}
+.pdc-h{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:8px}
+.pdc-no{font-size:22px;color:var(--ink-strong)}
+.pdc-noti{padding:2px 10px;border-radius:99px;background:var(--blue-50);border:1px solid var(--blue-200);color:var(--blue-800);font-weight:700;font-size:14px}
+.pdc-noti.none{background:var(--slate-100);border-color:var(--slate-200);color:var(--slate-500);font-weight:500}
+.pdc-st{margin-left:auto;padding:3px 12px;border-radius:99px;font-weight:800;font-size:13px}
+.pdc-st.open{background:var(--orange-50);color:var(--orange-700);border:1px solid var(--orange-300)}
+.pdc-st.done{background:var(--green-100);color:var(--green-800);border:1px solid var(--green-200)}
+.pdc-i b{font-size:16px}.pdc-i small{display:block;color:var(--ink-muted);font-size:13px;margin-top:2px}
+.pdc-n{margin:10px 0 0;white-space:pre-wrap;font-size:15px}
+.pdc-ph{margin-top:10px}
+.pdc-act{margin-top:14px;padding-top:14px;border-top:1px dashed var(--slate-300)}
+.pdc-pick{display:flex;flex-wrap:wrap;gap:8px}
+.pdc-pick .btn{flex:1 1 150px;padding:14px;font-size:16px;cursor:pointer}
+.pdc-pvs{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.pdc-pvs:empty{display:none}
+.pdc-pv{position:relative;width:84px;height:84px;border-radius:10px;overflow:hidden;border:1px solid var(--slate-200)}
+.pdc-pv img{width:100%;height:100%;object-fit:cover;display:block}
+.pdc-pv button{position:absolute;top:2px;right:2px;width:24px;height:24px;border:0;border-radius:50%;background:rgba(15,23,42,.75);color:#fff;font-size:16px;line-height:1;padding:0}
+.pdc-close{width:100%;margin-top:12px;padding:16px;font-size:18px;background:var(--green-600)}
+.pdc-close:disabled{background:var(--slate-400)}
+.pdc-done{margin-top:14px;padding-top:12px;border-top:1px dashed var(--slate-300)}
+.pdc-done small{display:block;color:var(--ink-muted);margin-top:2px}
+.pdc-done .btn{margin-top:10px}
+.pdc-hint{margin:12px 0 0;color:var(--ink-muted);font-size:14px}
+.pdc-st.open,.pdc-st.done{white-space:nowrap}
+.pdr-h .pdc-st{margin-left:auto}
+.pdr-ph{margin-top:8px}
+@media(min-width:900px){#tab-pd{max-width:760px;margin:0 auto}}

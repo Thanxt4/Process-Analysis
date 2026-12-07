@@ -93,7 +93,7 @@ function renderFollow(){
     <div class="fu-isort"><span>เรียงวันที่</span><div class="fu-seg"><button type="button" data-issort="desc" class="${asc ? "" : "on"}">ใหม่ → เก่า</button><button type="button" data-issort="asc" class="${asc ? "on" : ""}">เก่า → ใหม่</button></div></div>
     ${days.map(d => { const rs = fl.filter(r => r.i.round === d);
       return `<div class="fu-iday"><b>${thDate(d)}</b><span>${rs.length} เรื่อง${rs.some(r => r.x.status !== "done") ? ` · ค้าง ${rs.filter(r => r.x.status !== "done").length}` : " · เสร็จหมดแล้ว"}</span></div>` + rs.map(({i, x}) => {
-        const wait = x.src_info && (x.src_info.pd_cause || x.src_info.pd_action) ? `<span class="pdwait ok" style="margin:0">PD ตอบแล้ว</span>` : "";
+        const wait = x.src_info && x.src_info.pd_by ? `<span class="pdwait ok" style="margin:0">PD ปิดเคสแล้ว</span>` : "";
         const last = [...(x.notes || [])].reverse().find(m => m.kind !== "status" && m.kind !== "chat");
         return `<div class="fu-irow st-${x.status}" data-fuissv="${i.sid}">${i.thumb ? `<img src="${i.thumb.thumb}" loading="lazy" alt="">` : ""}<div class="t">
           <div class="fu-l1"><span class="fu-st st-${x.status}">${FU_ST[x.status]}</span>${x.urgent && x.status !== "done" ? `<span class="fu-urg">ด่วน</span>` : ""}${fuOver(x) ? `<span class="fu-urg">เกินกำหนด</span>` : ""}${wait}</div>
@@ -236,15 +236,11 @@ $("#fuBody").addEventListener("click", async e => {
   if(b.id === "fuSave"){
     fuGrab(); if(!c.title.trim()){ toast("กรอกเรื่องที่ต้องติดตาม", true); $("#fuT").focus(); return; }
     if(FU.ups){ toast("รอให้รูปอัปโหลดเสร็จก่อน", true); return; }
-    const si = c.src_info, ans = !!($("#fuCause") && !$("#fuCause").readOnly), cz = (c._cause || "").trim(), ac = (c._act || "").trim();
-    const ansCh = ans && (cz !== (si.cause || "") || ac !== (si.action || ""));
-    if(ansCh && (!cz || !ac)){ toast("กรอกทั้งสาเหตุและการแก้ไข", true); (cz ? $("#fuAct") : $("#fuCause")).focus(); return; }
     b.disabled = true; b.textContent = "กำลังบันทึก…";
     try{
-      const r = await api("/api/followups", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({...c, src_info: undefined, notes: undefined, _cause: undefined, _act: undefined, by: getMyName()})});
+      const r = await api("/api/followups", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({...c, src_info: undefined, notes: undefined, by: getMyName()})});
       fuPut(r.item);
-      if(ansCh){ await api(`/api/submissions/${si.sid}/answer`, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({cause: cz, action: ac})}); await loadFollowups(); toast(`บันทึกสาเหตุและการแก้ไขแล้ว · แจ้ง ${si.inspector} แล้ว`); }
-      else toast(c.id ? "บันทึกการแก้ไขแล้ว" : "เปิดเรื่องติดตามแล้ว");
+      toast(c.id ? "บันทึกการแก้ไขแล้ว" : "เปิดเรื่องติดตามแล้ว");
       fuClose();
     }catch(err){ toast(err.message, true); b.disabled = false; b.textContent = c.id ? "บันทึกการแก้ไข" : "เปิดเรื่องติดตาม"; }
     return;

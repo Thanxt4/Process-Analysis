@@ -34,7 +34,8 @@
   <div class="sitebn" id="siteBanner" hidden></div>
   <nav class="tabs">
     <span class="tab-ind" id="tabInd" aria-hidden="true"></span>
-    <button data-tab="form" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Form</button>
+    <button data-tab="form" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>QC</button>
+    <button data-tab="pd"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg>PD</button>
     <button data-tab="check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>Checklist</button>
     <button data-tab="haccp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8 3v6c0 5-3.5 9.5-8 11-4.5-1.5-8-6-8-11V5z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>HACCP</button>
     <button data-tab="slides"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>Slide</button>
@@ -70,6 +71,15 @@
       </div>
       <div class="items" id="itemList"></div>
     </div>
+  </section>
+
+  <!-- PD: ใส่เลข Noti / เลขเคส → เห็นเคส → ถ่ายรูป → ปิดเคส -->
+  <section id="tab-pd">
+    <div class="pdc-find">
+      <label for="pdcQ">ใส่เลข Noti หรือเลขเคส</label>
+      <div class="pdc-row"><input type="search" id="pdcQ" inputmode="text" autocomplete="off" autocapitalize="characters" placeholder="เช่น N-69-123 หรือ 25"><button type="button" class="btn" id="pdcGo">ค้นหา</button></div>
+    </div>
+    <div id="pdcOut"></div>
   </section>
 
   <!-- CHECKLIST -->
@@ -164,7 +174,7 @@
         <div class="seg" id="prRange"><button data-d="1">วันนี้</button><button data-d="7" class="on">7 วัน</button><button data-d="30">30 วัน</button><button data-d="90">90 วัน</button></div>
         <div class="pb-dates"><input type="date" id="prStart" aria-label="ตั้งแต่วันที่"><span>ถึง</span><input type="date" id="prEnd" aria-label="ถึงวันที่"></div>
         <div class="seg sm" id="prDeck"><button data-k="all" class="on">ทั้งหมด</button><button data-k="pc">Process Control</button><button data-k="gmp">GMP</button></div>
-        <div class="seg sm" id="prReply"><button data-k="all" class="on">ทุกสถานะ</button><button data-k="wait">ยังไม่ตอบกลับ</button><button data-k="done">PD ตอบแล้ว</button><button data-k="over">เกินกำหนด</button></div>
+        <div class="seg sm" id="prReply"><button data-k="all" class="on">ทุกสถานะ</button><button data-k="wait">ยังไม่ปิดเคส</button><button data-k="done">ปิดเคสแล้ว</button></div>
         <div class="search pr-q"><input type="search" id="prQ" placeholder="ค้นหา หัวข้อ / พื้นที่ / ชื่อ / Noti No" autocomplete="off"></div>
         <div class="pr-exp"><button type="button" class="btn ghost sm pr-colbtn" id="prColBtn">☰ คอลัมน์</button><button type="button" class="btn sm" id="prXlsx">⬇ Excel</button><button type="button" class="btn sm ghost" id="prPdf">⬇ PDF</button></div>
       </div>
@@ -314,6 +324,8 @@
           <div><label class="f" for="supervisorIn">PD Supervisor <b class="req" title="ต้องกรอก">*</b> <span class="note">(ผู้ดูแลพื้นที่ฝ่ายผลิต · ต้องกรอก)</span></label>
             <input type="text" id="supervisorIn" maxlength="120" list="pdList" autocomplete="off" placeholder="พิมพ์ชื่อ หรือเลือกจากรายชื่อ"></div>
         </div>
+        <label class="f" for="notiNo" style="margin-top:12px">Noti No <span class="note">(ถ้ามี · PD ใช้เลขนี้ค้นเคส)</span></label>
+        <input type="text" id="notiNo" maxlength="60" autocomplete="off" autocapitalize="characters" placeholder="เช่น N-69-123">
       </div>
       <div class="status nastat" id="naSeg"><button type="button" class="na" data-s="ไม่มีกิจกรรม">– ไม่มีกิจกรรม</button></div>
       <small class="nahint">เลือกเมื่อไปตรวจแล้วแต่จุดนั้นไม่มีกิจกรรม · ไม่นำไปคิดในกราฟและการวิเคราะห์</small>
@@ -447,7 +459,6 @@
 <div class="prpop" id="prPop" hidden></div>
 <div class="guide" id="prCols" hidden></div>
 <div class="guide" id="guide" hidden></div>
-<div class="guide" id="pdrCfg" hidden></div>
 <script src="/app/index.js?v={{js:index}}"></script>
 </body>
 </html>

@@ -66,7 +66,7 @@ def api_notifications(request: Request, name: str = "", days: int = Query(14, ge
     since_iso = datetime.fromtimestamp(since / 1000, tz=now().tzinfo).isoformat(timespec="seconds")
     with db() as con:
         pdr = [dict(r) for r in con.execute(
-            "SELECT id, area_id, round_date, inspector, pd_cause, pd_action, pd_by, pd_at FROM submissions WHERE pd_at IS NOT NULL AND pd_at<>'' AND pd_at>=?", (since_iso,))]
+            "SELECT id, area_id, round_date, inspector, noti_no, case_no, pd_by, pd_at FROM submissions WHERE pd_at IS NOT NULL AND pd_at<>'' AND pd_at>=?", (since_iso,))]
     for r in pdr:  # ฝ่ายผลิตตอบในผลตรวจที่พบปัญหา → แจ้งผู้ตรวจ (และทุกคนเห็นในรายการ)
         if not item_in_fac(r["area_id"]):
             continue
@@ -77,10 +77,10 @@ def api_notifications(request: Request, name: str = "", days: int = Query(14, ge
             continue
         mine = not same(r["pd_by"]) and same(r["inspector"])
         ev.append({"id": f'pd:{r["id"]}:{at}', "type": "pdans", "at": at, "by": r["pd_by"] or "",
-                   "text": f'สาเหตุ: {r["pd_cause"] or "-"} · การแก้ไข: {r["pd_action"] or "-"}'[:160],
+                   "text": f'PD ปิดเคส #{r["case_no"] or "-"}' + (f' · Noti {r["noti_no"]}' if r["noti_no"] else ""),
                    "area_id": r["area_id"], "sid": r["id"], "round": r["round_date"],
                    "title": f'{it.get("no", "")} {it.get("name", r["area_id"])}'.strip(), "zone": it.get("zone", ""),
-                   "mine": mine, "reason": "ฝ่ายผลิต (PD) ตอบในผลตรวจของคุณ" if mine else "ฝ่ายผลิต (PD) ตอบปัญหา", "ng": True})
+                   "mine": mine, "reason": "ฝ่ายผลิต (PD) ปิดเคสในผลตรวจของคุณ" if mine else "ฝ่ายผลิต (PD) ปิดเคส", "ng": True})
     # แจ้งผู้รับแจ้ง / Supervisor ที่ผู้ตรวจระบุไว้ในผลตรวจที่พบปัญหา (เฉพาะที่ชื่อตรงกับบัญชีของฉัน)
     if me:
         with db() as con:

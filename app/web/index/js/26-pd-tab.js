@@ -1,0 +1,95 @@
+/* ---------- แท็บ PD: ใส่เลข Noti / เลขเคส → เห็นเคส → ถ่ายรูป → ปิดเคส ----------
+   เคส = ผลตรวจที่พบปัญหา · เลข Noti QC กรอกในฟอร์ม QC · เลขเคสวิ่งอัตโนมัติ · ไม่มีหัวข้อให้ PD ตอบ (ถ่ายรูป + ปิดเคสเท่านั้น) */
+const PDC = { items: [], files: {}, q: "", busy: false };  // files: sid → [File] ที่เลือกไว้ รอปิดเคส
+const pdcCan = () => !!(ME && ME.dept === "PD");
+const pdcFmt = iso => iso ? `${thDate(bizISO(iso))} ${hm(iso)} น.` : "";
+
+function pdcPreview(sid){
+  const L = PDC.files[sid] || [];
+  return L.map((f, k) => `<div class="pdc-pv"><img src="${f.url}" alt=""><button type="button" data-pdcrm="${esc(sid)}:${k}" aria-label="เอารูปนี้ออก">×</button></div>`).join("");
+}
+function pdcCard(c){
+  const can = pdcCan(), n = (PDC.files[c.sid] || []).length;
+  const qcPh = (c.qc_media || []).length ? `<div class="thumbs pdc-ph">${c.qc_media.map(m => `<div><img src="${m.thumb || m.poster}" data-full="${m.kind === "video" ? m.poster : m.url}" loading="lazy" alt=""></div>`).join("")}</div>` : "";
+  const head = `<div class="pdc-h"><b class="pdc-no">เคส #${c.case_no || "-"}</b>${c.noti_no ? `<span class="pdc-noti">Noti ${esc(c.noti_no)}</span>` : `<span class="pdc-noti none">ไม่มีเลข Noti</span>`}
+    <span class="pdc-st ${c.closed ? "done" : "open"}">${c.closed ? "ปิดเคสแล้ว" : "รอปิดเคส"}</span></div>`;
+  const info = `<div class="pdc-i"><b>${esc(c.area)}</b>${c.topic ? ` · ${esc(c.topic)}` : ""}<small>${esc(c.zone)}${c.zone ? " · " : ""}ผู้ตรวจ ${nmd(c.inspector)} · ${pdcFmt(c.at)}</small>
+    ${c.notify_to || c.supervisor ? `<small>ผู้รับแจ้ง ${esc(c.notify_to || "–")} · PD Supervisor ${esc(c.supervisor || "–")}</small>` : ""}</div>`;
+  const note = c.note ? `<p class="pdc-n">${esc(c.note)}</p>` : "";
+  let foot;
+  if(c.closed){
+    foot = `<div class="pdc-done"><b>ปิดเคสโดย ${nmd(c.closed_by)}</b><small>${pdcFmt(c.closed_at)}</small>${pdrPhotos({photos: (c.photos || []).map(m => m.file)})}
+      ${can ? `<button type="button" class="btn ghost sm" data-pdcreopen="${esc(c.sid)}">เปิดเคสอีกครั้ง</button>` : ""}</div>`;
+  }else if(can){
+    foot = `<div class="pdc-act"><div class="pdc-pick">
+        <label class="btn"><input type="file" accept="image/*" capture="environment" data-pdcfile="${esc(c.sid)}" hidden>📷 ถ่ายรูป</label>
+        <label class="btn ghost"><input type="file" accept="image/*" multiple data-pdcfile="${esc(c.sid)}" hidden>เลือกรูปจากเครื่อง</label></div>
+      <div class="pdc-pvs">${pdcPreview(c.sid)}</div>
+      <button type="button" class="btn pdc-close" data-pdcclose="${esc(c.sid)}" ${n && !PDC.busy ? "" : "disabled"}>${n ? `ปิดเคส (${n} รูป)` : "ถ่ายรูปก่อน แล้วกดปิดเคส"}</button></div>`;
+  }else{
+    foot = `<p class="pdc-hint">เฉพาะแผนก PD ปิดเคสได้</p>`;
+  }
+  return `<article class="pdc ${c.closed ? "closed" : ""}" data-pdcase="${esc(c.sid)}">${head}${info}${note}${qcPh}${foot}</article>`;
+}
+function pdcDraw(msg){
+  const out = $("#pdcOut");
+  out.innerHTML = msg ? `<p class="pdc-msg">${msg}</p>` : PDC.items.map(pdcCard).join("");
+}
+async function pdcSearch(){
+  const q = $("#pdcQ").value.trim(); if(!q) { $("#pdcQ").focus(); return; }
+  PDC.q = q; $("#pdcGo").disabled = true; pdcDraw("กำลังค้นหา…");
+  try{
+    const r = await api("/api/pd/case?q=" + encodeURIComponent(q));
+    PDC.items = r.items || [];
+    pdcDraw(PDC.items.length ? "" : `ไม่พบเคส “${esc(q)}” · ตรวจเลข Noti / เลขเคสอีกครั้ง`);
+  }catch(err){ console.error("pd case search error:", err); pdcDraw(`ค้นหาไม่สำเร็จ: ${esc(err.message)}`); }
+  finally{ $("#pdcGo").disabled = false; }
+}
+async function pdcAddFiles(sid, list){
+  const L = PDC.files[sid] = PDC.files[sid] || [];
+  for(const f of list){
+    if(L.length >= 8){ toast("แนบได้ไม่เกิน 8 รูป", true); break; }
+    const g = await compress(f);
+    L.push(Object.assign(g, {url: URL.createObjectURL(g)}));
+  }
+  pdcDraw();
+}
+async function pdcClose(sid){
+  const L = PDC.files[sid] || []; if(!L.length || PDC.busy) return;
+  if(!confirm("ปิดเคสนี้?")) return;
+  const fd = new FormData(); L.forEach(f => fd.append("images_0", f, f.name || "photo.jpg"));
+  PDC.busy = true; pdcDraw();
+  const btn = document.querySelector(`[data-pdcclose="${sid}"]`); if(btn){ btn.disabled = true; btn.textContent = "กำลังปิดเคส…"; }
+  try{
+    const r = await upload(`/api/pd/case/${sid}/close`, "POST", fd, (a, t) => { if(btn) btn.textContent = a < t ? `กำลังอัปโหลด ${Math.round(a / t * 100)}%` : "กำลังปิดเคส…"; });
+    L.forEach(f => URL.revokeObjectURL(f.url)); delete PDC.files[sid];
+    PDC.items = PDC.items.map(c => c.sid === sid ? r.case : c);
+    toast("ปิดเคสแล้ว ✓"); setTimeout(loadNotif, 300);
+    if(typeof loadHeatmap === "function") loadHeatmap();
+    if(typeof PR !== "undefined"){ PR.key = ""; }
+  }catch(err){ console.error("pd case close error:", err); toast("ปิดเคสไม่สำเร็จ: " + err.message, true); }
+  finally{ PDC.busy = false; pdcDraw(); }
+}
+async function pdcReopen(sid){
+  if(!confirm("เปิดเคสนี้อีกครั้ง? (รูปที่ถ่ายตอนปิดเคสจะถูกลบ)")) return;
+  try{
+    const r = await api(`/api/pd/case/${sid}/reopen`, {method: "POST"});
+    PDC.items = PDC.items.map(c => c.sid === sid ? r.case : c); pdcDraw(); toast("เปิดเคสอีกครั้งแล้ว");
+    if(typeof PR !== "undefined"){ PR.key = ""; }
+  }catch(err){ console.error("pd case reopen error:", err); toast(err.message, true); }
+}
+$("#pdcGo").addEventListener("click", pdcSearch);
+$("#pdcQ").addEventListener("keydown", e => { if(e.key === "Enter"){ e.preventDefault(); pdcSearch(); } });
+$("#pdcOut").addEventListener("change", e => {
+  const inp = e.target.closest("[data-pdcfile]"); if(!inp) return;
+  const files = [...inp.files]; inp.value = ""; if(files.length) pdcAddFiles(inp.dataset.pdcfile, files);
+});
+$("#pdcOut").addEventListener("click", e => {
+  const rm = e.target.closest("[data-pdcrm]"), cl = e.target.closest("[data-pdcclose]"), ro = e.target.closest("[data-pdcreopen]");
+  if(rm){ const [sid, k] = rm.dataset.pdcrm.split(":"), L = PDC.files[sid] || []; const f = L.splice(+k, 1)[0]; if(f) URL.revokeObjectURL(f.url); pdcDraw(); }
+  else if(cl) pdcClose(cl.dataset.pdcclose);
+  else if(ro) pdcReopen(ro.dataset.pdcreopen);
+});
+document.querySelector('nav.tabs [data-tab="pd"]').addEventListener("click", () => { if(!PDC.items.length) setTimeout(() => $("#pdcQ").focus(), 50); });
+// บัญชี PD: เข้าระบบแล้วไปแท็บ PD ทันที (ใส่เลข Noti ได้เลย) · เรียกจากขั้นตอนเปิดหน้าเว็บหลังเข้าสู่ระบบ
+function pdcLanding(){ if(pdcCan()){ const b = document.querySelector('nav.tabs [data-tab="pd"]'); if(b && !b.hidden) b.click(); } }

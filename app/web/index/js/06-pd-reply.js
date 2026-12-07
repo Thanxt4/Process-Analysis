@@ -1,61 +1,24 @@
-/* ---------- ตอบกลับของ PD: Containment / Root Cause / Corrective / Preventive / Noti No / Due date + หัวข้อที่ผู้ใช้เพิ่มเอง ---------- */
-const PDR_F = [["containment", "Containment Action", "การแก้ไขเฉพาะหน้า / มาตรการกักกัน"], ["rca", "Root Cause Analysis", "วิเคราะห์สาเหตุที่แท้จริง"],
-  ["corrective", "Corrective Action", "การแก้ไขที่ต้นเหตุ"], ["preventive", "Preventive Action", "การป้องกันการเกิดซ้ำ"]];
-const pdrEmpty = d => !d || !(PDR_F.some(([k]) => d[k]) || d.noti_no || d.due || (d.extra || []).length);
-const pdrDue = d => { if(!d || !d.due) return ""; const t = CFG ? CFG.current_round : ""; return d.due < t ? "over" : d.due <= shiftDay(t, 3) ? "soon" : ""; };
+/* ---------- สถานะเคสฝั่ง PD: PD ค้นเคสด้วย Noti No / เลขเคสที่แท็บ PD → ถ่ายรูป → ปิดเคส (ไม่มีหัวข้อให้ตอบแล้ว)
+   คำตอบเก่า (Containment / Root Cause / ...) ยังอ่านได้ แต่ไม่มีช่องให้กรอกอีก ---------- */
+const PDR_F = [["containment", "Containment Action"], ["rca", "Root Cause Analysis"], ["corrective", "Corrective Action"], ["preventive", "Preventive Action"]];  // อ่านคำตอบเก่าเท่านั้น
+const pdrEmpty = d => !d || !d.closed;  // ยังไม่ปิดเคส
+const pdrPhotos = d => (d && d.photos || []).length ? `<div class="thumbs pdr-ph">${d.photos.map(f => `<div><img src="/t/${esc(f)}" data-full="/uploads/${esc(f)}" loading="lazy" alt=""></div>`).join("")}</div>` : "";
 function pdrReadHtml(d, compact){
   if(pdrEmpty(d)) return "";
-  const dueTag = pdrDue(d), row = (l, v, sub) => v ? `<div class="pdr-r"><b>${l}${sub ? ` <small>${sub}</small>` : ""}</b><p>${esc(v)}</p></div>` : "";
+  const row = (l, v) => v ? `<div class="pdr-r"><b>${l}</b><p>${esc(v)}</p></div>` : "";
   return `<div class="pdr-read ${compact ? "cp" : ""}">
-    ${PDR_F.map(([k, l, sub]) => row(l, d[k], compact ? "" : sub)).join("")}
-    ${(d.extra || []).map(e => row(e.k, /^\d{4}-\d{2}-\d{2}$/.test(e.v || "") ? thDate(e.v) : e.v)).join("")}
-    ${d.noti_no || d.due ? `<div class="pdr-m">${d.noti_no ? `<span><b>Noti No</b> ${esc(d.noti_no)}</span>` : ""}${d.due ? `<span class="${dueTag}"><b>Due date</b> ${thDate(d.due)}${dueTag === "over" ? " · เกินกำหนด" : dueTag === "soon" ? " · ใกล้ครบกำหนด" : ""}</span>` : ""}</div>` : ""}
-    ${d.by ? `<small class="pdr-by">ตอบโดย ${nmd(d.by)}${d.at ? ` · ${thDate(bizISO(d.at))} ${hm(d.at)} น.` : ""}</small>` : ""}</div>`;
-}
-const PDR_UI = {};  // sid → {open, draft}
-function pdPanel(s){
-  if(s.status !== "พบปัญหา") return "";
-  const d = s.pdr || {}, canPD = ME && ME.dept === "PD", ui = PDR_UI[s.id];
-  const head = `<div class="pdr-h"><span class="pdr-t">${I_PD}การตอบกลับของ PD <small>แก้ไขอะไร อย่างไร</small></span>${canPD && !(ui && ui.open) ? `<button type="button" class="btn sm pdr-go" data-pdropen="${s.id}">${pdrEmpty(d) ? "＋ ตอบกลับ" : "✎ แก้ไขคำตอบ"}</button>` : ""}</div>`;
-  if(ui && ui.open){ const x = ui.draft;
-    return `<div class="pdr" data-pdr="${s.id}">${head}<div class="pdr-form">
-      ${PDR_F.map(([k, l, sub]) => `<label class="pdr-l">${l} <small>(${sub})</small><textarea rows="2" data-pdrk="${k}" placeholder="พิมพ์รายละเอียด (ไม่บังคับ)">${esc(x[k] || "")}</textarea></label>`).join("")}
-      <div class="pdr-2"><label class="pdr-l">Noti No<input type="text" data-pdrk="noti_no" maxlength="60" value="${esc(x.noti_no || "")}" placeholder="เช่น N-69-123"></label>
-        <label class="pdr-l">Due date<input type="date" data-pdrk="due" value="${esc(x.due || "")}"></label></div>
-      ${pdrExtraDefs(x).map((f, i) => { const v = ((x.extra || []).find(e => e.k === f.label) || {}).v || "";
-        return `<label class="pdr-l">${esc(f.label)}${f.hint ? ` <small>(${esc(f.hint)})</small>` : ""}${f.type === "date" ? `<input type="date" data-pdrf="${i}" value="${esc(v)}">`
-          : f.type === "line" ? `<input type="text" data-pdrf="${i}" maxlength="300" value="${esc(v)}">` : `<textarea rows="2" data-pdrf="${i}">${esc(v)}</textarea>`}</label>`; }).join("")}
-      <div class="pdr-cfg"><button type="button" class="linkb" data-pdrcfg="1">${ic("gear", 14)} ตั้งค่าหัวข้อเพิ่มเติม (ใช้รหัส)</button></div>
-      <div class="pdr-acts"><button type="button" class="btn" data-pdrsave="${s.id}">บันทึกคำตอบ</button><button type="button" class="btn ghost" data-pdrcancel="${s.id}">ยกเลิก</button>${pdrEmpty(d) ? "" : `<button type="button" class="btn ghost danger" data-pdrdel="${s.id}">ลบคำตอบ</button>`}</div></div></div>`; }
-  return `<div class="pdr" data-pdr="${s.id}">${head}${pdrEmpty(d) ? `<p class="pdr-none">${canPD ? "ยังไม่มีการตอบกลับ · กด “ตอบกลับ” เพื่อบันทึกว่าแก้ไขอะไร อย่างไร" : "ยังไม่มีการตอบกลับจาก PD"}</p>` : pdrReadHtml(d)}</div>`;
+    ${PDR_F.map(([k, l]) => row(l, d[k])).join("")}
+    ${(d.extra || []).map(e => row(e.k, e.v)).join("")}
+    ${pdrPhotos(d)}
+    ${d.by ? `<small class="pdr-by">${d.legacy ? "ตอบโดย" : "ปิดเคสโดย"} ${nmd(d.by)}${d.at ? ` · ${thDate(bizISO(d.at))} ${hm(d.at)} น.` : ""}</small>` : ""}</div>`;
 }
 const I_PD = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 9l-5 5M5 21l4-1 11-11a2.1 2.1 0 0 0-3-3L6 17l-1 4Z"/></svg>`;
-function pdrRedraw(sid){ const el = document.querySelector(`[data-pdr="${sid}"]`), s = prevSubs[sid]; if(!el || !s) return; el.outerHTML = pdPanel(s); }
-function pdrGrab(sid){ const el = document.querySelector(`[data-pdr="${sid}"]`), ui = PDR_UI[sid]; if(!el || !ui) return;
-  el.querySelectorAll("[data-pdrk]").forEach(i => { ui.draft[i.dataset.pdrk] = i.value; });
-  const defs = pdrExtraDefs(ui.draft), ex = [];
-  el.querySelectorAll("[data-pdrf]").forEach(i => { const f = defs[+i.dataset.pdrf]; if(f) ex.push({k: f.label, v: i.value}); });
-  ui.draft.extra = ex; }
-// หัวข้อเพิ่มเติม = ที่ตั้งไว้ในหน้าตั้งค่า + หัวข้อเก่าที่เคยตอบไว้ (ไม่ให้ข้อมูลเดิมหาย)
-let PDRF = [];
-async function loadPdrFields(){ try{ PDRF = (await api("/api/pdr/fields")).fields || []; }catch{} }
-function pdrExtraDefs(d){ const L = PDRF.map(f => ({...f})), have = new Set(L.map(f => f.label));
-  ((d && d.extra) || []).forEach(e => { if(e.k && !have.has(e.k)){ have.add(e.k); L.push({label: e.k, hint: "", type: "text"}); } }); return L; }
-document.addEventListener("click", async e => {
-  if(e.target.closest("[data-pdrcfg]")){ pdrCfgOpen(); return; }
-  const b = e.target.closest("[data-pdropen],[data-pdrsave],[data-pdrcancel],[data-pdrdel]"); if(!b) return;
-  const d0 = b.dataset, sid = d0.pdropen || d0.pdrsave || d0.pdrcancel || d0.pdrdel, s = prevSubs[sid];
-  if(d0.pdropen){ PDR_UI[sid] = {open: true, draft: JSON.parse(JSON.stringify({extra: [], ...(s.pdr || {})}))}; pdrRedraw(sid); return; }
-  if(d0.pdrcancel){ delete PDR_UI[sid]; pdrRedraw(sid); return; }
-  const ui = PDR_UI[sid]; if(!ui) return; pdrGrab(sid);
-  const clear = !!d0.pdrdel; if(clear && !confirm("ลบคำตอบกลับของ PD ในผลตรวจนี้?")) return;
-  const body = clear ? {} : {...ui.draft, extra: (ui.draft.extra || []).filter(e => String(e.v || "").trim())}; b.disabled = true;
-  try{ const r = await api(`/api/submissions/${sid}/pdreply`, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
-    s.pdr = r.pdr || {}; delete PDR_UI[sid]; toast(clear ? "ลบคำตอบแล้ว" : "บันทึกคำตอบแล้ว ✓"); pdrRedraw(sid);
-    if(typeof loadHeatmap === "function") loadHeatmap(); if(typeof loadProb === "function") loadProb(); setTimeout(loadNotif, 300);
-    if(typeof PR !== "undefined"){ PR.key = ""; if($("#tab-check").dataset.pg === "present") prLoad(true); }
-  }catch(err){ toast(err.message, true); b.disabled = false; }
-});
+const caseTag = s => `เคส #${s.case_no || "-"}${s.noti_no ? ` · Noti ${esc(s.noti_no)}` : ""}`;
+function pdPanel(s){  // สถานะเคสใต้ผลตรวจที่พบปัญหา (อ่านอย่างเดียว · ปิดเคสที่แท็บ PD)
+  if(s.status !== "พบปัญหา") return "";
+  const d = s.pdr || {}, open = pdrEmpty(d);
+  return `<div class="pdr" data-pdr="${s.id}"><div class="pdr-h"><span class="pdr-t">${I_PD}${caseTag(s)}</span><span class="pdc-st ${open ? "open" : "done"}">${open ? "รอ PD ปิดเคส" : "ปิดเคสแล้ว"}</span></div>${open ? "" : pdrReadHtml(d)}</div>`;
+}
 let editingId = null, prevSubs = {};
 async function renderPrev(){
   const subs = await api(`/api/submissions?round=${sheetItem.round}&area=${sheetItem.id}`);
@@ -81,7 +44,7 @@ function startEdit(id){
   $("#topic").value = sb.topic || "";
   $("#inspector").value = sb.inspector;
   pages = sb.pages.map(p => ({note: p.note || "", files: (p.media || []).map(m => ({existing: m.file, url: m.thumb||m.poster, full: m.poster, kind: m.kind, vurl: m.url}))}));
-  $("#remark").value = sb.remark || ""; $("#action").value = sb.action || ""; $("#cause").value = sb.cause || ""; $("#notifyTo").value = sb.notify_to || ""; $("#supervisorIn").value = sb.supervisor || ""; setResp(sb.resp || "QC");
+  $("#remark").value = sb.remark || ""; $("#action").value = sb.action || ""; $("#cause").value = sb.cause || ""; $("#notifyTo").value = sb.notify_to || ""; $("#supervisorIn").value = sb.supervisor || ""; $("#notiNo").value = sb.noti_no || ""; setResp(sb.resp || "QC");
   renderQty(sb.qty);
   if(!pages.length) pages = [{note:"", files:[]}];
   renderPages();
@@ -158,7 +121,7 @@ $("#prevWrap").addEventListener("click", async e => {
 
 function resetForm(){
   pages.forEach(p => p.files.forEach(f => { if(!f.existing){ URL.revokeObjectURL(f.url); if(f.vurl) URL.revokeObjectURL(f.vurl); } }));
-  pages = [{note:"", files:[]}]; setStatus("ปกติ"); renderPages(); renderQty(null); $("#topic").value = ""; $("#remark").value = ""; $("#action").value = ""; $("#cause").value = ""; $("#notifyTo").value = ""; $("#supervisorIn").value = ""; setResp("QC");
+  pages = [{note:"", files:[]}]; setStatus("ปกติ"); renderPages(); renderQty(null); $("#topic").value = ""; $("#remark").value = ""; $("#action").value = ""; $("#cause").value = ""; $("#notifyTo").value = ""; $("#supervisorIn").value = ""; $("#notiNo").value = ""; setResp("QC");
   if(editingId){ editingId = null; $("#inspector").value = getMyName(); }
   $("#editingBar").hidden = true; $("#submitBtn").textContent = "บันทึกผลการตรวจ";
 }
@@ -362,6 +325,7 @@ $("#entryForm").addEventListener("submit", async e => {
     fd.append("action", sheetStatus === "พบปัญหา" ? $("#action").value : "");
     fd.append("cause", sheetStatus === "พบปัญหา" ? $("#cause").value : ""); }
   fd.append("notify_to", sheetStatus === "พบปัญหา" ? $("#notifyTo").value.trim() : ""); fd.append("supervisor", $("#supervisorIn").value.trim());
+  fd.append("noti_no", sheetStatus === "พบปัญหา" ? $("#notiNo").value.trim() : "");
   const qv = sheetStatus === NO_ACT ? null : readQty();
   if(qv === false){ toast(`กรุณากรอกจำนวน${(sheetItem.qty.rooms || []).length ? "ให้ครบทุกห้อง (ไม่มีใส่ 0)" : ""}`, true); $("#qtyWrap").scrollIntoView({behavior:"smooth", block:"center"}); return; }
   if(qv) fd.append("qty", JSON.stringify(qv));
@@ -397,6 +361,7 @@ $("#entryForm").addEventListener("submit", async e => {
     }
     const r = await upload("/api/submissions", "POST", fd, prog);
     if(r.fu){ toast("บันทึกแล้ว · ส่งให้ PD ตอบ และเพิ่มในเรื่องที่ต้องติดตามแล้ว ✓"); loadFollowups(); }
+    else if(r.case_no) toast(`บันทึกแล้ว ✓ · เลขเคส #${r.case_no}${r.noti_no ? ` · Noti ${r.noti_no}` : ""}${r.late ? ` (ย้อนหลังรอบ ${thDate(r.round)})` : ""}`);
     else if(r.late) toast(`บันทึกย้อนหลังของรอบ ${thDate(r.round)} แล้ว ✓`);
     else if(r.round !== CFG.current_round){ await loadConfig(); toast("บันทึกแล้ว (เข้ารอบใหม่หลังตัดรอบ "+CFG.cutoff+" น.)"); }
     else toast("บันทึกผลการตรวจแล้ว ✓");

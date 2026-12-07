@@ -72,13 +72,13 @@ def api_heatmap(days: int = Query(14, ge=3, le=62), start: Optional[str] = None,
     if xids:
         with db() as con:
             q = ",".join("?" * len(xids))
-            for r in con.execute(f"SELECT id, round_date, area_id, topic, status, inspector, created_at, note, cause, action, notify_to, supervisor, pd_reply, pd_cause, pd_action, pd_by, pd_at FROM submissions "
+            for r in con.execute(f"SELECT id, round_date, area_id, topic, status, inspector, created_at, note, cause, action, notify_to, supervisor, noti_no, case_no, pd_reply, pd_cause, pd_action, pd_by, pd_at FROM submissions "
                                  f"WHERE area_id IN ({q}) AND status<>? AND round_date BETWEEN ? AND ? ORDER BY created_at DESC LIMIT 500",
                                  (*xids, NO_ACT, rounds[0], rounds[-1])):
                 extras.append({"sid": r["id"], "round": r["round_date"], "area_id": r["area_id"], "zone_id": xids[r["area_id"]],
                                "topic": r["topic"] or "", "status": r["status"], "inspector": r["inspector"], "at": r["created_at"],
                                "note": (r["note"] or "")[:200], "cause": (r["cause"] or "")[:200], "action": (r["action"] or "")[:200],
-                               "notify_to": r["notify_to"] or "", "supervisor": r["supervisor"] or "", "pdr": pdr_of(dict(r))})
+                               "notify_to": r["notify_to"] or "", "supervisor": r["supervisor"] or "", "noti_no": r["noti_no"] or "", "case_no": r["case_no"], "pdr": pdr_of(dict(r))})
     # สรุปปัญหา (พบปัญหา) ในช่วง: ตอบกลับโดย PD แล้ว / รอ / เกินกำหนด Due date
     pdstat = {"ng": 0, "replied": 0, "overdue": 0, "soon": 0}
     today_s = cur.isoformat()
@@ -150,7 +150,7 @@ def _present_rows(start, end, deck="", q="", all=0):
         def hay(x):
             d = x.get("pdr") or {}
             return " ".join(str(v) for v in [x["name"], x["zone"], x["topic"], x["note"], x["cause"], x["action"], x["inspector"], x.get("notify_to"), x.get("supervisor"),
-                                              d.get("noti_no"), d.get("containment"), d.get("rca"), d.get("corrective"), d.get("preventive")]).lower()
+                                              x.get("noti_no"), x.get("case_no")]).lower()
         L = [x for x in L if q in hay(x)]
     return sorted(L, key=lambda x: (x["round"], x["at"]))
 
@@ -190,11 +190,6 @@ def api_present_xlsx(request: Request, start: Optional[str] = None, end: Optiona
     H = wb.add_format({"bold": True, "bg_color": "#1D4ED8", "font_color": "#FFFFFF", "border": 1, "text_wrap": True, "valign": "vcenter", "align": "center"})
     C = wb.add_format({"text_wrap": True, "valign": "top", "border": 1})
     O = wb.add_format({"text_wrap": True, "valign": "top", "border": 1, "bg_color": "#FFF7ED"})
-    xlabs = [f["label"] for f in pdr_fields()]
-    for x in L:
-        for e in (x.get("pdr") or {}).get("extra") or []:
-            if e.get("k") and e["k"] not in xlabs:
-                xlabs.append(e["k"])
     # ---- คอลัมน์: ส่วน QC → จำนวนรูป + รูป 1…N (ภาพใหญ่ 1 รูปต่อ 1 ช่อง · แถวเดียวกับข้อมูล) → ส่วน PD
     imgs_of = {x["sid"]: [m for m in x["media"] if m["kind"] == "image"] for x in L}
     vids_of = {x["sid"]: len([m for m in x["media"] if m["kind"] == "video"]) for x in L}
@@ -202,10 +197,9 @@ def api_present_xlsx(request: Request, start: Optional[str] = None, end: Optiona
     DW, DH = 360, 270  # กรอบรูป (px) ต่อ 1 ช่อง
     qc_cols = [("วันที่ (รอบ)", 11), ("เวลาที่ส่งผล", 8), ("กะ", 5), ("Plant", 8), ("พื้นที่", 16), ("ประเภท", 10), ("กระบวนการ", 12), ("เลขที่", 6),
                ("หัวข้อ Checklist", 30), ("เรื่อง (หัวข้อเพิ่มเติม)", 22), ("ลูกค้า", 12), ("ผลการตรวจ", 10), ("รายละเอียดที่พบ", 40), ("สาเหตุ (QC)", 26),
-               ("การแก้ไข (QC)", 26), ("หมายเหตุ", 20), ("จำนวน", 8), ("ผู้ตรวจ", 14), ("ผู้รับแจ้ง", 14), ("PD Supervisor", 14), ("QC แก้ไขล่าสุด", 22)]
+               ("การแก้ไข (QC)", 26), ("หมายเหตุ", 20), ("จำนวน", 8), ("ผู้ตรวจ", 14), ("ผู้รับแจ้ง", 14), ("PD Supervisor", 14), ("Noti No", 14), ("QC แก้ไขล่าสุด", 22)]
     ph_cols = [("จำนวนรูป", 9)] + [(f"รูป {k + 1}", DW / 7) for k in range(NIMG)]
-    pd_cols = [("สถานะตอบกลับ PD", 14), ("Containment Action", 30), ("Root Cause Analysis", 30), ("Corrective Action", 30), ("Preventive Action", 30),
-               ("Noti No", 12), ("Due date", 11)] + [(l, 22) for l in xlabs] + [("PD ผู้ตอบ", 14), ("ตอบเมื่อ", 16)]
+    pd_cols = [("เลขเคส", 8), ("สถานะเคส (PD)", 14), ("PD ผู้ปิดเคส", 14), ("ปิดเคสเมื่อ", 16)]
     cols = qc_cols + ph_cols + pd_cols
     PC = len(qc_cols)                      # คอลัมน์ จำนวนรูป
     pd0 = PC + len(ph_cols)                # เริ่มส่วนของ PD
@@ -229,16 +223,14 @@ def api_present_xlsx(request: Request, start: Optional[str] = None, end: Optiona
 
     for r, x in enumerate(L, start=1):
         d = x.get("pdr") or {}
-        exd = {e.get("k"): e.get("v", "") for e in d.get("extra") or []}
-        st = "-" if x.get("status") != "พบปัญหา" else "ยังไม่ตอบกลับ" if not d else ("เกินกำหนด" if d.get("due") and d["due"] < round_of(now()).isoformat() else "ตอบแล้ว")
+        st = "-" if x.get("status") != "พบปัญหา" else "ปิดแล้ว" if d.get("closed") else "ยังไม่ปิด"
         ims = imgs_of[x["sid"]]
         nv = vids_of[x["sid"]]
         qc_vals = [x["round"], (x["at"] or "")[11:16], x.get("shift", ""), x.get("plant", ""), x["zone"], "GMP" if x["deck"] == "gmp" else "Process Control",
                    x.get("proc", ""), x["no"], x["name"], x["topic"], x.get("cust", ""), x.get("status", ""), x["note"], x["cause"], x["action"], x.get("remark", ""),
                    "" if x.get("qty") is None else f'{x["qty"]} {x.get("qty_unit", "")}'.strip(), x["inspector"], x.get("notify_to", ""), x.get("supervisor", ""),
-                   edited_txt(x)]
-        pd_vals = [st, d.get("containment", ""), d.get("rca", ""), d.get("corrective", ""), d.get("preventive", ""), d.get("noti_no", ""), d.get("due", "")] \
-            + [exd.get(l, "") for l in xlabs] + [d.get("by", ""), (d.get("at") or "").replace("T", " ")[:16]]
+                   x.get("noti_no", ""), edited_txt(x)]
+        pd_vals = [x.get("case_no") or "", st, d.get("by", ""), (d.get("at") or "").replace("T", " ")[:16]]
         for c, v in enumerate(qc_vals):
             ws.write(r, c, v, C)
         ws.write(r, PC, (f"{len(ims)} รูป" if ims else "-") + (f"\n+ วิดีโอ {nv}" if nv else ""), P)
@@ -320,6 +312,7 @@ def api_problems(start: Optional[str] = None, end: Optional[str] = None, all: in
                         "cause": r.get("cause") or "", "action": r.get("action") or "", "remark": r.get("remark") or "",
                         "resp": r.get("resp") or "", "pd_cause": r.get("pd_cause") or "", "pd_action": r.get("pd_action") or "", "pd_by": r.get("pd_by") or "", "pd_at": r.get("pd_at") or "",
                         "pdr": pdr_of(r), "notify_to": r.get("notify_to") or "", "supervisor": r.get("supervisor") or "",
+                        "noti_no": r.get("noti_no") or (pdr_of(r).get("noti_no") or ""), "case_no": r.get("case_no"),
                         "media": [media_info(f) for f in imgs]})
         # ผลตรวจ "ปกติ" ในช่วงเดียวกัน: รวมเป็นจำนวนครั้งต่อหัวข้อ (+ ครั้งล่าสุด ไว้เปิดดูผลตรวจ)
         oks = {}

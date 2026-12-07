@@ -1,0 +1,94 @@
+# ---------------------------------------------------------------- หน้า PD: ใส่เลข Noti / เลขเคส → เห็นเคส → ถ่ายรูป → ปิดเคส
+# เคส = ผลตรวจที่พบปัญหา (submissions.status = 'พบปัญหา') · เลขเคส (case_no) วิ่งอัตโนมัติ · เลข Noti (noti_no) QC กรอกในฟอร์ม
+# สถานะ "ปิดแล้ว" เก็บใน submissions.pd_reply = {"closed": true, "by", "at", "photos": [ไฟล์รูป]} (รูปของ QC อยู่ที่ตาราง images เหมือนเดิม)
+
+
+def _pd_case(r: dict) -> dict:
+    it = ITEM_MAP.get(r["area_id"], {})
+    d = pdr_of(r)
+    try:
+        pages = json.loads(r.get("pages") or "null") or []
+    except ValueError:
+        pages = []
+    notes = [p if isinstance(p, str) else str((p or {}).get("note", "")) for p in pages]
+    with db() as con:
+        qc_imgs = [x["filename"] for x in con.execute("SELECT filename FROM images WHERE submission_id=? ORDER BY page, seq LIMIT 40", (r["id"],))]
+    return {"sid": r["id"], "case_no": r.get("case_no"), "noti_no": r.get("noti_no") or "", "round": r["round_date"], "at": r["created_at"],
+            "area": f'{it.get("no", "")} {it.get("name", r["area_id"])}'.strip(), "zone": it.get("zone", ""), "topic": r.get("topic") or "",
+            "inspector": r.get("inspector") or "", "notify_to": r.get("notify_to") or "", "supervisor": r.get("supervisor") or "",
+            "note": "\n".join(n for n in notes if n.strip()) or (r.get("note") or ""), "qc_media": [media_info(f) for f in qc_imgs],
+            "closed": bool(d.get("closed")), "closed_by": d.get("by") or "", "closed_at": d.get("at") or "",
+            "photos": [media_info(f) for f in (d.get("photos") or [])]}
+
+
+def _pd_user(request: Request) -> dict:
+    u = _me(request)
+    if not u:
+        raise HTTPException(401, "LOGIN_REQUIRED")
+    if u.get("dept") != "PD":
+        raise HTTPException(403, "เฉพาะแผนกผลิต (PD) ปิดเคสได้")
+    return u
+
+
+@app.get("/api/pd/case")
+def api_pd_case(request: Request, q: str = ""):
+    """ค้นเคสด้วยเลข Noti หรือเลขเคส (พิมพ์ตัวเลขล้วน = ค้นทั้งสองแบบ) · เฉพาะผลตรวจที่พบปัญหาของโรงงานผู้ใช้"""
+    if not _me(request):
+        raise HTTPException(401, "LOGIN_REQUIRED")
+    key = "".join(str(q or "").split()).upper().lstrip("#")[:60]
+    if not key:
+        return {"items": []}
+    num = int(key) if key.isdigit() and len(key) <= 9 else -1
+    with db() as con:
+        rows = [dict(r) for r in con.execute(
+            "SELECT * FROM submissions WHERE status='พบปัญหา' AND (UPPER(REPLACE(COALESCE(noti_no,''), ' ', ''))=? OR case_no=?) ORDER BY created_at DESC LIMIT 20",
+            (key, num))]
+    return {"items": [_pd_case(r) for r in rows if item_in_fac(r["area_id"])]}
+
+
+@app.post("/api/pd/case/{sid}/close")
+async def api_pd_case_close(sid: str, request: Request):
+    """PD ถ่ายรูป (อย่างน้อย 1 รูป) แล้วปิดเคส · ฟิลด์ฟอร์ม: images_0 (ไฟล์รูป ได้หลายไฟล์)"""
+    u = _pd_user(request)
+    form = await request.form()
+    files = [f for f in form.getlist("images_0") if getattr(f, "filename", None)]
+    if not files:
+        raise HTTPException(400, "กรุณาถ่ายรูปอย่างน้อย 1 รูปก่อนปิดเคส")
+    if len(files) > MAX_IMAGES:
+        raise HTTPException(400, f"แนบรูปได้ไม่เกิน {MAX_IMAGES} รูป")
+    with db() as con:
+        row = con.execute("SELECT * FROM submissions WHERE id=?", (sid,)).fetchone()
+    if not row or row["status"] != "พบปัญหา":
+        raise HTTPException(404, "ไม่พบเคสนี้")
+    if not item_in_fac(row["area_id"]):
+        raise HTTPException(403, "เคสนี้อยู่คนละโรงงาน")
+    if pdr_of(dict(row)).get("closed"):
+        raise HTTPException(400, "เคสนี้ปิดไปแล้ว")
+    rd = date.fromisoformat(row["round_date"])
+    photos = await save_media(form, 0, rd, f"{sid}_pd{uuid.uuid4().hex[:4]}")
+    ts = now().isoformat(timespec="seconds")
+    out = {"closed": True, "by": u["name"], "at": ts, "photos": photos}
+    with db() as con:
+        con.execute("UPDATE submissions SET pd_reply=?, pd_by=?, pd_at=? WHERE id=?", (json.dumps(out, ensure_ascii=False), u["name"], ts, sid))
+        row = con.execute("SELECT * FROM submissions WHERE id=?", (sid,)).fetchone()
+    regen_if_closed(rd)
+    return {"ok": True, "case": _pd_case(dict(row))}
+
+
+@app.post("/api/pd/case/{sid}/reopen")
+def api_pd_case_reopen(sid: str, request: Request):
+    """เปิดเคสอีกครั้ง (กดปิดผิด) · ลบรูปที่ PD ถ่ายไว้ตอนปิด"""
+    _pd_user(request)
+    with db() as con:
+        row = con.execute("SELECT * FROM submissions WHERE id=?", (sid,)).fetchone()
+        if not row or row["status"] != "พบปัญหา":
+            raise HTTPException(404, "ไม่พบเคสนี้")
+        if not item_in_fac(row["area_id"]):
+            raise HTTPException(403, "เคสนี้อยู่คนละโรงงาน")
+        old = pdr_of(dict(row))
+        con.execute("UPDATE submissions SET pd_reply='', pd_cause='', pd_action='', pd_by='', pd_at='' WHERE id=?", (sid,))
+        row = con.execute("SELECT * FROM submissions WHERE id=?", (sid,)).fetchone()
+    for fn in old.get("photos") or []:
+        _remove_media(fn)
+    regen_if_closed(date.fromisoformat(row["round_date"]))
+    return {"ok": True, "case": _pd_case(dict(row))}

@@ -119,6 +119,12 @@ with db() as con:
     for c in ("remark", "action", "cause", "resp", "resp_by", "resp_at", "pd_cause", "pd_action", "pd_by", "pd_at", "notify_to", "supervisor", "pd_reply"):  # หมายเหตุ / การแก้ไข / สาเหตุ / ฝ่ายที่ตอบ (QC/PD) และผู้ตอบ
         if c not in cols:
             con.execute(f"ALTER TABLE submissions ADD COLUMN {c} TEXT")
+    if "noti_no" not in cols:  # เลข Noti (QC กรอกตอนพบปัญหา · PD ใช้ค้นเคส)
+        con.execute("ALTER TABLE submissions ADD COLUMN noti_no TEXT")
+    if "case_no" not in cols:  # เลขเคสวิ่งอัตโนมัติ (Running Number) ของผลตรวจที่พบปัญหา · เคสเก่าเรียงตามเวลาที่ส่ง
+        con.execute("ALTER TABLE submissions ADD COLUMN case_no INTEGER")
+        for n, r in enumerate(con.execute("SELECT rowid FROM submissions WHERE status='พบปัญหา' ORDER BY created_at, rowid").fetchall(), 1):
+            con.execute("UPDATE submissions SET case_no=? WHERE rowid=?", (n, r[0]))
     ucols = {r[1] for r in con.execute("PRAGMA table_info(users)")}
     if "factory" not in ucols:  # สังกัดโรงงาน · สมาชิกเดิมทั้งหมด = ITC-SK
         con.execute("ALTER TABLE users ADD COLUMN factory TEXT NOT NULL DEFAULT 'ITC-SK'")

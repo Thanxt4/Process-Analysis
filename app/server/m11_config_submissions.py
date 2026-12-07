@@ -141,7 +141,7 @@ REPORT_DEPTS = ("QC",)  # แผนกที่ส่ง/แก้ผลตร�
 
 
 EDIT_FIELDS = (("status", "ผลการตรวจ"), ("topic", "เรื่อง"), ("note", "รายละเอียดที่พบ"), ("cause", "สาเหตุ"), ("action", "การแก้ไข"),
-               ("remark", "หมายเหตุ"), ("qty", "จำนวน"), ("notify_to", "ผู้รับแจ้ง"), ("supervisor", "PD Supervisor"))
+               ("remark", "หมายเหตุ"), ("qty", "จำนวน"), ("notify_to", "ผู้รับแจ้ง"), ("supervisor", "PD Supervisor"), ("noti_no", "Noti No"))
 SUP_LABEL = "PD Supervisor"
 
 
@@ -217,6 +217,7 @@ async def api_create(request: Request):
         raise HTTPException(400, "กรุณาใส่ชื่อผู้ตรวจ")
     notify_to = _clean(str(form.get("notify_to") or ""))[:120] if status == "พบปัญหา" else ""
     supervisor = _clean(str(form.get("supervisor") or ""))[:120]
+    noti_no = _clean(str(form.get("noti_no") or ""))[:60] if status == "พบปัญหา" else ""
     if status == "พบปัญหา" and not notify_to:
         raise HTTPException(400, "กรุณาใส่ผู้รับแจ้ง (แจ้งปัญหานี้ให้ใคร)")
     if status == "พบปัญหา" and not supervisor:
@@ -254,12 +255,13 @@ async def api_create(request: Request):
         pages = [""]
 
     with db() as con:
+        case_no = _next_case_no(con) if status == "พบปัญหา" else None
         con.execute(
-            "INSERT INTO submissions(id, round_date, area_id, inspector, status, note, created_at, pages, topic, remark, action, late, cause, qty, resp, notify_to, supervisor) "
-            "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            "INSERT INTO submissions(id, round_date, area_id, inspector, status, note, created_at, pages, topic, remark, action, late, cause, qty, resp, notify_to, supervisor, noti_no, case_no) "
+            "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (sid, rd.isoformat(), area_id, inspector, status, "\n\n".join(x for x in pages if x),
              n.isoformat(timespec="seconds"), json.dumps(pages, ensure_ascii=False), topic, remark, action, late, cause,
-             json.dumps(qty, ensure_ascii=False) if qty else None, resp, notify_to, supervisor),
+             json.dumps(qty, ensure_ascii=False) if qty else None, resp, notify_to, supervisor, noti_no, case_no),
         )
         con.executemany(
             "INSERT INTO images(submission_id, filename, seq, page) VALUES(?,?,?,?)",
@@ -267,7 +269,8 @@ async def api_create(request: Request):
         )
         fid = _fu_for_resp(con, sid) if resp and resp != "QC" else None
     regen_if_closed(rd)
-    return {"ok": True, "id": sid, "round": rd.isoformat(), "pages": len(pages), "late": bool(late), "resp": resp, "fu": fid}
+    return {"ok": True, "id": sid, "round": rd.isoformat(), "pages": len(pages), "late": bool(late), "resp": resp, "fu": fid,
+            "case_no": case_no, "noti_no": noti_no}
 
 
 @app.put("/api/submissions/{sid}")
@@ -302,6 +305,7 @@ async def api_update(sid: str, request: Request):
     resp = "QC" if status == "พบปัญหา" else ""
     notify_to = _clean(str(form.get("notify_to") if form.get("notify_to") is not None else (row["notify_to"] or "")))[:120] if status == "พบปัญหา" else ""
     supervisor = _clean(str(form.get("supervisor") if form.get("supervisor") is not None else (row["supervisor"] or "")))[:120]
+    noti_no = _clean(str(form.get("noti_no") if form.get("noti_no") is not None else (row["noti_no"] or "")))[:60] if status == "พบปัญหา" else ""
     if status == "พบปัญหา" and not notify_to:
         raise HTTPException(400, "กรุณาใส่ผู้รับแจ้ง (แจ้งปัญหานี้ให้ใคร)")
     if status == "พบปัญหา" and not supervisor:
@@ -343,11 +347,12 @@ async def api_update(sid: str, request: Request):
     note_new = "\n\n".join(x for x in pages if x)
     elog, _ = edit_log_add(row["edit_log"] if "edit_log" in row.keys() else None, _me_name(request, inspector), dict(row),
                            {"status": status, "topic": topic, "note": note_new, "cause": cause, "action": action, "remark": remark,
-                            "qty": qty_s, "notify_to": notify_to, "supervisor": supervisor}, media)
+                            "qty": qty_s, "notify_to": notify_to, "supervisor": supervisor, "noti_no": noti_no}, media)
     with db() as con:
-        con.execute("UPDATE submissions SET status=?, topic=?, inspector=?, note=?, pages=?, edited_at=?, remark=?, action=?, cause=?, qty=?, resp=?, notify_to=?, supervisor=?, edit_log=? WHERE id=?",
+        case_no = row["case_no"] or (_next_case_no(con) if status == "พบปัญหา" else None)  # เพิ่งเปลี่ยนเป็นพบปัญหา → ออกเลขเคส
+        con.execute("UPDATE submissions SET status=?, topic=?, inspector=?, note=?, pages=?, edited_at=?, remark=?, action=?, cause=?, qty=?, resp=?, notify_to=?, supervisor=?, noti_no=?, case_no=?, edit_log=? WHERE id=?",
                     (status, topic, inspector, note_new,
-                     json.dumps(pages, ensure_ascii=False), now().isoformat(timespec="seconds"), remark, action, cause, qty_s, resp, notify_to, supervisor, elog, sid))
+                     json.dumps(pages, ensure_ascii=False), now().isoformat(timespec="seconds"), remark, action, cause, qty_s, resp, notify_to, supervisor, noti_no, case_no, elog, sid))
         con.execute("DELETE FROM images WHERE submission_id=?", (sid,))
         con.executemany("INSERT INTO images(submission_id, filename, seq, page) VALUES(?,?,?,?)",
                         [(sid, fn, seq, pg) for pg, seq, fn in saved])
@@ -361,19 +366,23 @@ async def api_update(sid: str, request: Request):
 RESP_DEPTS = ("QC", "PD")  # ฝ่ายที่ตอบสาเหตุ/การแก้ไขเมื่อพบปัญหา
 
 
-PDR_KEYS = ("containment", "rca", "corrective", "preventive", "noti_no", "due")
+
+def _next_case_no(con) -> int:
+    """เลขเคสถัดไป (Running Number) · ใช้ใน transaction เดียวกับการเพิ่มผลตรวจ"""
+    return int(con.execute("SELECT COALESCE(MAX(case_no), 0) + 1 FROM submissions").fetchone()[0])
 
 
 def pdr_of(r) -> dict:
-    """คำตอบกลับของ PD (ปัญหาที่พบ): หัวข้อมาตรฐาน + หัวข้อที่ผู้ใช้เพิ่มเอง · ข้อมูลเก่า (pd_cause / pd_action) แปลงให้อัตโนมัติ"""
+    """สถานะเคสฝั่ง PD: {closed, by, at, photos[]} เมื่อ PD ปิดเคสแล้ว · {} = ยังไม่ปิด
+    คำตอบเก่า (Containment / Root Cause / ...) ยังอ่านได้ (นับว่าปิดแล้ว) แต่ไม่มีช่องให้กรอกอีก"""
     try:
         d = json.loads(r.get("pd_reply") or "null")
     except (ValueError, TypeError):
         d = None
     if isinstance(d, dict) and d:
-        return d
+        return d if "closed" in d else {**d, "closed": True, "legacy": True}
     if r.get("pd_cause") or r.get("pd_action"):
-        return {"rca": r.get("pd_cause") or "", "corrective": r.get("pd_action") or "", "extra": [], "by": r.get("pd_by") or "", "at": r.get("pd_at") or ""}
+        return {"rca": r.get("pd_cause") or "", "corrective": r.get("pd_action") or "", "extra": [], "by": r.get("pd_by") or "", "at": r.get("pd_at") or "", "closed": True, "legacy": True}
     return {}
 
 
