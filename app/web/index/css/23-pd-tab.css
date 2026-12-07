@@ -68,3 +68,9 @@ article.pdc.closed{border-left-color:var(--green-600)}
 .pdc-note textarea{width:100%;box-sizing:border-box;min-height:56px;padding:8px 10px;border:1px solid #cbd5e1;border-radius:10px;font:inherit;font-weight:400;font-size:14px;resize:vertical;background:#fff}
 .pdc-note textarea:focus{outline:2px solid #93c5fd;border-color:#3b82f6}
 .pdc-cn{margin:6px 0;padding:8px 10px;border-radius:10px;background:#f0f9ff;border-left:3px solid #0ea5e9;font-size:13.5px;color:#0f172a;white-space:pre-wrap;overflow-wrap:anywhere}
+/* แท็บ PD: ดูเคสตามประเภท / พื้นที่ / สถานะ */
+.pdc-br{margin:0 0 14px;padding:14px 16px;background:#fff;border:1px solid var(--slate-200,#e2e8f0);border-radius:16px}
+.pdc-bh{display:flex;flex-direction:column;gap:2px;margin-bottom:8px}.pdc-bh b{font-size:15px;color:#0f172a}.pdc-bh small{font-size:12.5px;color:#64748b}
+.pdc-fs{display:flex;flex-wrap:wrap;gap:8px}
+.pdc-seg{flex-wrap:wrap}.pdc-seg button{font-size:13px;padding:6px 11px}
+.pdc-seg button.on{background:#1d4ed8!important;color:#fff!important;box-shadow:0 4px 10px -6px #1d4ed8}

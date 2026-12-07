@@ -72,6 +72,44 @@ def api_pd_case(request: Request, q: str = ""):
     return {"items": [_pd_case(r) for r in rows[:20]]}
 
 
+def _pd_zone_info(aid: str):
+    """(deck, plant) ของหัวข้อ: deck = pc / gmp · plant = PF1 / PF2 / ..."""
+    zid = (ITEM_MAP.get(aid) or {}).get("zone_id", "")
+    z = next((x for x in AREAS["zones"] if x.get("id") == zid), None)
+    return (zone_deck(z) if z else "pc"), (plant_of_zone(zid) if zid else "")
+
+
+@app.get("/api/pd/cases")
+def api_pd_cases(request: Request, deck: str = "", plant: str = "", state: str = "open", days: int = 30):
+    """แท็บ PD: รายการเคส (เฉพาะผลตรวจที่พบปัญหา) ของโรงงานผู้ใช้ · กรองประเภท (pc / gmp) · พื้นที่ (PF1 / PF2) · สถานะ (open / closed / all) · ย้อนหลัง N วัน"""
+    if not _me(request):
+        raise HTTPException(401, "LOGIN_REQUIRED")
+    days = max(1, min(int(days or 30), 400))
+    since = (now().date() - timedelta(days=days - 1)).isoformat()
+    with db() as con:
+        rows = [dict(r) for r in con.execute("SELECT * FROM submissions WHERE status='พบปัญหา' AND round_date>=? ORDER BY created_at DESC LIMIT 3000", (since,))]
+    out, plants, cnt = [], set(), {"open": 0, "closed": 0}
+    for r in rows:
+        if not item_in_fac(r["area_id"]):
+            continue
+        dk, pl = _pd_zone_info(r["area_id"])
+        if pl:
+            plants.add(pl)
+        if (deck and dk != deck) or (plant and pl != plant):
+            continue
+        closed = bool(pdr_of(r).get("closed"))
+        cnt["closed" if closed else "open"] += 1
+        if (state == "open" and closed) or (state == "closed" and not closed):
+            continue
+        out.append(r)
+    items = []
+    for r in out[:300]:
+        c = _pd_case(r)
+        c["deck"], c["plant"] = _pd_zone_info(r["area_id"])
+        items.append(c)
+    return {"items": items, "total": len(out), "counts": cnt, "plants": sorted(plants)}
+
+
 @app.post("/api/pd/case/{sid}/info")
 async def api_pd_case_info(sid: str, request: Request):
     """PD ใส่เลข Noti / Remark ของเคส (ไม่บังคับกรอก · ใส่ย้อนหลังได้หลังจาก QC เปิดเคสแล้ว ทั้งก่อนและหลังปิดเคส)
