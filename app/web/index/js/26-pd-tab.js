@@ -1,6 +1,6 @@
 /* ---------- แท็บ PD: ใส่เลข Noti / เลขเคส → เห็นเคส → ถ่ายรูป → ปิดเคส ----------
    เคส = ผลตรวจที่พบปัญหา · เลข Noti QC กรอกในฟอร์ม QC · เลขเคสวิ่งอัตโนมัติ · ไม่มีหัวข้อให้ PD ตอบ (ถ่ายรูป + ปิดเคสเท่านั้น) */
-const PDC = { items: [], files: {}, dr: {}, notes: {}, q: "", busy: false, mode: "", f: Object.assign({deck: "", plant: "", state: "open", days: "30"}, (() => { try{ return JSON.parse(store.get("pc_pdcf", "{}")) || {}; }catch{ return {}; } })()), counts: null, plants: [] };  // files: sid → [{kind: "image"|"video", file, url, vurl?, poster?}] ที่เลือกไว้ รอปิดเคส · dr: sid → {noti, remark} ที่พิมพ์ค้างไว้ (ไม่หายเมื่อวาดการ์ดใหม่)
+const PDC = { items: [], files: {}, dr: {}, notes: {}, q: "", busy: false, mode: "", f: Object.assign({deck: "", plant: "", state: "open", days: "30", sort: "new"}, (() => { try{ return JSON.parse(store.get("pc_pdcf", "{}")) || {}; }catch{ return {}; } })()), counts: null, plants: [] };  // files: sid → [{kind: "image"|"video", file, url, vurl?, poster?}] ที่เลือกไว้ รอปิดเคส · dr: sid → {noti, remark} ที่พิมพ์ค้างไว้ (ไม่หายเมื่อวาดการ์ดใหม่)
 const pdcCan = () => !!(ME && ME.dept === "PD");  // ใส่เลข Noti / Remark: เฉพาะ PD
 const cbxCan = () => !!(ME && (ME.dept === "PD" || ME.dept === "QC"));  // ถ่ายรูป/วิดีโอ + ปิดเคส / เปิดเคสอีกครั้ง: PD และ QC (QC ปิดเคสเองได้)
 const pdcFmt = iso => iso ? `${thDate(bizISO(iso))} ${hm(iso)} น.` : "";
@@ -75,15 +75,15 @@ function pdcBrDraw(){
     seg = (k, opts, lab) => `<div class="seg pdc-seg">${opts.map(([v, l]) => `<button type="button" data-pdcf="${k}" data-v="${esc(v)}" class="${on(k, v) ? "on" : ""}">${l}</button>`).join("")}</div>`
       + `<label class="pdc-dd"><span>${lab}</span><select data-pdcs="${k}">${PDC.mode === "b" ? "" : `<option value="" selected disabled>—</option>`}${opts.map(([v, l]) => `<option value="${esc(v)}" ${on(k, v) ? "selected" : ""}>${l}</option>`).join("")}</select></label>`;
   const pls = [...new Set(["PF1", "PF2", ...(PDC.plants || [])])].sort();
-  $("#pdcBr").innerHTML = `<div class="pdc-bh"><b>ดูเคสที่พบปัญหา</b><small>เลือกประเภท / พื้นที่ แล้วแตะเคสเพื่อแนบรูปและพิมพ์ข้อความ</small></div>
+  $("#pdcBr").innerHTML = `<div class="pdc-bh"><b>ดูเคสที่พบปัญหา</b><small>เลือกประเภท / พื้นที่ แล้วแนบรูป / วิดีโอเพื่อปิดเคส</small></div>
     <div class="pdc-fs">${seg("deck", [["", "ทั้งหมด"], ["pc", "Process Control"], ["gmp", "GMP"]], "ประเภท")}${seg("plant", [["", "ทุกพื้นที่"], ...pls.map(p => [p, p])], "พื้นที่")}
-      ${seg("state", [["open", `รอปิดเคส${c ? ` (${c.open})` : ""}`], ["closed", `ปิดแล้ว${c ? ` (${c.closed})` : ""}`], ["all", "ทั้งหมด"]], "สถานะ")}${seg("days", [["7", "7 วัน"], ["30", "30 วัน"], ["90", "90 วัน"]], "ช่วงเวลา")}</div>`;
+      ${seg("state", [["open", `รอปิดเคส${c ? ` (${c.open})` : ""}`], ["closed", `ปิดแล้ว${c ? ` (${c.closed})` : ""}`], ["all", "ทั้งหมด"]], "สถานะ")}${seg("days", [["7", "7 วัน"], ["30", "30 วัน"], ["90", "90 วัน"]], "ช่วงเวลา")}${seg("sort", [["new", "ใหม่ → เก่า"], ["old", "เก่า → ใหม่"]], "เรียงวันที่")}</div>`;
 }
 async function pdcBrowse(){
   PDC.mode = "b"; pdcBrDraw(); pdcDraw("กำลังโหลดเคส…");
   const f = PDC.f;
   try{
-    const r = await api(`/api/pd/cases?deck=${encodeURIComponent(f.deck)}&plant=${encodeURIComponent(f.plant)}&state=${f.state}&days=${f.days}`);
+    const r = await api(`/api/pd/cases?deck=${encodeURIComponent(f.deck)}&plant=${encodeURIComponent(f.plant)}&state=${f.state}&days=${f.days}&sort=${f.sort || "new"}`);
     if(PDC.mode !== "b") return;
     PDC.items = r.items || []; PDC.counts = r.counts; PDC.plants = r.plants || []; pdcBrDraw();
     pdcDraw(PDC.items.length ? "" : (f.state === "open" ? "ไม่มีเคสที่รอปิดในช่วงนี้" : "ไม่มีเคสในช่วงนี้"));
