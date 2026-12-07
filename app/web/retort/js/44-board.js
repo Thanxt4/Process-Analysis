@@ -247,6 +247,14 @@ function bdRetDetail(ret, cat, rank) {
   const list = (rows, tot, n, cur) => rows.map(([k, v], i) => bar(k, v, tot, rows[0][1], (i >= n ? "more " : "") + (k === cur ? "cur" : ""))).join("");
   const more = (rows, n, what) => rows.length > n ? `<button type="button" class="bdr-more" data-bdmore>${I("plus")}ดูอีก ${rows.length - n} ${what}</button>` : "";
   const NC = 5, NO = 6, NH = 8;
+  // สาเหตุ: เฉพาะที่ตั้งไว้ในกลุ่มของปัญหานี้ (ตัวเลือกหน้างาน) · ที่เหลือรวมเป็น "อื่นๆ"
+  const CG = (catById(cat)?.causes || []).filter(Boolean), inG = x => CG.includes(causeText(x));
+  const byC = new Map(); A.filter(inG).forEach(x => { const k = causeText(x); if (!byC.has(k)) byC.set(k, []); byC.get(k).push(x); });
+  const OT = A.filter(x => !inG(x)), otC = new Map(); OT.forEach(x => { const k = causeText(x) || BD_NOCAUSE; if (!otC.has(k)) otC.set(k, []); otC.get(k).push(x); });
+  const cRows = [...byC.entries()].sort((p, q) => q[1].length - p[1].length), cMax = Math.max(1, ...cRows.map(r => r[1].length), OT.length);
+  const CX = {};  // id → รายการ
+  const cLi = (k, its, cls, sub) => { const id = "c" + Object.keys(CX).length; CX[id] = { its, sub }; return `<li class="bdr-cl ${cls || ""}" data-bdc="${id}" title="${esc(k)}"><div><span>${sub ? I("list") : ""}${esc(k)}</span><em><b>${its.length}</b> · ${bdPct(its.length, A.length)}% <s class="ch">›</s></em></div><i><u style="width:${Math.max(4, its.length / cMax * 100)}%"></u></i><div class="bdr-cx"></div></li>`; };
+  const cgHtml = (cRows.map(([k, its]) => cLi(k, its)).join("") + (OT.length ? cLi("อื่นๆ", OT, "ot", [...otC.entries()].sort((p, q) => q[1].length - p[1].length)) : "")) || `<li class="sub">ไม่มีข้อมูล</li>`;
   const row = x => `<button type="button" data-bdi="${esc(x.id)}" class="${x.impact === "hold" ? "hd" : ""}"><span class="d"><b>${dmy(x.date)}</b><small>${esc(x.time || "")}${x.shift ? ` · กะ ${esc(x.shift)}` : ""}</small></span>
       <span class="c"><b>${esc(causeText(x) || BD_NOCAUSE)}</b>${x.action ? `<small>${I("tool")}${esc(x.action)}</small>` : ""}</span>${x.impact === "hold" ? `<em>${esc(holdTxt(x))}</em>` : ""}<span class="go">›</span></button>`;
   modal("", box => {
@@ -263,13 +271,18 @@ function bdRetDetail(ret, cat, rank) {
         <div class="bdr-bars">${bins.map(b => `<span title="${esc(lbl(b))}: ${b.n} ครั้ง${b.h ? ` (Hold ${b.h})` : ""}" class="${b.n ? "" : "z"}"><u style="height:${b.n ? Math.max(8, b.n / bmax * 100) : 3}%">${b.h ? `<i style="height:${b.h / b.n * 100}%"></i>` : ""}</u>${b.n ? `<em>${b.n}</em>` : ""}</span>`).join("")}</div>
         <div class="bdr-ax"><span>${dmy(R.from)}</span><span>${dmy(R.to)}</span></div></section>
       <div class="bdr-g">
-        <section class="bdr-sec c1"><h3>${I("target")}สาเหตุที่พบ <small>${causes.length} สาเหตุ</small></h3><ul class="bdr-b">${list(causes, A.length, NC)}</ul>${more(causes, NC, "สาเหตุ")}</section>
+        <section class="bdr-sec c1"><h3>${I("target")}สาเหตุที่พบ <small>ตามกลุ่มสาเหตุที่ตั้งไว้ · แตะเพื่อดูแต่ละครั้ง</small></h3><ul class="bdr-b bdr-cg">${cgHtml}</ul></section>
         <section class="bdr-sec c2"><h3>${I("pie")}ปัญหาทั้งหมดของ ${esc(ret)} <small>${L.length} ครั้ง</small></h3><ul class="bdr-b">${list(others, L.length, NO, nm)}</ul>${more(others, NO, "หัวข้อ")}</section></div>
       <section class="bdr-sec bdr-his"><h3>${I("list")}ประวัติการเกิด <small>${A.length} ครั้ง · ใหม่ → เก่า · แตะเพื่อดูบันทึก</small></h3>
         <div class="bdr-l">${H.slice(0, NH).map(row).join("")}</div>
         ${H.length > NH ? `<button type="button" class="bdr-more" id="bdrAll">${I("list")}ดูทั้งหมด ${H.length} ครั้ง</button>` : ""}</section>`;
     box.querySelectorAll("[data-close]").forEach(b => b.onclick = closeModal);
     box.onclick = e => { const b = e.target.closest("[data-bdi]"); if (b) return showItem(b.dataset.bdi);
+      const cl = e.target.closest("[data-bdc]"); if (cl && !e.target.closest(".bdr-cx")) { const d = CX[cl.dataset.bdc], cx = cl.querySelector(".bdr-cx"), on = cl.classList.toggle("open");
+        if (on && !cx.innerHTML) cx.innerHTML = d.sub
+          ? d.sub.map(([k, its]) => `<details><summary><span>${esc(k)}</span><b>${its.length}</b></summary>${its.slice(0, 50).map(x => `<button type="button" data-bdi="${esc(x.id)}">${dmy(x.date)} ${esc(x.time || "")}${x.shift ? " · กะ " + esc(x.shift) : ""}${x.impact === "hold" ? " · Hold" : ""}</button>`).join("")}</details>`).join("")
+          : srt(d.its).slice(0, 80).map(x => `<button type="button" data-bdi="${esc(x.id)}"><b>${dmy(x.date)}</b> ${esc(x.time || "")}${x.shift ? " · กะ " + esc(x.shift) : ""}${x.action ? ` · <small>${esc(x.action)}</small>` : ""}${x.impact === "hold" ? " <em>Hold</em>" : ""}</button>`).join("");
+        return; }
       const m = e.target.closest("[data-bdmore]"); if (m) { m.previousElementSibling.classList.add("all"); m.remove(); return; }
       if (e.target.closest("#bdrAll")) { box.querySelector(".bdr-l").insertAdjacentHTML("beforeend", H.slice(NH, 300).map(row).join("")); e.target.closest("#bdrAll").remove(); } };
   }, "wide bdr");

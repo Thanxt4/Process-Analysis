@@ -73,3 +73,14 @@
 body:has(#modalRoot .modal) .bd-grid>.bd-card{z-index:auto!important}
 /* หน้าต่างรายละเอียดหม้อ: อยู่กลางจอ (จอคอม) */
 @media(min-width:701px){.modal:has(.box.bdr){align-items:center;justify-content:center;padding:2vh 2vw}.modal .box.bdr{border-radius:22px!important;max-height:96vh}}
+/* สาเหตุตามกลุ่ม · แตะเพื่อดูแต่ละครั้ง · อื่นๆ = สาเหตุที่ไม่อยู่ในกลุ่ม */
+.bdr-cg .bdr-cl{cursor:pointer;border-radius:10px;padding:4px 6px;margin:0 -6px;transition:background .15s}.bdr-cg .bdr-cl:hover{background:#fff7ed}
+.bdr-cg .bdr-cl .ch{display:inline-block;text-decoration:none;font-weight:800;color:#94a3b8;transition:transform .15s;margin-left:2px}.bdr-cg .bdr-cl.open .ch{transform:rotate(90deg)}
+.bdr-cg .bdr-cl.ot u{background:linear-gradient(90deg,#cbd5e1,#94a3b8)!important}.bdr-cg .bdr-cl span svg.i{width:13px;height:13px;margin-right:4px;vertical-align:-2px}
+.bdr-cx{display:none}.bdr-cl.open .bdr-cx{display:flex;flex-direction:column;gap:3px;margin-top:8px;padding:8px;border-radius:12px;background:#f8fafc;border:1px solid #eef2f7;max-height:260px;overflow:auto;cursor:default}
+.bdr-cx button{all:unset;cursor:pointer;display:block;padding:5px 8px;border-radius:8px;font-size:12.5px;color:#334155}.bdr-cx button:hover{background:#e0ecff}
+.bdr-cx button small{color:#64748b}.bdr-cx button em{font-style:normal;font-size:11px;font-weight:800;color:#c2410c;background:#fff7ed;border-radius:99px;padding:0 6px}
+.bdr-cx details{border-bottom:1px dashed #e2e8f0;padding:2px 0}.bdr-cx details:last-child{border:0}
+.bdr-cx summary{display:flex;justify-content:space-between;gap:8px;cursor:pointer;padding:5px 6px;font-size:13px;font-weight:600;color:#1e293b;list-style:none}
+.bdr-cx summary::before{content:"›";color:#94a3b8;margin-right:4px;transition:transform .15s}.bdr-cx details[open] summary::before{transform:rotate(90deg)}
+.bdr-cx summary span{flex:1 1 auto;width:100%;min-width:0;overflow-wrap:anywhere}.bdr-cx details button{margin-left:16px}
