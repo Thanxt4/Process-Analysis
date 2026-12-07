@@ -1,15 +1,16 @@
 /* ---------- แท็บ PD: ใส่เลข Noti / เลขเคส → เห็นเคส → ถ่ายรูป → ปิดเคส ----------
    เคส = ผลตรวจที่พบปัญหา · เลข Noti QC กรอกในฟอร์ม QC · เลขเคสวิ่งอัตโนมัติ · ไม่มีหัวข้อให้ PD ตอบ (ถ่ายรูป + ปิดเคสเท่านั้น) */
-const PDC = { items: [], files: {}, dr: {}, q: "", busy: false };  // files: sid → [File] ที่เลือกไว้ รอปิดเคส · dr: sid → {noti, remark} ที่พิมพ์ค้างไว้ (ไม่หายเมื่อวาดการ์ดใหม่)
+const PDC = { items: [], files: {}, dr: {}, q: "", busy: false };  // files: sid → [{kind: "image"|"video", file, url, vurl?, poster?}] ที่เลือกไว้ รอปิดเคส · dr: sid → {noti, remark} ที่พิมพ์ค้างไว้ (ไม่หายเมื่อวาดการ์ดใหม่)
 const pdcCan = () => !!(ME && ME.dept === "PD");
 const pdcFmt = iso => iso ? `${thDate(bizISO(iso))} ${hm(iso)} น.` : "";
 
 function pdcPreview(sid){
   const L = PDC.files[sid] || [];
-  return L.map((f, k) => `<div class="pdc-pv"><img src="${f.url}" alt=""><button type="button" data-pdcrm="${esc(sid)}:${k}" aria-label="เอารูปนี้ออก">×</button></div>`).join("");
+  return L.map((f, k) => `<div class="pdc-pv">${f.url ? `<img src="${f.url}" alt="">` : ""}${f.kind === "video" ? `<span class="pdc-vb">▶ ${f.dur ? Math.round(f.dur) + " วิ" : "วิดีโอ"}</span>` : ""}<button type="button" data-pdcrm="${esc(sid)}:${k}" aria-label="เอาไฟล์นี้ออก">×</button></div>`).join("");
 }
+const pdcRevoke = f => { if(f.url) URL.revokeObjectURL(f.url); if(f.vurl) URL.revokeObjectURL(f.vurl); };
 function pdcCard(c){
-  const can = pdcCan(), n = (PDC.files[c.sid] || []).length;
+  const can = pdcCan(), n = (PDC.files[c.sid] || []).length, nvid = (PDC.files[c.sid] || []).filter(f => f.kind === "video").length;
   const qcPh = (c.qc_media || []).length ? `<div class="thumbs pdc-ph">${c.qc_media.map(m => `<div><img src="${m.thumb || m.poster}" data-full="${m.kind === "video" ? m.poster : m.url}" loading="lazy" alt=""></div>`).join("")}</div>` : "";
   const head = `<div class="pdc-h"><b class="pdc-no">เคส ${esc(caseLbl(c) || "#-")}</b>${c.noti_no ? `<span class="pdc-noti">Noti ${esc(c.noti_no)}</span>` : `<span class="pdc-noti none">ไม่มีเลข Noti</span>`}
     <span class="pdc-st ${c.closed ? "done" : "open"}">${c.closed ? "ปิดเคสแล้ว" : "รอปิดเคส"}</span></div>`;
@@ -30,9 +31,11 @@ function pdcCard(c){
   }else if(can){
     foot = `<div class="pdc-act"><div class="pdc-pick">
         <label class="btn"><input type="file" accept="image/*" capture="environment" data-pdcfile="${esc(c.sid)}" hidden>📷 ถ่ายรูป</label>
-        <label class="btn ghost"><input type="file" accept="image/*" multiple data-pdcfile="${esc(c.sid)}" hidden>เลือกรูปจากเครื่อง</label></div>
+        <label class="btn"><input type="file" accept="video/*" capture="environment" data-pdcfile="${esc(c.sid)}" hidden>🎥 ถ่ายวิดีโอ</label>
+        <label class="btn ghost"><input type="file" accept="image/*,video/*" multiple data-pdcfile="${esc(c.sid)}" hidden>เลือกรูป / วิดีโอจากเครื่อง</label></div>
+      <small class="pdc-lim">วิดีโอยาวไม่เกิน ${CFG.max_video_sec || 10} วินาที · แนบรวมไม่เกิน ${CFG.max_images || 8} ไฟล์</small>
       <div class="pdc-pvs">${pdcPreview(c.sid)}</div>
-      <button type="button" class="btn pdc-close" data-pdcclose="${esc(c.sid)}" ${n && !PDC.busy ? "" : "disabled"}>${n ? `ปิดเคส (${n} รูป)` : "ถ่ายรูปก่อน แล้วกดปิดเคส"}</button></div>`;
+      <button type="button" class="btn pdc-close" data-pdcclose="${esc(c.sid)}" ${n && !PDC.busy ? "" : "disabled"}>${n ? `ปิดเคส (${n} ไฟล์${nvid ? ` · วิดีโอ ${nvid}` : ""})` : "ถ่ายรูป / วิดีโอก่อน แล้วกดปิดเคส"}</button></div>`;
   }else{
     foot = `<p class="pdc-hint">เฉพาะแผนก PD ปิดเคสได้</p>`;
   }
@@ -54,22 +57,30 @@ async function pdcSearch(){
 }
 async function pdcAddFiles(sid, list){
   const L = PDC.files[sid] = PDC.files[sid] || [];
+  const max = CFG.max_images || 8;
   for(const f of list){
-    if(L.length >= 8){ toast("แนบได้ไม่เกิน 8 รูป", true); break; }
+    if(L.length >= max){ toast(`แนบได้ไม่เกิน ${max} ไฟล์`, true); break; }
+    if((f.type || "").startsWith("video/") || /\.(mp4|mov|m4v|webm|3gp)$/i.test(f.name || "")){
+      const v = await prepVideo(f);  // ตรวจความยาว / ขนาด + ทำภาพหน้าปก (ฟังก์ชันเดียวกับฟอร์ม QC)
+      if(v){ L.push(v); const mb = f.size / 1048576; if(mb > 15) toast(`วิดีโอขนาด ${mb.toFixed(0)} MB อาจอัปโหลดนาน — แนะนำตั้งกล้องเป็น 720p/1080p (ไม่ใช่ 4K)`, true); }
+      continue;
+    }
     const g = await compress(f);
-    L.push(Object.assign(g, {url: URL.createObjectURL(g)}));
+    L.push({kind: "image", file: g, url: URL.createObjectURL(g)});
   }
   pdcDraw();
 }
 async function pdcClose(sid){
   const L = PDC.files[sid] || []; if(!L.length || PDC.busy) return;
   if(!confirm("ปิดเคสนี้?")) return;
-  const fd = new FormData(); L.forEach(f => fd.append("images_0", f, f.name || "photo.jpg"));
+  const fd = new FormData();
+  L.forEach(f => { if(f.kind === "video"){ fd.append("videos_0", f.file, f.file.name || "video.mp4"); fd.append("vposters_0", f.poster || new Blob(), "poster.jpg"); }
+    else fd.append("images_0", f.file, f.file.name || "photo.jpg"); });
   PDC.busy = true; pdcDraw();
   const btn = document.querySelector(`[data-pdcclose="${sid}"]`); if(btn){ btn.disabled = true; btn.textContent = "กำลังปิดเคส…"; }
   try{
     const r = await upload(`/api/pd/case/${sid}/close`, "POST", fd, (a, t) => { if(btn) btn.textContent = a < t ? `กำลังอัปโหลด ${Math.round(a / t * 100)}%` : "กำลังปิดเคส…"; });
-    L.forEach(f => URL.revokeObjectURL(f.url)); delete PDC.files[sid];
+    L.forEach(pdcRevoke); delete PDC.files[sid];
     PDC.items = PDC.items.map(c => c.sid === sid ? r.case : c);
     toast("ปิดเคสแล้ว ✓"); setTimeout(loadNotif, 300);
     if(typeof loadHeatmap === "function") loadHeatmap();
@@ -111,7 +122,7 @@ $("#pdcOut").addEventListener("input", e => {  // จำที่พิมพ์
 });
 $("#pdcOut").addEventListener("click", e => {
   const rm = e.target.closest("[data-pdcrm]"), cl = e.target.closest("[data-pdcclose]"), ro = e.target.closest("[data-pdcreopen]"), sv = e.target.closest("[data-pdcsave]");
-  if(rm){ const [sid, k] = rm.dataset.pdcrm.split(":"), L = PDC.files[sid] || []; const f = L.splice(+k, 1)[0]; if(f) URL.revokeObjectURL(f.url); pdcDraw(); }
+  if(rm){ const [sid, k] = rm.dataset.pdcrm.split(":"), L = PDC.files[sid] || []; const f = L.splice(+k, 1)[0]; if(f) pdcRevoke(f); pdcDraw(); }
   else if(cl) pdcClose(cl.dataset.pdcclose);
   else if(ro) pdcReopen(ro.dataset.pdcreopen);
   else if(sv) pdcSave(sv.dataset.pdcsave);

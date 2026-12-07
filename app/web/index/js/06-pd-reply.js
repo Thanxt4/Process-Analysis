@@ -2,7 +2,10 @@
    คำตอบเก่า (Containment / Root Cause / ...) ยังอ่านได้ แต่ไม่มีช่องให้กรอกอีก ---------- */
 const PDR_F = [["containment", "Containment Action"], ["rca", "Root Cause Analysis"], ["corrective", "Corrective Action"], ["preventive", "Preventive Action"]];  // อ่านคำตอบเก่าเท่านั้น
 const pdrEmpty = d => !d || !d.closed;  // ยังไม่ปิดเคส
-const pdrPhotos = d => (d && d.photos || []).length ? `<div class="thumbs pdr-ph">${d.photos.map(f => `<div><img src="/t/${esc(f)}" data-full="/uploads/${esc(f)}" loading="lazy" alt=""></div>`).join("")}</div>` : "";
+const isVidFile = f => /\.(mp4|mov|m4v|webm|3gp)$/i.test(String(f || ""));
+const pdrPhotos = d => (d && d.photos || []).length ? `<div class="thumbs pdr-ph">${d.photos.map(f => isVidFile(f)
+  ? `<div class="isv"><img src="/t/${esc(f)}" data-full="/uploads/${esc(f)}.jpg" data-video="/uploads/${esc(f)}" loading="lazy" alt=""><span class="vbadge">▶</span></div>`
+  : `<div><img src="/t/${esc(f)}" data-full="/uploads/${esc(f)}" loading="lazy" alt=""></div>`).join("")}</div>` : "";
 function pdrReadHtml(d, compact){
   if(pdrEmpty(d)) return "";
   const row = (l, v) => v ? `<div class="pdr-r"><b>${l}</b><p>${esc(v)}</p></div>` : "";

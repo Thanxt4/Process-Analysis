@@ -83,14 +83,14 @@ async def api_pd_case_info(sid: str, request: Request):
 
 @app.post("/api/pd/case/{sid}/close")
 async def api_pd_case_close(sid: str, request: Request):
-    """PD ถ่ายรูป (อย่างน้อย 1 รูป) แล้วปิดเคส · ฟิลด์ฟอร์ม: images_0 (ไฟล์รูป ได้หลายไฟล์)"""
+    """PD ถ่ายรูป / วิดีโอ (อย่างน้อย 1 ไฟล์) แล้วปิดเคส · ฟิลด์ฟอร์ม: images_0 (รูป) · videos_0 + vposters_0 (วิดีโอ + ภาพหน้าปก) · รวมไม่เกิน MAX_IMAGES ไฟล์"""
     u = _pd_user(request)
     form = await request.form()
-    files = [f for f in form.getlist("images_0") if getattr(f, "filename", None)]
+    files = [f for f in form.getlist("images_0") + form.getlist("videos_0") if getattr(f, "filename", None)]
     if not files:
-        raise HTTPException(400, "กรุณาถ่ายรูปอย่างน้อย 1 รูปก่อนปิดเคส")
+        raise HTTPException(400, "กรุณาถ่ายรูปหรือวิดีโออย่างน้อย 1 ไฟล์ก่อนปิดเคส")
     if len(files) > MAX_IMAGES:
-        raise HTTPException(400, f"แนบรูปได้ไม่เกิน {MAX_IMAGES} รูป")
+        raise HTTPException(400, f"แนบรูป/วิดีโอได้ไม่เกิน {MAX_IMAGES} ไฟล์")
     with db() as con:
         row = con.execute("SELECT * FROM submissions WHERE id=?", (sid,)).fetchone()
     if not row or row["status"] != "พบปัญหา":
@@ -112,7 +112,7 @@ async def api_pd_case_close(sid: str, request: Request):
 
 @app.post("/api/pd/case/{sid}/reopen")
 def api_pd_case_reopen(sid: str, request: Request):
-    """เปิดเคสอีกครั้ง (กดปิดผิด) · ลบรูปที่ PD ถ่ายไว้ตอนปิด"""
+    """เปิดเคสอีกครั้ง (กดปิดผิด) · ลบรูป/วิดีโอที่ PD ถ่ายไว้ตอนปิด"""
     _pd_user(request)
     with db() as con:
         row = con.execute("SELECT * FROM submissions WHERE id=?", (sid,)).fetchone()

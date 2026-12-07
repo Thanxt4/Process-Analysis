@@ -43,3 +43,7 @@
 .pdc-edit textarea{resize:vertical;min-height:56px}
 .pdc-edit input:focus,.pdc-edit textarea:focus{outline:0;border-color:var(--blue-600)}
 .pdc-edit .btn{width:100%;padding:12px}
+.pdc-pv{background:var(--slate-100)}
+.pdc-vb{position:absolute;left:3px;bottom:3px;padding:1px 6px;border-radius:6px;background:rgba(15,23,42,.78);color:#fff;font-size:11px;font-weight:700}
+.pdc-lim{display:block;margin-top:8px;color:var(--ink-muted);font-size:13px}
+.pdc-pick .btn{flex:1 1 130px}

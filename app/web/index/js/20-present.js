@@ -262,7 +262,7 @@ function prPdf(list, mode){
   const sent = x => `${thDate((x.at || x.round).slice(0, 10))} ${hm(x.at)} น.` + ((x.at || "").slice(0, 10) !== x.round ? ` <small class="rd">(นับเป็นรอบ ${thDate(x.round)}${x.late ? " · ส่งย้อนหลัง" : ""})</small>` : "");
   const stTxt = x => ({wait: "ยังไม่ปิดเคส", done: "ปิดเคสแล้ว", na: "–"})[prState(x)];
   const pdrTxt = d => pdrEmpty(d) ? `<p class="mut">ยังไม่ปิดเคส</p>` : [...PDR_F.map(([k, l]) => d[k] ? `<p><b>${l}:</b> ${esc(d[k])}</p>` : ""), ...(d.extra || []).map(e => `<p><b>${esc(e.k)}:</b> ${esc(e.v)}</p>`),
-    d.by ? `<p class="mut">${d.legacy ? "ตอบโดย" : "ปิดเคสโดย"} ${esc(d.by)}${d.at ? " · " + esc(String(d.at).replace("T", " ").slice(0, 16)) + " น." : ""}${(d.photos || []).length ? ` · รูป ${d.photos.length}` : ""}</p>` : ""].join("");
+    d.by ? `<p class="mut">${d.legacy ? "ตอบโดย" : "ปิดเคสโดย"} ${esc(d.by)}${d.at ? " · " + esc(String(d.at).replace("T", " ").slice(0, 16)) + " น." : ""}${(d.photos || []).length ? ` · รูป/วิดีโอ ${d.photos.length} ไฟล์` : ""}</p>` : ""].join("");
   const editTxt = x => { if(!x.edited_at) return ""; const e = (x.edits || [])[0];
     return `<div class="bx ed"><b>QC แก้ไขผลตรวจล่าสุด</b><p>${thDate(x.edited_at.slice(0, 10))} ${hm(x.edited_at)} น.${e && e.by ? " · โดย " + esc(e.by) : ""}</p>`
       + (e ? `<ul>${e.ch.map(c => `<li><b>${esc(c.f)}</b>${c.f === "รูป/วิดีโอ" ? " " + esc(c.b) : `: ${c.a ? esc(c.a) : "ว่าง"} → ${c.b ? esc(c.b) : "ว่าง"}`}</li>`).join("")}</ul>` : `<p class="mut">ไม่มีบันทึกว่าแก้ช่องไหน</p>`) + `</div>`; };
