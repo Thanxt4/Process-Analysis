@@ -70,20 +70,22 @@ function pdcCard(c){
   return `<article class="pdc ${c.closed ? "closed" : ""}" data-pdcase="${esc(c.sid)}">${head}${info}${note}${qcPh}${edit}${foot}</article>`;
 }
 /* ดูเคสตามประเภท / พื้นที่ / สถานะ (เฉพาะผลตรวจที่พบปัญหา) · แต่ละเคสแนบรูป + พิมพ์ข้อความ แล้วปิดเคสได้เลย */
+const pdcToday = (o = 0) => bizISO(Date.now() - o * 864e5);
 function pdcBrDraw(){
+  if(PDC.f.days === "d"){ if(!PDC.f.d2) PDC.f.d2 = pdcToday(); if(!PDC.f.d1) PDC.f.d1 = pdcToday(6); }
   const f = PDC.f, c = PDC.counts, on = (k, v) => PDC.mode === "b" && String(f[k]) === String(v),
     seg = (k, opts, lab) => `<div class="seg pdc-seg">${opts.map(([v, l]) => `<button type="button" data-pdcf="${k}" data-v="${esc(v)}" class="${on(k, v) ? "on" : ""}">${l}</button>`).join("")}</div>`
       + `<label class="pdc-dd"><span>${lab}</span><select data-pdcs="${k}">${PDC.mode === "b" ? "" : `<option value="" selected disabled>—</option>`}${opts.map(([v, l]) => `<option value="${esc(v)}" ${on(k, v) ? "selected" : ""}>${l}</option>`).join("")}</select></label>`;
   const pls = [...new Set(["PF1", "PF2", ...(PDC.plants || [])])].sort();
   $("#pdcBr").innerHTML = `<div class="pdc-bh"><b>ดูเคสที่พบปัญหา</b><small>เลือกประเภท / พื้นที่ แล้วแนบรูป / วิดีโอเพื่อปิดเคส</small></div>
     <div class="pdc-fs">${seg("deck", [["", "ทั้งหมด"], ["pc", "Process Control"], ["gmp", "GMP"]], "ประเภท")}${seg("plant", [["", "ทุกพื้นที่"], ...pls.map(p => [p, p])], "พื้นที่")}
-      ${seg("state", [["open", `รอปิดเคส${c ? ` (${c.open})` : ""}`], ["closed", `ปิดแล้ว${c ? ` (${c.closed})` : ""}`], ["all", "ทั้งหมด"]], "สถานะ")}${seg("days", [["7", "7 วัน"], ["30", "30 วัน"], ["90", "90 วัน"]], "ช่วงเวลา")}${seg("sort", [["new", "ใหม่ → เก่า"], ["old", "เก่า → ใหม่"]], "เรียงวันที่")}</div>`;
+      ${seg("state", [["open", `รอปิดเคส${c ? ` (${c.open})` : ""}`], ["closed", `ปิดแล้ว${c ? ` (${c.closed})` : ""}`], ["all", "ทั้งหมด"]], "สถานะ")}${seg("days", [["7", "7 วัน"], ["30", "30 วัน"], ["90", "90 วัน"], ["d", "เลือกวันที่"]], "ช่วงเวลา")}${seg("sort", [["new", "ใหม่ → เก่า"], ["old", "เก่า → ใหม่"]], "เรียงวันที่")}</div>${f.days === "d" ? `<div class="pdc-dr"><label><span>ตั้งแต่วันที่</span><input type="date" data-pdcd="d1" value="${esc(f.d1)}" max="${pdcToday()}"></label><span class="pdc-drs">ถึง</span><label><span>ถึงวันที่</span><input type="date" data-pdcd="d2" value="${esc(f.d2)}" max="${pdcToday()}"></label></div>` : ""}`;
 }
 async function pdcBrowse(){
   PDC.mode = "b"; pdcBrDraw(); pdcDraw("กำลังโหลดเคส…");
   const f = PDC.f;
   try{
-    const r = await api(`/api/pd/cases?deck=${encodeURIComponent(f.deck)}&plant=${encodeURIComponent(f.plant)}&state=${f.state}&days=${f.days}&sort=${f.sort || "new"}`);
+    const r = await api(`/api/pd/cases?deck=${encodeURIComponent(f.deck)}&plant=${encodeURIComponent(f.plant)}&state=${f.state}&days=${f.days === "d" ? 400 : f.days}&sort=${f.sort || "new"}${f.days === "d" ? `&d1=${f.d1}&d2=${f.d2}` : ""}`);
     if(PDC.mode !== "b") return;
     PDC.items = r.items || []; PDC.counts = r.counts; PDC.plants = r.plants || []; pdcBrDraw();
     pdcDraw(PDC.items.length ? "" : (f.state === "open" ? "ไม่มีเคสที่รอปิดในช่วงนี้" : "ไม่มีเคสในช่วงนี้"));
@@ -158,7 +160,9 @@ async function pdcReopen(sid){
 $("#pdcGo").addEventListener("click", pdcSearch);
 $("#pdcBr").addEventListener("click", e => { const b = e.target.closest("[data-pdcf]"); if(!b) return;
   PDC.f[b.dataset.pdcf] = b.dataset.v; store.set("pc_pdcf", JSON.stringify(PDC.f)); $("#pdcQ").value = ""; pdcBrowse(); });
-$("#pdcBr").addEventListener("change", e => { const sel = e.target.closest("[data-pdcs]"); if(!sel) return;
+$("#pdcBr").addEventListener("change", e => { const dt = e.target.closest("[data-pdcd]");
+  if(dt){ if(!dt.value) return; PDC.f[dt.dataset.pdcd] = dt.value; store.set("pc_pdcf", JSON.stringify(PDC.f)); $("#pdcQ").value = ""; pdcBrowse(); return; }
+  const sel = e.target.closest("[data-pdcs]"); if(!sel) return;
   PDC.f[sel.dataset.pdcs] = sel.value; store.set("pc_pdcf", JSON.stringify(PDC.f)); $("#pdcQ").value = ""; pdcBrowse(); });
 $("#pdcQ").addEventListener("keydown", e => { if(e.key === "Enter"){ e.preventDefault(); pdcSearch(); } });
 // ฟอมปิดเคสอยู่ได้หลายหน้า (แท็บ PD · ฟอร์ม QC · Present) → รับเหตุการณ์ที่ document
