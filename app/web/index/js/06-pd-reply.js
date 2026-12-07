@@ -13,7 +13,7 @@ function pdrReadHtml(d, compact){
     ${d.by ? `<small class="pdr-by">${d.legacy ? "ตอบโดย" : "ปิดเคสโดย"} ${nmd(d.by)}${d.at ? ` · ${thDate(bizISO(d.at))} ${hm(d.at)} น.` : ""}</small>` : ""}</div>`;
 }
 const I_PD = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 9l-5 5M5 21l4-1 11-11a2.1 2.1 0 0 0-3-3L6 17l-1 4Z"/></svg>`;
-const caseTag = s => `เคส #${s.case_no || "-"}${s.noti_no ? ` · Noti ${esc(s.noti_no)}` : ""}`;
+const caseTag = s => `เคส ${esc(caseLbl(s) || "#-")}${s.noti_no ? ` · Noti ${esc(s.noti_no)}` : ""}`;
 function pdPanel(s){  // สถานะเคสใต้ผลตรวจที่พบปัญหา (อ่านอย่างเดียว · ปิดเคสที่แท็บ PD)
   if(s.status !== "พบปัญหา") return "";
   const d = s.pdr || {}, open = pdrEmpty(d);
@@ -361,7 +361,7 @@ $("#entryForm").addEventListener("submit", async e => {
     }
     const r = await upload("/api/submissions", "POST", fd, prog);
     if(r.fu){ toast("บันทึกแล้ว · ส่งให้ PD ตอบ และเพิ่มในเรื่องที่ต้องติดตามแล้ว ✓"); loadFollowups(); }
-    else if(r.case_no) toast(`บันทึกแล้ว ✓ · เลขเคส #${r.case_no}${r.noti_no ? ` · Noti ${r.noti_no}` : ""}${r.late ? ` (ย้อนหลังรอบ ${thDate(r.round)})` : ""}`);
+    else if(r.case_code || r.case_no) toast(`บันทึกแล้ว ✓ · เลขเคส ${caseLbl(r)}${r.noti_no ? ` · Noti ${r.noti_no}` : ""}${r.late ? ` (ย้อนหลังรอบ ${thDate(r.round)})` : ""}`);
     else if(r.late) toast(`บันทึกย้อนหลังของรอบ ${thDate(r.round)} แล้ว ✓`);
     else if(r.round !== CFG.current_round){ await loadConfig(); toast("บันทึกแล้ว (เข้ารอบใหม่หลังตัดรอบ "+CFG.cutoff+" น.)"); }
     else toast("บันทึกผลการตรวจแล้ว ✓");

@@ -11,7 +11,7 @@ function pdcPreview(sid){
 function pdcCard(c){
   const can = pdcCan(), n = (PDC.files[c.sid] || []).length;
   const qcPh = (c.qc_media || []).length ? `<div class="thumbs pdc-ph">${c.qc_media.map(m => `<div><img src="${m.thumb || m.poster}" data-full="${m.kind === "video" ? m.poster : m.url}" loading="lazy" alt=""></div>`).join("")}</div>` : "";
-  const head = `<div class="pdc-h"><b class="pdc-no">เคส #${c.case_no || "-"}</b>${c.noti_no ? `<span class="pdc-noti">Noti ${esc(c.noti_no)}</span>` : `<span class="pdc-noti none">ไม่มีเลข Noti</span>`}
+  const head = `<div class="pdc-h"><b class="pdc-no">เคส ${esc(caseLbl(c) || "#-")}</b>${c.noti_no ? `<span class="pdc-noti">Noti ${esc(c.noti_no)}</span>` : `<span class="pdc-noti none">ไม่มีเลข Noti</span>`}
     <span class="pdc-st ${c.closed ? "done" : "open"}">${c.closed ? "ปิดเคสแล้ว" : "รอปิดเคส"}</span></div>`;
   const info = `<div class="pdc-i"><b>${esc(c.area)}</b>${c.topic ? ` · ${esc(c.topic)}` : ""}<small>${esc(c.zone)}${c.zone ? " · " : ""}ผู้ตรวจ ${nmd(c.inspector)} · ${pdcFmt(c.at)}</small>
     ${c.notify_to || c.supervisor ? `<small>ผู้รับแจ้ง ${esc(c.notify_to || "–")} · PD Supervisor ${esc(c.supervisor || "–")}</small>` : ""}</div>`;
@@ -41,7 +41,7 @@ async function pdcSearch(){
   try{
     const r = await api("/api/pd/case?q=" + encodeURIComponent(q));
     PDC.items = r.items || [];
-    pdcDraw(PDC.items.length ? "" : `ไม่พบเคส “${esc(q)}” · ตรวจเลข Noti / เลขเคสอีกครั้ง`);
+    pdcDraw(PDC.items.length ? "" : `ไม่พบเคส “${esc(q)}” · ตรวจเลขเคส (เช่น GMP-261207-1) / เลข Noti อีกครั้ง`);
   }catch(err){ console.error("pd case search error:", err); pdcDraw(`ค้นหาไม่สำเร็จ: ${esc(err.message)}`); }
   finally{ $("#pdcGo").disabled = false; }
 }

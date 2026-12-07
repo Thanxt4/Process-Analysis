@@ -54,7 +54,9 @@ function ntPop(){
 async function ntGo(e){
   ntClose();
   if(e.type === "remind"){  // พื้นที่ที่ยังไม่ส่ง → เปิดพื้นที่นั้นในแท็บ กรอกฟอร์ม
-    document.querySelector('nav.tabs [data-tab="form"]').click(); formRound = CFG.current_round;
+    const fb = document.querySelector('nav.tabs [data-tab="form"]');
+    if(fb.hidden){ toast("พื้นที่นี้ยังไม่ส่งผลตรวจ (QC เป็นผู้ส่ง)"); return; }
+    fb.click(); formRound = CFG.current_round;
     const z = CFG.zones.find(x => x.id === e.zid); if(!z){ toast("ไม่พบพื้นที่นี้", true); return; }
     curGroup = deckOf(z); curSub = z.sub || null; curZone = z.id; store.set("pc_zone", z.id); renderForm(); scrollTo({top: 0}); return; }
   if(e.type === "followup"){ document.querySelector('nav.tabs [data-tab="follow"]')?.click(); if(!FU.loaded) await loadFollowups(); const x = FU.items.find(y => y.id === e.fid); if(x) fuOpen(x); else toast("ไม่พบเรื่องนี้ (อาจถูกลบไปแล้ว)", true); return; }

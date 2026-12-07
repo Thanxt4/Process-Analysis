@@ -4,6 +4,7 @@ function setMe(u){
   if(u && u.dept === "EN"){ location.replace("/retort.html"); return; }  // บัญชี EN: ไปหน้า Retort Analysis เลย (ไม่ต้องใส่รหัส)
   ME = u;
   if(u){ setMyName(u.name); $("#meName").textContent = u.name; $("#meDept").textContent = u.dept; $("#meFac").textContent = u.factory || "ITC-SK"; $("#meFac").hidden = false; $("#inspector").value = u.name; $("#inspector").readOnly = true; $("#inspector").title = "ชื่อจากบัญชีที่เข้าสู่ระบบ"; }
+  applyTabs();  // PD เห็นเฉพาะแท็บ PD · QC เห็นเฉพาะแท็บ QC
 }
 function authTab(t){
   $("#authTabs").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.at === t));

@@ -125,6 +125,9 @@ with db() as con:
         con.execute("ALTER TABLE submissions ADD COLUMN case_no INTEGER")
         for n, r in enumerate(con.execute("SELECT rowid FROM submissions WHERE status='พบปัญหา' ORDER BY created_at, rowid").fetchall(), 1):
             con.execute("UPDATE submissions SET case_no=? WHERE rowid=?", (n, r[0]))
+    if "case_code" not in cols:  # เลขเคสแบบมีหมวด: GMP-yymmdd-n / PCC-yymmdd-n (ออกตอนบันทึก · เคสเก่าออกย้อนหลังตอนเปิดเซิร์ฟเวอร์ — _backfill_case_codes)
+        con.execute("ALTER TABLE submissions ADD COLUMN case_code TEXT")
+    con.execute("CREATE UNIQUE INDEX IF NOT EXISTS ux_sub_case_code ON submissions(case_code)")
     ucols = {r[1] for r in con.execute("PRAGMA table_info(users)")}
     if "factory" not in ucols:  # สังกัดโรงงาน · สมาชิกเดิมทั้งหมด = ITC-SK
         con.execute("ALTER TABLE users ADD COLUMN factory TEXT NOT NULL DEFAULT 'ITC-SK'")

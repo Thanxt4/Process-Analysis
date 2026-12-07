@@ -72,13 +72,13 @@ def api_heatmap(days: int = Query(14, ge=3, le=62), start: Optional[str] = None,
     if xids:
         with db() as con:
             q = ",".join("?" * len(xids))
-            for r in con.execute(f"SELECT id, round_date, area_id, topic, status, inspector, created_at, note, cause, action, notify_to, supervisor, noti_no, case_no, pd_reply, pd_cause, pd_action, pd_by, pd_at FROM submissions "
+            for r in con.execute(f"SELECT id, round_date, area_id, topic, status, inspector, created_at, note, cause, action, notify_to, supervisor, noti_no, case_no, case_code, pd_reply, pd_cause, pd_action, pd_by, pd_at FROM submissions "
                                  f"WHERE area_id IN ({q}) AND status<>? AND round_date BETWEEN ? AND ? ORDER BY created_at DESC LIMIT 500",
                                  (*xids, NO_ACT, rounds[0], rounds[-1])):
                 extras.append({"sid": r["id"], "round": r["round_date"], "area_id": r["area_id"], "zone_id": xids[r["area_id"]],
                                "topic": r["topic"] or "", "status": r["status"], "inspector": r["inspector"], "at": r["created_at"],
                                "note": (r["note"] or "")[:200], "cause": (r["cause"] or "")[:200], "action": (r["action"] or "")[:200],
-                               "notify_to": r["notify_to"] or "", "supervisor": r["supervisor"] or "", "noti_no": r["noti_no"] or "", "case_no": r["case_no"], "pdr": pdr_of(dict(r))})
+                               "notify_to": r["notify_to"] or "", "supervisor": r["supervisor"] or "", "noti_no": r["noti_no"] or "", "case_no": r["case_no"], "case_code": r["case_code"] or "", "pdr": pdr_of(dict(r))})
     # สรุปปัญหา (พบปัญหา) ในช่วง: ตอบกลับโดย PD แล้ว / รอ / เกินกำหนด Due date
     pdstat = {"ng": 0, "replied": 0, "overdue": 0, "soon": 0}
     today_s = cur.isoformat()
@@ -150,7 +150,7 @@ def _present_rows(start, end, deck="", q="", all=0):
         def hay(x):
             d = x.get("pdr") or {}
             return " ".join(str(v) for v in [x["name"], x["zone"], x["topic"], x["note"], x["cause"], x["action"], x["inspector"], x.get("notify_to"), x.get("supervisor"),
-                                              x.get("noti_no"), x.get("case_no")]).lower()
+                                              x.get("noti_no"), x.get("case_no"), x.get("case_code")]).lower()
         L = [x for x in L if q in hay(x)]
     return sorted(L, key=lambda x: (x["round"], x["at"]))
 
@@ -199,7 +199,7 @@ def api_present_xlsx(request: Request, start: Optional[str] = None, end: Optiona
                ("หัวข้อ Checklist", 30), ("เรื่อง (หัวข้อเพิ่มเติม)", 22), ("ลูกค้า", 12), ("ผลการตรวจ", 10), ("รายละเอียดที่พบ", 40), ("สาเหตุ (QC)", 26),
                ("การแก้ไข (QC)", 26), ("หมายเหตุ", 20), ("จำนวน", 8), ("ผู้ตรวจ", 14), ("ผู้รับแจ้ง", 14), ("PD Supervisor", 14), ("Noti No", 14), ("QC แก้ไขล่าสุด", 22)]
     ph_cols = [("จำนวนรูป", 9)] + [(f"รูป {k + 1}", DW / 7) for k in range(NIMG)]
-    pd_cols = [("เลขเคส", 8), ("สถานะเคส (PD)", 14), ("PD ผู้ปิดเคส", 14), ("ปิดเคสเมื่อ", 16)]
+    pd_cols = [("เลขเคส", 15), ("สถานะเคส (PD)", 14), ("PD ผู้ปิดเคส", 14), ("ปิดเคสเมื่อ", 16)]
     cols = qc_cols + ph_cols + pd_cols
     PC = len(qc_cols)                      # คอลัมน์ จำนวนรูป
     pd0 = PC + len(ph_cols)                # เริ่มส่วนของ PD
@@ -230,7 +230,7 @@ def api_present_xlsx(request: Request, start: Optional[str] = None, end: Optiona
                    x.get("proc", ""), x["no"], x["name"], x["topic"], x.get("cust", ""), x.get("status", ""), x["note"], x["cause"], x["action"], x.get("remark", ""),
                    "" if x.get("qty") is None else f'{x["qty"]} {x.get("qty_unit", "")}'.strip(), x["inspector"], x.get("notify_to", ""), x.get("supervisor", ""),
                    x.get("noti_no", ""), edited_txt(x)]
-        pd_vals = [x.get("case_no") or "", st, d.get("by", ""), (d.get("at") or "").replace("T", " ")[:16]]
+        pd_vals = [x.get("case_code") or x.get("case_no") or "", st, d.get("by", ""), (d.get("at") or "").replace("T", " ")[:16]]
         for c, v in enumerate(qc_vals):
             ws.write(r, c, v, C)
         ws.write(r, PC, (f"{len(ims)} รูป" if ims else "-") + (f"\n+ วิดีโอ {nv}" if nv else ""), P)
@@ -312,7 +312,7 @@ def api_problems(start: Optional[str] = None, end: Optional[str] = None, all: in
                         "cause": r.get("cause") or "", "action": r.get("action") or "", "remark": r.get("remark") or "",
                         "resp": r.get("resp") or "", "pd_cause": r.get("pd_cause") or "", "pd_action": r.get("pd_action") or "", "pd_by": r.get("pd_by") or "", "pd_at": r.get("pd_at") or "",
                         "pdr": pdr_of(r), "notify_to": r.get("notify_to") or "", "supervisor": r.get("supervisor") or "",
-                        "noti_no": r.get("noti_no") or (pdr_of(r).get("noti_no") or ""), "case_no": r.get("case_no"),
+                        "noti_no": r.get("noti_no") or (pdr_of(r).get("noti_no") or ""), "case_no": r.get("case_no"), "case_code": r.get("case_code") or "",
                         "media": [media_info(f) for f in imgs]})
         # ผลตรวจ "ปกติ" ในช่วงเดียวกัน: รวมเป็นจำนวนครั้งต่อหัวข้อ (+ ครั้งล่าสุด ไว้เปิดดูผลตรวจ)
         oks = {}

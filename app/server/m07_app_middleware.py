@@ -30,6 +30,10 @@ def _start():
     except Exception as e:  # noqa
         print("[areas] backfill error:", e, flush=True)
     try:
+        _backfill_case_codes()  # หลังย้ายพื้นที่แล้ว (หมวด GMP / Process Control ถูกต้อง)
+    except Exception as e:  # noqa
+        print("[cases] case code backfill error:", e, flush=True)
+    try:
         _migrate_pf1_retorts()
     except Exception as e:  # noqa
         print("[retort] PF1 retorts migrate error:", e, flush=True)

@@ -39,7 +39,7 @@ function prCols(){
     {k: "inspector", l: "ผู้ตรวจ", v: x => x.inspector || "", show: x => who(x.inspector)},
     {k: "notify_to", l: "ผู้รับแจ้ง", v: x => x.notify_to || "", show: x => who(x.notify_to)},
     {k: "supervisor", l: "PD Supervisor", v: x => x.supervisor || "", show: x => who(x.supervisor)},
-    {k: "case_no", l: "เลขเคส", v: x => x.case_no ? String(x.case_no) : ""},
+    {k: "case_no", l: "เลขเคส", v: x => caseLbl(x)},
     {k: "noti_no", l: "Noti No", v: x => x.noti_no || ""},
     {k: "photos", l: "รูป / วิดีโอ", v: x => String(prMedia(x).length), photo: 1},  // รูปที่ QC แนบ → อยู่ต่อจากส่วนของ QC (ก่อนส่วนของ PD)
     {k: "pdst", l: "สถานะเคส (PD)", v: x => ({wait: "ยังไม่ปิดเคส", done: "ปิดเคสแล้ว", na: "-"})[prState(x)], pd: 1, show: x => prStateTag(x)},
@@ -73,7 +73,7 @@ const prTitle = x => (x.topic ? x.topic : `${x.no ? x.no + ". " : ""}${x.name}`)
 const prDate = x => `${thDate(x.round)} ${hm(x.at)} น.`;
 function prStateTag(x){ const st = prState(x); if(st === "na") return `<span class="prst na">–</span>`;
   return (st === "wait" ? `<span class="prst w">ยังไม่ปิดเคส</span>` : `<span class="prst ok">ปิดเคสแล้ว</span>`)
-    + (x.case_no ? `<small class="prno">เคส #${x.case_no}</small>` : "") + (x.noti_no ? `<small class="prno">Noti ${esc(x.noti_no)}</small>` : ""); }
+    + (caseLbl(x) ? `<small class="prno">เคส ${esc(caseLbl(x))}</small>` : "") + (x.noti_no ? `<small class="prno">Noti ${esc(x.noti_no)}</small>` : ""); }
 function prDraw(){
   document.querySelectorAll("#prView button").forEach(b => b.classList.toggle("on", b.dataset.v === PR.view));
   document.querySelectorAll("#prRange button").forEach(b => b.classList.toggle("on", !PR.start && +b.dataset.d === PR.days));

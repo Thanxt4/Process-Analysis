@@ -316,6 +316,7 @@ function drawPdStat(){
 document.addEventListener("click", e => { const b = e.target.closest("[data-ckgo]"); if(b){ ckGo(b.dataset.ckgo); } });
 function hxChips(x){ const d = x.pdr || {}, c = [];
   if(x.notify_to) c.push(`<span>ผู้รับแจ้ง ${esc(x.notify_to)}</span>`); if(x.supervisor) c.push(`<span>Sup. ${esc(x.supervisor)}</span>`);
+  if(caseLbl(x)) c.push(`<span>เคส ${esc(caseLbl(x))}</span>`);
   if(x.noti_no) c.push(`<span>Noti ${esc(x.noti_no)}</span>`);
   c.push(pdrEmpty(d) ? `<span class="w">ยังไม่ปิดเคส</span>` : `<span class="ok">ปิดเคสแล้ว</span>`);
   return `<div class="hx-c">${c.join("")}</div>`; }

@@ -1,5 +1,5 @@
 # ---------------------------------------------------------------- หน้า PD: ใส่เลข Noti / เลขเคส → เห็นเคส → ถ่ายรูป → ปิดเคส
-# เคส = ผลตรวจที่พบปัญหา (submissions.status = 'พบปัญหา') · เลขเคส (case_no) วิ่งอัตโนมัติ · เลข Noti (noti_no) QC กรอกในฟอร์ม
+# เคส = ผลตรวจที่พบปัญหา (submissions.status = 'พบปัญหา') · เลขเคส (case_code = GMP-yymmdd-n / PCC-yymmdd-n · เลขเดิม case_no) ออกอัตโนมัติ · เลข Noti (noti_no) QC กรอกในฟอร์ม
 # สถานะ "ปิดแล้ว" เก็บใน submissions.pd_reply = {"closed": true, "by", "at", "photos": [ไฟล์รูป]} (รูปของ QC อยู่ที่ตาราง images เหมือนเดิม)
 
 
@@ -13,7 +13,7 @@ def _pd_case(r: dict) -> dict:
     notes = [p if isinstance(p, str) else str((p or {}).get("note", "")) for p in pages]
     with db() as con:
         qc_imgs = [x["filename"] for x in con.execute("SELECT filename FROM images WHERE submission_id=? ORDER BY page, seq LIMIT 40", (r["id"],))]
-    return {"sid": r["id"], "case_no": r.get("case_no"), "noti_no": r.get("noti_no") or "", "round": r["round_date"], "at": r["created_at"],
+    return {"sid": r["id"], "case_no": r.get("case_no"), "case_code": r.get("case_code") or "", "noti_no": r.get("noti_no") or "", "round": r["round_date"], "at": r["created_at"],
             "area": f'{it.get("no", "")} {it.get("name", r["area_id"])}'.strip(), "zone": it.get("zone", ""), "topic": r.get("topic") or "",
             "inspector": r.get("inspector") or "", "notify_to": r.get("notify_to") or "", "supervisor": r.get("supervisor") or "",
             "note": "\n".join(n for n in notes if n.strip()) or (r.get("note") or ""), "qc_media": [media_info(f) for f in qc_imgs],
@@ -32,18 +32,28 @@ def _pd_user(request: Request) -> dict:
 
 @app.get("/api/pd/case")
 def api_pd_case(request: Request, q: str = ""):
-    """ค้นเคสด้วยเลข Noti หรือเลขเคส (พิมพ์ตัวเลขล้วน = ค้นทั้งสองแบบ) · เฉพาะผลตรวจที่พบปัญหาของโรงงานผู้ใช้"""
+    """ค้นเคสด้วยเลขเคส (GMP-261207-1 / PCC-261207-1 · ไม่ใส่ขีดก็ได้ · เลขเดิมแบบตัวเลขล้วนยังค้นได้) หรือเลข Noti
+    ไม่เจอแบบตรงทั้งหมด → ค้นบางส่วน (เช่น "GMP-261207" = เคส GMP ทั้งวัน) · เฉพาะผลตรวจที่พบปัญหาของโรงงานผู้ใช้"""
     if not _me(request):
         raise HTTPException(401, "LOGIN_REQUIRED")
     key = "".join(str(q or "").split()).upper().lstrip("#")[:60]
     if not key:
         return {"items": []}
     num = int(key) if key.isdigit() and len(key) <= 9 else -1
+    noti = "UPPER(REPLACE(COALESCE(noti_no,''), ' ', ''))"
+    code = "REPLACE(UPPER(COALESCE(case_code,'')), '-', '')"
     with db() as con:
         rows = [dict(r) for r in con.execute(
-            "SELECT * FROM submissions WHERE status='พบปัญหา' AND (UPPER(REPLACE(COALESCE(noti_no,''), ' ', ''))=? OR case_no=?) ORDER BY created_at DESC LIMIT 20",
-            (key, num))]
-    return {"items": [_pd_case(r) for r in rows if item_in_fac(r["area_id"])]}
+            f"SELECT * FROM submissions WHERE status='พบปัญหา' AND ({noti}=? OR {code}=? OR case_no=?) ORDER BY created_at DESC LIMIT 60",
+            (key, key.replace("-", ""), num))]
+        rows = [r for r in rows if item_in_fac(r["area_id"])]
+        if not rows and len(key) >= 3:  # ค้นบางส่วน
+            like = "%" + key.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+            rows = [dict(r) for r in con.execute(
+                f"SELECT * FROM submissions WHERE status='พบปัญหา' AND (UPPER(COALESCE(case_code,'')) LIKE ? ESCAPE '\\' OR {noti} LIKE ? ESCAPE '\\') "
+                "ORDER BY created_at DESC LIMIT 200", (like, like))]
+            rows = [r for r in rows if item_in_fac(r["area_id"])]
+    return {"items": [_pd_case(r) for r in rows[:20]]}
 
 
 @app.post("/api/pd/case/{sid}/close")

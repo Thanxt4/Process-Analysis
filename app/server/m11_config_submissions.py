@@ -255,13 +255,15 @@ async def api_create(request: Request):
         pages = [""]
 
     with db() as con:
+        con.execute("BEGIN IMMEDIATE")  # ล็อกการเขียนก่อนออกเลขเคส (สองคนส่งพร้อมกันไม่ได้เลขซ้ำ)
         case_no = _next_case_no(con) if status == "พบปัญหา" else None
+        case_code = _next_case_code(con, area_id, rd.isoformat()) if status == "พบปัญหา" else None
         con.execute(
-            "INSERT INTO submissions(id, round_date, area_id, inspector, status, note, created_at, pages, topic, remark, action, late, cause, qty, resp, notify_to, supervisor, noti_no, case_no) "
-            "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            "INSERT INTO submissions(id, round_date, area_id, inspector, status, note, created_at, pages, topic, remark, action, late, cause, qty, resp, notify_to, supervisor, noti_no, case_no, case_code) "
+            "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (sid, rd.isoformat(), area_id, inspector, status, "\n\n".join(x for x in pages if x),
              n.isoformat(timespec="seconds"), json.dumps(pages, ensure_ascii=False), topic, remark, action, late, cause,
-             json.dumps(qty, ensure_ascii=False) if qty else None, resp, notify_to, supervisor, noti_no, case_no),
+             json.dumps(qty, ensure_ascii=False) if qty else None, resp, notify_to, supervisor, noti_no, case_no, case_code),
         )
         con.executemany(
             "INSERT INTO images(submission_id, filename, seq, page) VALUES(?,?,?,?)",
@@ -270,7 +272,7 @@ async def api_create(request: Request):
         fid = _fu_for_resp(con, sid) if resp and resp != "QC" else None
     regen_if_closed(rd)
     return {"ok": True, "id": sid, "round": rd.isoformat(), "pages": len(pages), "late": bool(late), "resp": resp, "fu": fid,
-            "case_no": case_no, "noti_no": noti_no}
+            "case_no": case_no, "case_code": case_code, "noti_no": noti_no}
 
 
 @app.put("/api/submissions/{sid}")
@@ -349,10 +351,12 @@ async def api_update(sid: str, request: Request):
                            {"status": status, "topic": topic, "note": note_new, "cause": cause, "action": action, "remark": remark,
                             "qty": qty_s, "notify_to": notify_to, "supervisor": supervisor, "noti_no": noti_no}, media)
     with db() as con:
+        con.execute("BEGIN IMMEDIATE")  # ล็อกการเขียนก่อนออกเลขเคส
         case_no = row["case_no"] or (_next_case_no(con) if status == "พบปัญหา" else None)  # เพิ่งเปลี่ยนเป็นพบปัญหา → ออกเลขเคส
-        con.execute("UPDATE submissions SET status=?, topic=?, inspector=?, note=?, pages=?, edited_at=?, remark=?, action=?, cause=?, qty=?, resp=?, notify_to=?, supervisor=?, noti_no=?, case_no=?, edit_log=? WHERE id=?",
+        case_code = row["case_code"] or (_next_case_code(con, row["area_id"], row["round_date"]) if status == "พบปัญหา" else None)
+        con.execute("UPDATE submissions SET status=?, topic=?, inspector=?, note=?, pages=?, edited_at=?, remark=?, action=?, cause=?, qty=?, resp=?, notify_to=?, supervisor=?, noti_no=?, case_no=?, case_code=?, edit_log=? WHERE id=?",
                     (status, topic, inspector, note_new,
-                     json.dumps(pages, ensure_ascii=False), now().isoformat(timespec="seconds"), remark, action, cause, qty_s, resp, notify_to, supervisor, noti_no, case_no, elog, sid))
+                     json.dumps(pages, ensure_ascii=False), now().isoformat(timespec="seconds"), remark, action, cause, qty_s, resp, notify_to, supervisor, noti_no, case_no, case_code, elog, sid))
         con.execute("DELETE FROM images WHERE submission_id=?", (sid,))
         con.executemany("INSERT INTO images(submission_id, filename, seq, page) VALUES(?,?,?,?)",
                         [(sid, fn, seq, pg) for pg, seq, fn in saved])
@@ -370,6 +374,36 @@ RESP_DEPTS = ("QC", "PD")  # ฝ่ายที่ตอบสาเหตุ/�
 def _next_case_no(con) -> int:
     """เลขเคสถัดไป (Running Number) · ใช้ใน transaction เดียวกับการเพิ่มผลตรวจ"""
     return int(con.execute("SELECT COALESCE(MAX(case_no), 0) + 1 FROM submissions").fetchone()[0])
+
+
+CASE_PREFIX = {"gmp": "GMP"}  # หมวดของเลขเคส · หัวข้ออื่น (Process Control) = PCC
+
+
+def case_prefix(area_id: str) -> str:
+    it = ITEM_MAP.get(area_id) or {}
+    z = next((z for z in AREAS["zones"] if z.get("id") == it.get("zone_id")), None)
+    return CASE_PREFIX.get(zone_deck(z) if z else "pc", "PCC")
+
+
+def _next_case_code(con, area_id: str, round_date: str) -> str:
+    """เลขเคสถัดไปแบบมีหมวด: GMP-261207-1, PCC-261207-1 (yymmdd = วันของรอบตรวจ · ลำดับนับใหม่ทุกวันแยกตามหมวด)
+    เรียกใน transaction ที่ล็อกการเขียนไว้แล้ว (BEGIN IMMEDIATE) เพื่อไม่ให้สองคนได้เลขซ้ำ"""
+    base = f"{case_prefix(area_id)}-{round_date[2:4]}{round_date[5:7]}{round_date[8:10]}-"
+    n = con.execute("SELECT COALESCE(MAX(CAST(SUBSTR(case_code, ?) AS INTEGER)), 0) FROM submissions WHERE case_code LIKE ?",
+                    (len(base) + 1, base + "%")).fetchone()[0]
+    return f"{base}{int(n) + 1}"
+
+
+def _backfill_case_codes():
+    """ทุกครั้งที่เปิดเซิร์ฟเวอร์: ออกเลขเคสแบบมีหมวดให้เคสที่ยังไม่มี (ครั้งแรก = เคสเก่าทั้งหมด) · เรียงตามวันรอบ แล้วตามเวลาที่ส่ง"""
+    with db() as con:
+        con.execute("BEGIN IMMEDIATE")
+        rows = con.execute("SELECT rowid, area_id, round_date FROM submissions WHERE COALESCE(case_code, '')='' AND (status='พบปัญหา' OR case_no IS NOT NULL) "
+                           "ORDER BY round_date, created_at, rowid").fetchall()
+        for r in rows:
+            con.execute("UPDATE submissions SET case_code=? WHERE rowid=?", (_next_case_code(con, r["area_id"], r["round_date"]), r["rowid"]))
+    if rows:
+        print(f"[cases] ออกเลขเคส GMP/PCC ย้อนหลัง {len(rows)} รายการ", flush=True)
 
 
 def pdr_of(r) -> dict:
