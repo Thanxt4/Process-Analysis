@@ -80,7 +80,7 @@ def _pd_zone_info(aid: str):
 
 
 @app.get("/api/pd/cases")
-def api_pd_cases(request: Request, deck: str = "", plant: str = "", state: str = "open", days: int = 30):
+def api_pd_cases(request: Request, deck: str = "", plant: str = "", state: str = "open", days: int = 30, sort: str = "new"):
     """แท็บ PD: รายการเคส (เฉพาะผลตรวจที่พบปัญหา) ของโรงงานผู้ใช้ · กรองประเภท (pc / gmp) · พื้นที่ (PF1 / PF2) · สถานะ (open / closed / all) · ย้อนหลัง N วัน"""
     if not _me(request):
         raise HTTPException(401, "LOGIN_REQUIRED")
@@ -102,6 +102,8 @@ def api_pd_cases(request: Request, deck: str = "", plant: str = "", state: str =
         if (state == "open" and closed) or (state == "closed" and not closed):
             continue
         out.append(r)
+    if sort == "old":  # เรียงวันที่ เก่า → ใหม่
+        out.reverse()
     items = []
     for r in out[:300]:
         c = _pd_case(r)
