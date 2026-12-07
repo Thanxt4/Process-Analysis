@@ -16,7 +16,7 @@ function authTab(t){
 }
 function showAuth(){
   if(!authWait) authWait = new Promise(res => {
-    $("#auth").hidden = false; document.body.style.overflow = "hidden"; authTab(store.get("pc_hasacct", "") ? "login" : "reg");
+    $("#auth").hidden = false; document.body.style.overflow = "hidden"; authTab("login");  // เปิดลิงก์มา = หน้าเข้าสู่ระบบเสมอ (สมัครสมาชิกกดแท็บเอง)
     const done = u => { if(typeof CFG !== "undefined" && CFG && CFG.factory && u.factory && u.factory !== CFG.factory){ store.set("pc_hasacct", "1"); location.reload(); return; }
       setMe(u); store.set("pc_hasacct", "1"); $("#auth").hidden = true; document.body.style.overflow = ""; authWait = null; res(u); toast(`ยินดีต้อนรับ ${u.name}`); };
     const post = async (url, body) => { const r = await fetch(url, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)}); const j = await r.json().catch(() => ({})); if(!r.ok) throw new Error(j.detail || "ไม่สำเร็จ"); return j; };
