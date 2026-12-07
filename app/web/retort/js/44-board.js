@@ -176,13 +176,17 @@ let BD_LT = 0, BD_RO = null;
 /* ===== แนวโน้มการ Hold สินค้า: พื้นที่ไล่สี = จำนวนที่ Hold · แท่ง = จำนวนครั้ง · เส้นประ = ช่วงก่อนหน้า ===== */
 // Infographic: 5 หม้อที่ Hold บ่อยสุด · แต่ละหม้อ = ปัญหาที่ทำให้ Hold + สาเหตุหลัก · แตะเพื่อดูรายละเอียดหม้อ
 // Infographic: 5 หม้อที่พบปัญหามากที่สุด · แต่ละหม้อ = ปัญหาหลัก + สาเหตุ · แตะเพื่อดูรายละเอียดหม้อ
-function bdHoldTop(L, q, fmt) {
-  L = L.filter(x => x.retort); const R = bdCount(L, x => x.retort).slice(0, 5); if (!R.length) return "";
+function bdHoldTop(L, q, fmt, PV) {
+  L = L.filter(x => x.retort); const RG = bdRange(), DAY = 864e5, d0 = new Date(RG.from), nd = Math.max(1, Math.round((new Date(RG.to) - d0) / DAY) + 1), pv = bdCount((PV || []).filter(x => x.retort), x => x.retort), pvm = new Map(pv); const R = bdCount(L, x => x.retort).slice(0, 5); if (!R.length) return "";
   const mx = R[0][1];
   const card = ([ret, n], i) => { const A = L.filter(x => x.retort === ret), Hd = A.filter(x => x.impact === "hold");
-    const P = bdCount(A, x => x.category).slice(0, 3);
-    const tk = x => `${x.date || ""} ${x.time || ""}`, rec = [...A].sort((p, r) => tk(r) < tk(p) ? -1 : 1).slice(0, 2), last = rec[0], sh = bdCount(A, x => x.shift).sort((p, r) => String(p[0]).localeCompare(String(r[0])));
-    const prob = ([c, v]) => { const C = bdCount(A.filter(x => x.category === c), x => causeText(x) || BD_NOCAUSE).slice(0, 2);
+    const P = bdCount(A, x => x.category).slice(0, 4);
+    const tk = x => `${x.date || ""} ${x.time || ""}`, rec = [...A].sort((p, r) => tk(r) < tk(p) ? -1 : 1).slice(0, 3), last = rec[0], sh = bdCount(A, x => x.shift).sort((p, r) => String(p[0]).localeCompare(String(r[0])));
+    const pn = pvm.get(ret) || 0, chg = pn ? Math.round((n - pn) / pn * 100) : null, nc = A.filter(x => !causeText(x)).length;
+    const days = new Array(nd).fill(0); A.forEach(x => { const k = Math.round((new Date(x.date) - d0) / DAY); if (k >= 0 && k < nd) days[k]++; });
+    const dm = Math.max(1, ...days), sp = days.map((v, k) => `${(k / Math.max(1, nd - 1) * 100).toFixed(1)},${(28 - v / dm * 26).toFixed(1)}`).join(" ");
+    const pg = bdCount(A.filter(x => x.program), x => x.program).slice(0, 2), worst = days.indexOf(dm);
+    const prob = ([c, v]) => { const C = bdCount(A.filter(x => x.category === c), x => causeText(x) || BD_NOCAUSE).slice(0, 3);
       return `<li><div><b>${esc(catById(c)?.name || "หัวข้อที่ถูกลบ")}</b><em>${v}<s> ครั้ง · ${bdPct(v, n)}%</s></em></div><i><u style="width:${v / n * 100}%"></u></i>
         <small>${C.map(([k, m]) => `<span>${esc(k)}${C.length > 1 || m < v ? ` <s>×${m}</s>` : ""}</span>`).join("")}</small></li>`; };
     return `<button type="button" class="bht r${i + 1}" data-bdret="${esc(ret)}" data-bdcat="${esc(P[0][0])}" style="animation-delay:${i * 70}ms">
@@ -190,8 +194,12 @@ function bdHoldTop(L, q, fmt) {
         <svg class="bht-g" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15" class="t"/><circle cx="18" cy="18" r="15" class="p" pathLength="100" stroke-dasharray="${Math.round(n / L.length * 100)} 100"/><text x="18" y="21.5">${Math.round(n / L.length * 100)}%</text></svg></div>
       <i class="bht-bar"><u style="width:${n / mx * 100}%"></u></i>
       <div class="bht-st"><span><small>Hold</small><b>${Hd.length} ครั้ง</b></span><span class="w"><small>แยกกะ</small><b>${sh.map(([k, v]) => `${esc(k)} ${v}`).join(" · ") || "-"}</b></span><span><small>ล่าสุด</small><b>${last ? dmy(last.date).slice(0, 5) : "-"}</b></span></div>
+      <div class="bht-tr"><span class="${chg == null ? "" : chg > 0 ? "up" : chg < 0 ? "dn" : ""}">${chg == null ? "ช่วงก่อนไม่มี" : chg === 0 ? "เท่าช่วงก่อน" : `${chg > 0 ? "▲" : "▼"} ${Math.abs(chg)}% จากช่วงก่อน (${pn})`}</span><span>เฉลี่ย <b>${(n / nd).toFixed(1)}</b> ครั้ง/วัน</span></div>
+      <svg class="bht-sp" viewBox="0 0 100 30" preserveAspectRatio="none"><polyline points="0,30 ${sp} 100,30" class="a"/><polyline points="${sp}" class="l"/></svg>
+      <small class="bht-pk">วันที่พบมากสุด <b>${dmy(addDays(RG.from, worst))}</b> (${dm} ครั้ง)${nc ? ` · ไม่ระบุสาเหตุ <b>${nc}</b>` : ""}</small>
       <ul>${P.map(prob).join("")}</ul>
-      ${rec.length ? `<div class="bht-rc"><small>พบล่าสุด</small>${rec.map(x => `<span><b>${dmy(x.date)}</b> ${esc([catById(x.category)?.name, x.impact === "hold" ? "Hold" : ""].filter(Boolean).join(" · "))}</span>`).join("")}</div>` : ""}</button>`; };
+      ${pg.length ? `<div class="bht-pg"><small>โปรแกรมที่พบบ่อย</small>${pg.map(([k, v]) => `<span>${esc(k)} <s>×${v}</s></span>`).join("")}</div>` : ""}
+      ${rec.length ? `<div class="bht-rc"><small>พบล่าสุด</small>${rec.map(x => `<span><b>${dmy(x.date)} ${esc(x.time || "")}</b> ${esc(catById(x.category)?.name || "")}${x.impact === "hold" ? ' <em>Hold</em>' : ""}<i>${esc([causeText(x) || BD_NOCAUSE, x.action ? "แก้ไข: " + x.action : ""].filter(Boolean).join(" · "))}</i></span>`).join("")}</div>` : ""}</button>`; };
   return `<div class="bht-w"><div class="bht-t"><b>${I("target")}5 หม้อที่พบปัญหามากที่สุด</b><small>ปัญหาหลัก · สาเหตุ · % = สัดส่วนของปัญหาทั้งหมด · แตะเพื่อดูรายละเอียดหม้อ</small></div>
     <div class="bht-g5">${R.map(card).join("")}</div></div>`;
 }
@@ -260,7 +268,7 @@ function bdHold(L, P, R) {
       ${stat("เฉลี่ยต่อครั้ง", `${fmt(H.length ? tq / H.length : 0)} <i>${esc(unit)}</i>`, units.length > 1 ? `หลายหน่วย: ${units.map(u => esc(u[0])).join(", ")}` : "ต่อการ Hold 1 ครั้ง")}
       ${stat("หม้อที่ Hold บ่อย", topR.length ? esc(topR[0][0]) : "-", topR.length ? topR.map(([r, v]) => `${esc(r)} ${v}`).join(" · ") : "ไม่มี")}</div>
     <div class="bdh-wrap">${svg}<div class="bdh-ov">${cols}</div></div>
-    <div class="bdh-lg"><span><em class="o"></em>จำนวนที่ Hold</span><span><em class="v"></em>จำนวนครั้ง</span><span><em class="p"></em>ช่วงก่อนหน้า</span>${topC.length ? `<span class="bdh-cz">สาเหตุที่ทำให้ Hold: ${topC.map(([c, v]) => `<b>${esc(catById(c)?.name || "-")}</b> ${v}`).join(" · ")}</span>` : ""}</div>${bdHoldTop(L, q, fmt)}</div>`;
+    <div class="bdh-lg"><span><em class="o"></em>จำนวนที่ Hold</span><span><em class="v"></em>จำนวนครั้ง</span><span><em class="p"></em>ช่วงก่อนหน้า</span>${topC.length ? `<span class="bdh-cz">สาเหตุที่ทำให้ Hold: ${topC.map(([c, v]) => `<b>${esc(catById(c)?.name || "-")}</b> ${v}`).join(" · ")}</span>` : ""}</div>${bdHoldTop(L, q, fmt, P)}</div>`;
 }
 /* แตะหม้อในการ์ด Top ปัญหา → รายละเอียดของหม้อนั้น (ปัญหานี้ + ภาพรวมหม้อในช่วงที่เลือก) */
 const BD_RC = { 1: ["#ef4444", "#f97316"], 2: ["#f97316", "#f59e0b"], 3: ["#eab308", "#f59e0b"], 4: ["#3b82f6", "#6366f1"], 5: ["#8b5cf6", "#6366f1"] };

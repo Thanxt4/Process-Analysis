@@ -148,3 +148,11 @@ body.op-on{overflow:hidden}
 .bht li small span{font-size:13px;color:#1e293b;padding:2px 9px;white-space:normal}
 .bht-rc>small{font-size:12.5px;color:#475569}.bht-rc span{font-size:13.5px;color:#1e293b;white-space:normal}
 .bht-t b{font-size:17px}.bht-t small{font-size:13px;color:#64748b}
+.bht-tr{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;font-size:12.5px;color:#475569;font-weight:700}
+.bht-tr .up{color:#dc2626}.bht-tr .dn{color:#16a34a}.bht-tr b{color:#0f172a}
+.bht-sp{display:block;width:100%;height:34px}.bht-sp .a{fill:var(--t);stroke:none}.bht-sp .l{fill:none;stroke:var(--a);stroke-width:1.6;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+.bht-pk{font-size:12px;color:#475569}.bht-pk b{color:#0f172a}
+.bht-pg{display:flex;flex-wrap:wrap;gap:4px;align-items:center}.bht-pg>small{width:100%;font-size:12.5px;font-weight:800;color:#475569}
+.bht-pg span{font-size:12.5px;color:#1e293b;background:var(--t);border:1px solid #f1e4d6;border-radius:8px;padding:1px 8px}.bht-pg s{text-decoration:none;color:#94a3b8;font-weight:700}
+.bht-rc span{display:block;line-height:1.35;margin-top:2px}.bht-rc em{font-style:normal;font-size:11px;font-weight:800;color:#c2410c;background:#fff7ed;border-radius:99px;padding:0 6px}
+.bht-rc span i{display:block;font-style:normal;font-size:12px;color:#64748b}
