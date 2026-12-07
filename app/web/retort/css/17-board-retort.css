@@ -156,3 +156,16 @@ body.op-on{overflow:hidden}
 .bht-pg span{font-size:12.5px;color:#1e293b;background:var(--t);border:1px solid #f1e4d6;border-radius:8px;padding:1px 8px}.bht-pg s{text-decoration:none;color:#94a3b8;font-weight:700}
 .bht-rc span{display:block;line-height:1.35;margin-top:2px}.bht-rc em{font-style:normal;font-size:11px;font-weight:800;color:#c2410c;background:#fff7ed;border-radius:99px;padding:0 6px}
 .bht-rc span i{display:block;font-style:normal;font-size:12px;color:#64748b}
+/* ปุ่มขยาย + มุมมองเต็มจอ ของ 5 หม้อที่พบปัญหามากที่สุด */
+.bht-x{margin-left:auto;display:inline-flex!important;align-items:center;gap:5px;height:auto!important;min-height:0!important;padding:6px 12px!important;border-radius:10px!important;
+  border:1px solid #e2e8f0!important;background:#fff!important;color:#334155!important;font-size:12.5px!important;font-weight:800}.bht-x svg.i{width:14px;height:14px}.bht-x:hover{background:#f1f5f9!important}
+#bhtX{position:fixed;inset:0;z-index:15;background:#f1f5f9;overflow:auto}
+.bhtx-b{padding:18px 22px 40px;max-width:1900px;margin:0 auto}
+#bhtX .bht-w{margin:0;padding:0;border:0}#bhtX .bht-t small{font-size:14px}#bhtX .bht-t b{font-size:20px}
+#bhtX .bht-g5{gap:16px}#bhtX .bht{padding:20px 18px;gap:14px;font-size:115%}
+#bhtX .bht-h b{font-size:28px}#bhtX .bht-h small{font-size:15px}#bhtX .bht-n{width:44px;height:44px;font-size:21px}#bhtX .bht-g{width:64px;height:64px}
+#bhtX .bht-st b{font-size:19px}#bhtX .bht-st small,#bhtX .bht-tr,#bhtX .bht-pk{font-size:14px}#bhtX .bht-sp{height:50px}
+#bhtX .bht li b{font-size:16.5px}#bhtX .bht li em{font-size:17px}#bhtX .bht li small span,#bhtX .bht-pg span{font-size:14.5px}
+#bhtX .bht-rc span{font-size:15px}#bhtX .bht-rc span i{font-size:13.5px}
+@media(max-width:1300px){#bhtX .bht-g5{grid-template-columns:repeat(3,minmax(0,1fr))!important}}@media(max-width:800px){#bhtX .bht-g5{grid-template-columns:1fr!important}}
+body.op-on .bd-grid>.bd-card{z-index:auto!important}

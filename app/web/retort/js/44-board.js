@@ -162,7 +162,7 @@ function viewBoard() {
     </div>
     <p class="bd-foot">Top ${N}: เปลี่ยนจำนวนอันดับได้ที่หน้า <b>ตั้งค่า → Dashboard</b> · กดชื่อปัญหาในหน้า วิเคราะห์ เพื่อดูรายละเอียดเพิ่ม</p></div>`;
   bdWatch();
-  $("#main").onclick = e => { if (e.target.closest("[data-bdop]")) { bdOnePage(); return; } const rb = e.target.closest("[data-bdret]"); if (rb) { bdRetDetail(rb.dataset.bdret, rb.dataset.bdcat, ((rb.closest(".bdp-col, .bht") || {}).className || "").match(/\br(\d)\b/)?.[1]); return; }
+  $("#main").onclick = e => { if (e.target.closest("[data-bdop]")) { bdOnePage(); return; } if (e.target.closest("[data-bhtx]")) { bhtExpand(); return; } const rb = e.target.closest("[data-bdret]"); if (rb) { bdRetDetail(rb.dataset.bdret, rb.dataset.bdcat, ((rb.closest(".bdp-col, .bht") || {}).className || "").match(/\br(\d)\b/)?.[1]); return; }
     const b = e.target.closest(".bd-seg [data-v]"); if (!b) return; const k = b.parentElement.dataset.bd;
     BD[k] = b.dataset.v; lsSet("rt_bd_" + k, BD[k]);
     if (k === "range" && BD.range === "custom" && !(BD.from && BD.to)) { BD.to = todayISO(); BD.from = addDays(BD.to, -29); lsSet("rt_bd_from", BD.from); lsSet("rt_bd_to", BD.to); }
@@ -200,10 +200,22 @@ function bdHoldTop(L, q, fmt, PV) {
       <ul>${P.map(prob).join("")}</ul>
       ${pg.length ? `<div class="bht-pg"><small>โปรแกรมที่พบบ่อย</small>${pg.map(([k, v]) => `<span>${esc(k)} <s>×${v}</s></span>`).join("")}</div>` : ""}
       ${rec.length ? `<div class="bht-rc"><small>พบล่าสุด</small>${rec.map(x => `<span><b>${dmy(x.date)} ${esc(x.time || "")}</b> ${esc(catById(x.category)?.name || "")}${x.impact === "hold" ? ' <em>Hold</em>' : ""}<i>${esc([causeText(x) || BD_NOCAUSE, x.action ? "แก้ไข: " + x.action : ""].filter(Boolean).join(" · "))}</i></span>`).join("")}</div>` : ""}</button>`; };
-  return `<div class="bht-w"><div class="bht-t"><b>${I("target")}5 หม้อที่พบปัญหามากที่สุด</b><small>ปัญหาหลัก · สาเหตุ · % = สัดส่วนของปัญหาทั้งหมด · แตะเพื่อดูรายละเอียดหม้อ</small></div>
+  return `<div class="bht-w"><div class="bht-t"><b>${I("target")}5 หม้อที่พบปัญหามากที่สุด</b><small>ปัญหาหลัก · สาเหตุ · % = สัดส่วนของปัญหาทั้งหมด · แตะเพื่อดูรายละเอียดหม้อ</small><button type="button" class="bht-x" data-bhtx="1">${I("expand")}ขยาย</button></div>
     <div class="bht-g5">${R.map(card).join("")}</div></div>`;
 }
 // One Page Summary: สรุปการ Hold ทั้งหน้า (KPI · กราฟ · 5 หม้อที่ Hold บ่อย) · พิมพ์ / บันทึก PDF ได้ 1 หน้า A4 แนวนอน
+// ขยาย 5 หม้อที่พบปัญหามากที่สุด เต็มจอ (การ์ดใหญ่ อ่านง่าย · แตะการ์ดเพื่อดูรายละเอียดหม้อ)
+function bhtExpand() {
+  const src = document.querySelector("#main .bht-w"); if (!src) return;
+  const R = bdRange(), ov = document.createElement("div"); ov.id = "bhtX";
+  ov.innerHTML = `<div class="op-bar"><b>5 หม้อที่พบปัญหามากที่สุด · ${dmy(R.from)} – ${dmy(R.to)}</b><span></span><button type="button" class="ghost sm" data-bhtc>${I("x")}ปิด</button></div><div class="bhtx-b"></div>`;
+  const c = src.cloneNode(true); c.querySelector(".bht-x")?.remove(); ov.querySelector(".bhtx-b").appendChild(c);
+  document.body.appendChild(ov); document.body.classList.add("op-on");
+  const close = () => { ov.remove(); document.body.classList.remove("op-on"); document.removeEventListener("keydown", esc1); };
+  const esc1 = e => { if (e.key === "Escape" && !$("#modalRoot").innerHTML) close(); }; document.addEventListener("keydown", esc1);
+  ov.onclick = e => { if (e.target.closest("[data-bhtc]")) return close(); const b = e.target.closest("[data-bdret]");
+    if (b) bdRetDetail(b.dataset.bdret, b.dataset.bdcat, (b.className.match(/\br(\d)\b/) || [])[1]); };
+}
 function bdOnePage() {
   const src = document.querySelector("#main .bd-hold"); if (!src) return;
   const R = bdRange(), c = src.cloneNode(true); c.querySelectorAll(".bd-h, .bdh-ov").forEach(e => e.remove());
