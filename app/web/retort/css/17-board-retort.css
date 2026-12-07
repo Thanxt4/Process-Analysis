@@ -205,3 +205,7 @@ body.op-on .bd-grid>.bd-card{z-index:auto!important}
 .bd-hold .bht li i{margin:2px 0}.bd-hold .bht li small span{font-size:12px!important;padding:2px 0!important}
 .bd-hold .bht-pg{display:none}
 .bd-hold .bht-rc span{font-size:12px!important;padding:3px 0}.bd-hold .bht-rc>small{font-size:11px}.bd-hold .bht-rc span i{font-size:11.5px}
+/* 5 หม้อ: แยกสีชัดเจนแต่ละอันดับ (แดง · ส้ม · เขียว · น้ำเงิน · ม่วง) */
+.bht.r1{--a:#dc2626;--b:#f43f5e;--t:#fff1f2}.bht.r2{--a:#ea580c;--b:#f59e0b;--t:#fff7ed}.bht.r3{--a:#059669;--b:#10b981;--t:#ecfdf5}
+.bht.r4{--a:#2563eb;--b:#0ea5e9;--t:#eff6ff}.bht.r5{--a:#7c3aed;--b:#c026d3;--t:#f5f3ff}
+.bht{border-color:color-mix(in srgb,var(--a) 28%,#fff)}
