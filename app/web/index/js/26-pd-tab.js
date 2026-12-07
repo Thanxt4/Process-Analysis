@@ -41,7 +41,7 @@ async function pdcSearch(){
   try{
     const r = await api("/api/pd/case?q=" + encodeURIComponent(q));
     PDC.items = r.items || [];
-    pdcDraw(PDC.items.length ? "" : `ไม่พบเคส “${esc(q)}” · ตรวจเลขเคส (เช่น GMP-261207-1) / เลข Noti อีกครั้ง`);
+    pdcDraw(PDC.items.length ? "" : `ไม่พบเคส “${esc(q)}” · ตรวจเลขเคส (เช่น GMP-261207-001) / เลข Noti อีกครั้ง`);
   }catch(err){ console.error("pd case search error:", err); pdcDraw(`ค้นหาไม่สำเร็จ: ${esc(err.message)}`); }
   finally{ $("#pdcGo").disabled = false; }
 }

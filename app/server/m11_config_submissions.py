@@ -386,18 +386,36 @@ def case_prefix(area_id: str) -> str:
 
 
 def _next_case_code(con, area_id: str, round_date: str) -> str:
-    """เลขเคสถัดไปแบบมีหมวด: GMP-261207-1, PCC-261207-1 (yymmdd = วันของรอบตรวจ · ลำดับนับใหม่ทุกวันแยกตามหมวด)
+    """เลขเคสถัดไปแบบมีหมวด: GMP-261207-001, PCC-261207-001 (yymmdd = วันของรอบตรวจ · ลำดับ 3 หลักนับใหม่ทุกวันแยกตามหมวด)
     เรียกใน transaction ที่ล็อกการเขียนไว้แล้ว (BEGIN IMMEDIATE) เพื่อไม่ให้สองคนได้เลขซ้ำ"""
     base = f"{case_prefix(area_id)}-{round_date[2:4]}{round_date[5:7]}{round_date[8:10]}-"
     n = con.execute("SELECT COALESCE(MAX(CAST(SUBSTR(case_code, ?) AS INTEGER)), 0) FROM submissions WHERE case_code LIKE ?",
                     (len(base) + 1, base + "%")).fetchone()[0]
-    return f"{base}{int(n) + 1}"
+    return f"{base}{int(n) + 1:03d}"
+
+
+_CASE_CODE_RE = re.compile(r"^(GMP|PCC)-(\d{6})-(\d+)$")
+
+
+def norm_case_code(code: str) -> str:
+    """เลขเคสรูปแบบเดิม (GMP-261207-1) → รูปแบบ 3 หลัก (GMP-261207-001) · รูปแบบอื่น คืนค่าเดิม"""
+    m = _CASE_CODE_RE.match(str(code or "").strip().upper())
+    return f"{m.group(1)}-{m.group(2)}-{int(m.group(3)):03d}" if m else str(code or "")
 
 
 def _backfill_case_codes():
-    """ทุกครั้งที่เปิดเซิร์ฟเวอร์: ออกเลขเคสแบบมีหมวดให้เคสที่ยังไม่มี (ครั้งแรก = เคสเก่าทั้งหมด) · เรียงตามวันรอบ แล้วตามเวลาที่ส่ง"""
+    """ทุกครั้งที่เปิดเซิร์ฟเวอร์: (1) แปลงเลขที่ออกไปแล้วเป็นลำดับ 3 หลัก (2) ออกเลขเคสแบบมีหมวดให้เคสที่ยังไม่มี
+    (ครั้งแรก = เคสเก่าทั้งหมด) เรียงตามวันรอบ แล้วตามเวลาที่ส่ง"""
     with db() as con:
         con.execute("BEGIN IMMEDIATE")
+        fixed = 0
+        for r in con.execute("SELECT rowid, case_code FROM submissions WHERE COALESCE(case_code, '')<>''").fetchall():
+            new = norm_case_code(r["case_code"])
+            if new != r["case_code"]:
+                con.execute("UPDATE submissions SET case_code=? WHERE rowid=?", (new, r["rowid"]))
+                fixed += 1
+        if fixed:
+            print(f"[cases] แปลงเลขเคสเป็นลำดับ 3 หลัก {fixed} รายการ", flush=True)
         rows = con.execute("SELECT rowid, area_id, round_date FROM submissions WHERE COALESCE(case_code, '')='' AND (status='พบปัญหา' OR case_no IS NOT NULL) "
                            "ORDER BY round_date, created_at, rowid").fetchall()
         for r in rows:

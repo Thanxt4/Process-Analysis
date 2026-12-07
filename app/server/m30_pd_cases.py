@@ -1,5 +1,5 @@
 # ---------------------------------------------------------------- หน้า PD: ใส่เลข Noti / เลขเคส → เห็นเคส → ถ่ายรูป → ปิดเคส
-# เคส = ผลตรวจที่พบปัญหา (submissions.status = 'พบปัญหา') · เลขเคส (case_code = GMP-yymmdd-n / PCC-yymmdd-n · เลขเดิม case_no) ออกอัตโนมัติ · เลข Noti (noti_no) QC กรอกในฟอร์ม
+# เคส = ผลตรวจที่พบปัญหา (submissions.status = 'พบปัญหา') · เลขเคส (case_code = GMP-yymmdd-nnn / PCC-yymmdd-nnn · เลขเดิม case_no) ออกอัตโนมัติ · เลข Noti (noti_no) QC กรอกในฟอร์ม
 # สถานะ "ปิดแล้ว" เก็บใน submissions.pd_reply = {"closed": true, "by", "at", "photos": [ไฟล์รูป]} (รูปของ QC อยู่ที่ตาราง images เหมือนเดิม)
 
 
@@ -32,26 +32,31 @@ def _pd_user(request: Request) -> dict:
 
 @app.get("/api/pd/case")
 def api_pd_case(request: Request, q: str = ""):
-    """ค้นเคสด้วยเลขเคส (GMP-261207-1 / PCC-261207-1 · ไม่ใส่ขีดก็ได้ · เลขเดิมแบบตัวเลขล้วนยังค้นได้) หรือเลข Noti
-    ไม่เจอแบบตรงทั้งหมด → ค้นบางส่วน (เช่น "GMP-261207" = เคส GMP ทั้งวัน) · เฉพาะผลตรวจที่พบปัญหาของโรงงานผู้ใช้"""
+    """ค้นเคสด้วยเลขเคส (GMP-261207-001 / PCC-261207-001 · ไม่ใส่ขีด / พิมพ์เล็ก / ไม่ใส่ศูนย์นำหน้า เช่น gmp-261207-1 ก็ได้ ·
+    เลขเดิมแบบตัวเลขล้วนยังค้นได้) หรือเลข Noti · ไม่เจอแบบตรงทั้งหมด → ค้นบางส่วน (เช่น "GMP-261207" = เคส GMP ทั้งวัน)
+    เฉพาะผลตรวจที่พบปัญหาของโรงงานผู้ใช้"""
     if not _me(request):
         raise HTTPException(401, "LOGIN_REQUIRED")
     key = "".join(str(q or "").split()).upper().lstrip("#")[:60]
     if not key:
         return {"items": []}
     num = int(key) if key.isdigit() and len(key) <= 9 else -1
+    m = re.match(r"^(GMP|PCC)-?(\d{6})-?(\d{1,4})$", key)
+    # เลขเคสที่พิมพ์มา → รูปแบบเต็ม 3 หลักแบบไม่มีขีด (GMP-261207-1 → GMP261207001) ไว้เทียบกับ case_code ที่ตัดขีดออก
+    code_key = f"{m.group(1)}{m.group(2)}{int(m.group(3)):03d}" if m else key.replace("-", "")
     noti = "UPPER(REPLACE(COALESCE(noti_no,''), ' ', ''))"
     code = "REPLACE(UPPER(COALESCE(case_code,'')), '-', '')"
     with db() as con:
         rows = [dict(r) for r in con.execute(
             f"SELECT * FROM submissions WHERE status='พบปัญหา' AND ({noti}=? OR {code}=? OR case_no=?) ORDER BY created_at DESC LIMIT 60",
-            (key, key.replace("-", ""), num))]
+            (key, code_key, num))]
         rows = [r for r in rows if item_in_fac(r["area_id"])]
         if not rows and len(key) >= 3:  # ค้นบางส่วน
-            like = "%" + key.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+            esc_ = lambda t: t.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+            like, like_code = "%" + esc_(key) + "%", "%" + esc_(key.replace("-", "")) + "%"
             rows = [dict(r) for r in con.execute(
-                f"SELECT * FROM submissions WHERE status='พบปัญหา' AND (UPPER(COALESCE(case_code,'')) LIKE ? ESCAPE '\\' OR {noti} LIKE ? ESCAPE '\\') "
-                "ORDER BY created_at DESC LIMIT 200", (like, like))]
+                f"SELECT * FROM submissions WHERE status='พบปัญหา' AND ({code} LIKE ? ESCAPE '\\' OR {noti} LIKE ? ESCAPE '\\') "
+                "ORDER BY created_at DESC LIMIT 200", (like_code, like))]
             rows = [r for r in rows if item_in_fac(r["area_id"])]
     return {"items": [_pd_case(r) for r in rows[:20]]}
 
