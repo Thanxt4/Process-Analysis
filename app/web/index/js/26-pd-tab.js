@@ -1,6 +1,6 @@
 /* ---------- แท็บ PD: ใส่เลข Noti / เลขเคส → เห็นเคส → ถ่ายรูป → ปิดเคส ----------
    เคส = ผลตรวจที่พบปัญหา · เลข Noti QC กรอกในฟอร์ม QC · เลขเคสวิ่งอัตโนมัติ · ไม่มีหัวข้อให้ PD ตอบ (ถ่ายรูป + ปิดเคสเท่านั้น) */
-const PDC = { items: [], files: {}, dr: {}, notes: {}, q: "", busy: false };  // files: sid → [{kind: "image"|"video", file, url, vurl?, poster?}] ที่เลือกไว้ รอปิดเคส · dr: sid → {noti, remark} ที่พิมพ์ค้างไว้ (ไม่หายเมื่อวาดการ์ดใหม่)
+const PDC = { items: [], files: {}, dr: {}, notes: {}, q: "", busy: false, mode: "", f: Object.assign({deck: "", plant: "", state: "open", days: "30"}, (() => { try{ return JSON.parse(store.get("pc_pdcf", "{}")) || {}; }catch{ return {}; } })()), counts: null, plants: [] };  // files: sid → [{kind: "image"|"video", file, url, vurl?, poster?}] ที่เลือกไว้ รอปิดเคส · dr: sid → {noti, remark} ที่พิมพ์ค้างไว้ (ไม่หายเมื่อวาดการ์ดใหม่)
 const pdcCan = () => !!(ME && ME.dept === "PD");  // ใส่เลข Noti / Remark: เฉพาะ PD
 const cbxCan = () => !!(ME && (ME.dept === "PD" || ME.dept === "QC"));  // ถ่ายรูป/วิดีโอ + ปิดเคส / เปิดเคสอีกครั้ง: PD และ QC (QC ปิดเคสเองได้)
 const pdcFmt = iso => iso ? `${thDate(bizISO(iso))} ${hm(iso)} น.` : "";
@@ -15,8 +15,8 @@ const pdcRevoke = f => { if(f.url) URL.revokeObjectURL(f.url); if(f.vurl) URL.re
 function cbxInner(sid){
   const L = PDC.files[sid] || [], n = L.length, nvid = L.filter(f => f.kind === "video").length, k = esc(sid);
   return `<div class="pdc-pick">
-      <label class="btn"><input type="file" accept="image/*" capture="environment" data-pdcfile="${k}" hidden>📷 ถ่ายรูป</label>
-      <label class="btn"><input type="file" accept="video/*" capture="environment" data-pdcfile="${k}" hidden>🎥 ถ่ายวิดีโอ</label>
+      <label class="btn"><input type="file" accept="image/*" capture="environment" data-pdcfile="${k}" hidden>ถ่ายรูป</label>
+      <label class="btn"><input type="file" accept="video/*" capture="environment" data-pdcfile="${k}" hidden>ถ่ายวิดีโอ</label>
       <label class="btn ghost"><input type="file" accept="image/*,video/*" multiple data-pdcfile="${k}" hidden>เลือกรูป / วิดีโอจากเครื่อง</label></div>
     <small class="pdc-lim">วิดีโอยาวไม่เกิน ${CFG.max_video_sec || 15} วินาที · แนบรวมไม่เกิน ${CFG.max_images || 8} ไฟล์</small>
     <div class="pdc-pvs">${pdcPreview(sid)}</div>
@@ -70,13 +70,32 @@ function pdcCard(c){
   }
   return `<article class="pdc ${c.closed ? "closed" : ""}" data-pdcase="${esc(c.sid)}">${head}${info}${note}${qcPh}${edit}${foot}</article>`;
 }
+/* ดูเคสตามประเภท / พื้นที่ / สถานะ (เฉพาะผลตรวจที่พบปัญหา) · แต่ละเคสแนบรูป + พิมพ์ข้อความ แล้วปิดเคสได้เลย */
+function pdcBrDraw(){
+  const f = PDC.f, c = PDC.counts, seg = (k, opts) => `<div class="seg pdc-seg">${opts.map(([v, l]) => `<button type="button" data-pdcf="${k}" data-v="${esc(v)}" class="${PDC.mode === "b" && String(f[k]) === String(v) ? "on" : ""}">${l}</button>`).join("")}</div>`;
+  const pls = [...new Set(["PF1", "PF2", ...(PDC.plants || [])])].sort();
+  $("#pdcBr").innerHTML = `<div class="pdc-bh"><b>ดูเคสที่พบปัญหา</b><small>เลือกประเภท / พื้นที่ แล้วแตะเคสเพื่อแนบรูปและพิมพ์ข้อความ</small></div>
+    <div class="pdc-fs">${seg("deck", [["", "ทั้งหมด"], ["pc", "Process Control"], ["gmp", "GMP"]])}${seg("plant", [["", "ทุกพื้นที่"], ...pls.map(p => [p, p])])}
+      ${seg("state", [["open", `รอปิดเคส${c ? ` (${c.open})` : ""}`], ["closed", `ปิดแล้ว${c ? ` (${c.closed})` : ""}`], ["all", "ทั้งหมด"]])}${seg("days", [["7", "7 วัน"], ["30", "30 วัน"], ["90", "90 วัน"]])}</div>`;
+}
+async function pdcBrowse(){
+  PDC.mode = "b"; pdcBrDraw(); pdcDraw("กำลังโหลดเคส…");
+  const f = PDC.f;
+  try{
+    const r = await api(`/api/pd/cases?deck=${encodeURIComponent(f.deck)}&plant=${encodeURIComponent(f.plant)}&state=${f.state}&days=${f.days}`);
+    if(PDC.mode !== "b") return;
+    PDC.items = r.items || []; PDC.counts = r.counts; PDC.plants = r.plants || []; pdcBrDraw();
+    pdcDraw(PDC.items.length ? "" : (f.state === "open" ? "ไม่มีเคสที่รอปิดในช่วงนี้" : "ไม่มีเคสในช่วงนี้"));
+    if(r.total > PDC.items.length) $("#pdcOut").insertAdjacentHTML("beforeend", `<p class="pdc-msg">แสดง ${PDC.items.length} จาก ${r.total} เคส · เลือกช่วงวันให้สั้นลงเพื่อดูเคสที่เหลือ</p>`);
+  }catch(err){ console.error("pd cases error:", err); pdcDraw(`โหลดเคสไม่สำเร็จ: ${esc(err.message)}`); }
+}
 function pdcDraw(msg){
   const out = $("#pdcOut");
   out.innerHTML = msg ? `<p class="pdc-msg">${msg}</p>` : PDC.items.map(pdcCard).join("");
 }
 async function pdcSearch(){
   const q = $("#pdcQ").value.trim(); if(!q) { $("#pdcQ").focus(); return; }
-  PDC.q = q; $("#pdcGo").disabled = true; pdcDraw("กำลังค้นหา…");
+  PDC.q = q; PDC.mode = "q"; pdcBrDraw(); $("#pdcGo").disabled = true; pdcDraw("กำลังค้นหา…");
   try{
     const r = await api("/api/pd/case?q=" + encodeURIComponent(q));
     PDC.items = r.items || [];
@@ -137,6 +156,8 @@ async function pdcReopen(sid){
   }catch(err){ console.error("pd case reopen error:", err); toast(err.message, true); }
 }
 $("#pdcGo").addEventListener("click", pdcSearch);
+$("#pdcBr").addEventListener("click", e => { const b = e.target.closest("[data-pdcf]"); if(!b) return;
+  PDC.f[b.dataset.pdcf] = b.dataset.v; store.set("pc_pdcf", JSON.stringify(PDC.f)); $("#pdcQ").value = ""; pdcBrowse(); });
 $("#pdcQ").addEventListener("keydown", e => { if(e.key === "Enter"){ e.preventDefault(); pdcSearch(); } });
 // ฟอมปิดเคสอยู่ได้หลายหน้า (แท็บ PD · ฟอร์ม QC · Present) → รับเหตุการณ์ที่ document
 document.addEventListener("change", e => {
@@ -158,6 +179,6 @@ document.addEventListener("click", e => {
   else if(ro) pdcReopen(ro.dataset.pdcreopen);
   else if(sv) pdcSave(sv.dataset.pdcsave);
 });
-document.querySelector('nav.tabs [data-tab="pd"]').addEventListener("click", () => { if(!PDC.items.length) setTimeout(() => $("#pdcQ").focus(), 50); });
+document.querySelector('nav.tabs [data-tab="pd"]').addEventListener("click", () => { if(PDC.mode !== "q" && !PDC.busy && !Object.keys(PDC.files).length) pdcBrowse(); });  // เปิดแท็บ = แสดงรายการเคสเลย
 // บัญชี PD: เข้าระบบแล้วไปแท็บ PD ทันที (ใส่เลข Noti ได้เลย) · เรียกจากขั้นตอนเปิดหน้าเว็บหลังเข้าสู่ระบบ
 function pdcLanding(){ if(pdcCan()){ const b = document.querySelector('nav.tabs [data-tab="pd"]'); if(b && !b.hidden) b.click(); } }
