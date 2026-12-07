@@ -80,14 +80,20 @@ def _pd_zone_info(aid: str):
 
 
 @app.get("/api/pd/cases")
-def api_pd_cases(request: Request, deck: str = "", plant: str = "", state: str = "open", days: int = 30, sort: str = "new"):
+def api_pd_cases(request: Request, deck: str = "", plant: str = "", state: str = "open", days: int = 30, sort: str = "new", d1: str = "", d2: str = ""):
     """แท็บ PD: รายการเคส (เฉพาะผลตรวจที่พบปัญหา) ของโรงงานผู้ใช้ · กรองประเภท (pc / gmp) · พื้นที่ (PF1 / PF2) · สถานะ (open / closed / all) · ย้อนหลัง N วัน"""
     if not _me(request):
         raise HTTPException(401, "LOGIN_REQUIRED")
     days = max(1, min(int(days or 30), 400))
     since = (now().date() - timedelta(days=days - 1)).isoformat()
+    until = "9999-12-31"
+    ok = lambda d: len(d) == 10 and d[4] == "-" and d[7] == "-" and d.replace("-", "").isdigit()
+    if ok(d1):  # เลือกช่วงวันที่เอง (d1 ถึง d2)
+        since, until = d1, (d2 if ok(d2) else "9999-12-31")
+        if until < since:
+            since, until = until, since
     with db() as con:
-        rows = [dict(r) for r in con.execute("SELECT * FROM submissions WHERE status='พบปัญหา' AND round_date>=? ORDER BY created_at DESC LIMIT 3000", (since,))]
+        rows = [dict(r) for r in con.execute("SELECT * FROM submissions WHERE status='พบปัญหา' AND round_date>=? AND round_date<=? ORDER BY created_at DESC LIMIT 3000", (since, until))]
     out, plants, cnt = [], set(), {"open": 0, "closed": 0}
     for r in rows:
         if not item_in_fac(r["area_id"]):
