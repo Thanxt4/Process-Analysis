@@ -132,3 +132,10 @@ body.op-on{overflow:hidden}
   #bdOP *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
 .op-bar .ghost{color:#fff!important;border-color:rgba(255,255,255,.4)!important;background:transparent!important}.op-bar .ghost svg.i{stroke:#fff}
+.bht li em s{text-decoration:none;font-weight:700;color:#94a3b8;font-size:11px}
+.bht-st{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:7px;border-radius:12px;background:#f8fafc;border:1px solid #eef2f7}
+.bht-st span{display:flex;flex-direction:column;min-width:0;text-align:center}.bht-st small{font-size:10.5px;color:#94a3b8;font-weight:700}
+.bht-st b{font-size:12.5px;font-weight:800;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bht-rc{display:flex;flex-direction:column;gap:3px;padding-top:7px;border-top:1px dashed #e2e8f0}.bht-rc>small{font-size:10.5px;font-weight:800;color:#94a3b8}
+.bht-rc span{font-size:11.5px;color:#475569;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bht-rc b{color:var(--a);font-weight:800}
+.bht-st .w{grid-column:1/-1;order:3;border-top:1px solid #eef2f7;padding-top:3px}

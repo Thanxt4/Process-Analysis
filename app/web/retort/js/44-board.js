@@ -180,14 +180,18 @@ function bdHoldTop(H, q, fmt, unit) {
   const mx = R[0][1];
   const card = ([ret, n], i) => { const A = H.filter(x => (x.retort || BD_NORET) === ret), qq = A.reduce((s, x) => s + q(x), 0);
     const P = bdCount(A, x => x.category).slice(0, 3);
+    const tk = x => `${x.date || ""} ${x.time || ""}`, rec = [...A].sort((p, r) => tk(r) < tk(p) ? -1 : 1).slice(0, 2), last = rec[0], sh = bdCount(A, x => x.shift).sort((p, r) => String(p[0]).localeCompare(String(r[0])));
     const prob = ([c, v]) => { const C = bdCount(A.filter(x => x.category === c), x => causeText(x) || BD_NOCAUSE).slice(0, 2);
-      return `<li><div><b>${esc(catById(c)?.name || "หัวข้อที่ถูกลบ")}</b><em>${v}</em></div><i><u style="width:${v / n * 100}%"></u></i>
+      const cq = A.filter(x => x.category === c).reduce((s, x) => s + q(x), 0);
+      return `<li><div><b>${esc(catById(c)?.name || "หัวข้อที่ถูกลบ")}</b><em>${v}<s> ครั้ง · ${fmt(cq)}</s></em></div><i><u style="width:${v / n * 100}%"></u></i>
         <small>${C.map(([k, m]) => `<span>${esc(k)}${C.length > 1 || m < v ? ` <s>×${m}</s>` : ""}</span>`).join("")}</small></li>`; };
     return `<button type="button" class="bht r${i + 1}" data-bdret="${esc(ret)}" data-bdcat="${esc(P[0][0])}" style="animation-delay:${i * 70}ms">
       <div class="bht-h"><span class="bht-n">${i + 1}</span><div><b>${esc(ret)}</b><small>Hold ${n} ครั้ง · ${fmt(qq)} ${esc(unit)}</small></div>
         <svg class="bht-g" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15" class="t"/><circle cx="18" cy="18" r="15" class="p" pathLength="100" stroke-dasharray="${Math.round(n / H.length * 100)} 100"/><text x="18" y="21.5">${Math.round(n / H.length * 100)}%</text></svg></div>
       <i class="bht-bar"><u style="width:${n / mx * 100}%"></u></i>
-      <ul>${P.map(prob).join("")}</ul></button>`; };
+      <div class="bht-st"><span><small>เฉลี่ย/ครั้ง</small><b>${fmt(qq / n)}</b></span><span class="w"><small>แยกกะ</small><b>${sh.map(([k, v]) => `${esc(k)} ${v}`).join(" · ") || "-"}</b></span><span><small>ล่าสุด</small><b>${last ? dmy(last.date).slice(0, 5) : "-"}</b></span></div>
+      <ul>${P.map(prob).join("")}</ul>
+      ${rec.length ? `<div class="bht-rc"><small>Hold ล่าสุด</small>${rec.map(x => `<span><b>${dmy(x.date)}</b> ${esc([x.product || x.code, q(x) ? fmt(q(x)) + " " + (x.holdUnit || unit) : ""].filter(Boolean).join(" · ") || holdTxt(x))}</span>`).join("")}</div>` : ""}</button>`; };
   return `<div class="bht-w"><div class="bht-t"><b>${I("target")}5 หม้อที่ Hold บ่อยที่สุด</b><small>ปัญหาที่ทำให้ Hold · สาเหตุหลัก · % = สัดส่วนของการ Hold ทั้งหมด · แตะเพื่อดูรายละเอียดหม้อ</small></div>
     <div class="bht-g5">${R.map(card).join("")}</div></div>`;
 }
