@@ -18,7 +18,7 @@ function cbxInner(sid){
       <label class="btn"><input type="file" accept="image/*" capture="environment" data-pdcfile="${k}" hidden>📷 ถ่ายรูป</label>
       <label class="btn"><input type="file" accept="video/*" capture="environment" data-pdcfile="${k}" hidden>🎥 ถ่ายวิดีโอ</label>
       <label class="btn ghost"><input type="file" accept="image/*,video/*" multiple data-pdcfile="${k}" hidden>เลือกรูป / วิดีโอจากเครื่อง</label></div>
-    <small class="pdc-lim">วิดีโอยาวไม่เกิน ${CFG.max_video_sec || 10} วินาที · แนบรวมไม่เกิน ${CFG.max_images || 8} ไฟล์</small>
+    <small class="pdc-lim">วิดีโอยาวไม่เกิน ${CFG.max_video_sec || 15} วินาที · แนบรวมไม่เกิน ${CFG.max_images || 8} ไฟล์</small>
     <div class="pdc-pvs">${pdcPreview(sid)}</div>
     <button type="button" class="btn pdc-close" data-pdcclose="${k}" ${n && !PDC.busy ? "" : "disabled"}>${n ? `ปิดเคส (${n} ไฟล์${nvid ? ` · วิดีโอ ${nvid}` : ""})` : "ถ่ายรูป / วิดีโอก่อน แล้วกดปิดเคส"}</button>`;
 }

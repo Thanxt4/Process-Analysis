@@ -245,10 +245,10 @@ function renderPageThumbs(i){
   el.querySelector(".thumbs").innerHTML = thumbsHTML(pages[i]);
   el.querySelector(".cnt").textContent = cntText(pages[i]);
 }
-/* วิดีโอ: ตรวจความยาว ≤ 10 วินาที และสร้างภาพหน้าปก */
+/* วิดีโอ: ตรวจความยาว ≤ 15 วินาที และสร้างภาพหน้าปก */
 function prepVideo(file){
   return new Promise(resolve => {
-    const maxSec = CFG.max_video_sec || 10, maxMb = CFG.max_video_mb || 80;
+    const maxSec = CFG.max_video_sec || 15, maxMb = CFG.max_video_mb || 80;
     if(file.size > maxMb*1024*1024){ toast(`วิดีโอใหญ่เกิน ${maxMb} MB`, true); return resolve(null); }
     const vurl = URL.createObjectURL(file);
     const v = document.createElement("video");
