@@ -9,7 +9,7 @@ function setMe(u){
 function authTab(t){
   $("#authTabs").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.at === t));
   $("#authTabs").classList.toggle("reg", t === "reg");
-  const hd = {login: ["ยินดีต้อนรับ", "เข้าสู่ระบบด้วยรหัสพนักงานของคุณ"], reg: ["สร้างบัญชีใหม่", "กรอกข้อมูลครั้งเดียว ใช้ได้ทุกเครื่อง"], reset: ["ลืมรหัสผ่าน", "ตั้งรหัสผ่านใหม่โดยหัวหน้างาน"]}[t];
+  const hd = {login: ["ยินดีต้อนรับ", "เข้าสู่ระบบด้วยรหัสพนักงานของคุณ"], reg: ["สร้างบัญชีใหม่", "กรอกข้อมูลครั้งเดียว ใช้ได้ทุกเครื่อง"], reset: ["ลืมรหัสผ่าน", "ใส่รหัสพนักงาน แล้วตั้งรหัสผ่านใหม่ได้เลย"]}[t];
   $("#authHead").innerHTML = `<h2>${hd[0]}</h2><p>${hd[1]}</p>`;
   $("#loginForm").hidden = t !== "login"; $("#regForm").hidden = t !== "reg"; $("#rsForm").hidden = t !== "reset"; $("#authTabs").hidden = t === "reset";
   setTimeout(() => { const f = {login: "#lgEmp", reg: "#rgName", reset: "#rsEmp"}[t]; const el = $(f); if(el && !el.value) el.focus(); }, 30);
@@ -29,7 +29,8 @@ function showAuth(){
       try{ const j = await post("/api/auth/register", {name: $("#rgName").value.trim(), emp_id: $("#rgEmp").value.trim(), dept: $("#rgDept").value, factory: $("#rgFac").value, password: $("#rgPw").value}); $("#rgPw").value = $("#rgPw2").value = ""; done(j.user); }
       catch(err){ $("#rgErr").textContent = err.message; } finally{ b.disabled = false; } };
     $("#rsForm").onsubmit = async e => { e.preventDefault(); $("#rsErr").textContent = "";
-      try{ await post("/api/auth/reset", {emp_id: $("#rsEmp").value.trim(), password: $("#rsPw").value, pin: $("#rsPin").value}); $("#lgEmp").value = $("#rsEmp").value.trim(); $("#rsPw").value = $("#rsPin").value = ""; authTab("login"); toast("ตั้งรหัสผ่านใหม่แล้ว · เข้าสู่ระบบได้เลย"); }
+      if($("#rsPw").value !== $("#rsPw2").value){ $("#rsErr").textContent = "รหัสผ่านทั้งสองช่องไม่ตรงกัน"; $("#rsPw2").focus(); return; }
+      try{ await post("/api/auth/reset", {emp_id: $("#rsEmp").value.trim(), password: $("#rsPw").value, password2: $("#rsPw2").value}); $("#lgEmp").value = $("#rsEmp").value.trim(); $("#rsPw").value = $("#rsPw2").value = ""; authTab("login"); toast("ตั้งรหัสผ่านใหม่แล้ว · เข้าสู่ระบบได้เลย"); }
       catch(err){ $("#rsErr").textContent = err.message; } };
   });
   return authWait;

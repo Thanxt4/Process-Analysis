@@ -199,18 +199,18 @@ def api_auth_logout(request: Request):
 
 @app.post("/api/auth/reset")
 async def api_auth_reset(request: Request):
-    """ลืมรหัสผ่าน: หัวหน้าใส่รหัสแก้ไข (EDIT_PIN) เพื่อตั้งรหัสผ่านใหม่ให้ · ออกจากระบบทุกเครื่องของคนนั้น"""
+    """ลืมรหัสผ่าน: พนักงานตั้งรหัสผ่านใหม่เองได้เลย (ไม่ต้องใช้รหัสหัวหน้า) · ต้องพิมพ์ยืนยันให้ตรงกัน · ออกจากระบบทุกเครื่องของคนนั้น"""
     d = await request.json()
     emp, pw = str(d.get("emp_id") or "").strip(), str(d.get("password") or "")
     key = _fail_check(request, "reset:" + emp)
-    if str(d.get("pin") or "") != EDIT_PIN:
-        _login_fail.setdefault(key, []).append(_time.time())
-        raise HTTPException(403, "รหัสหัวหน้าไม่ถูกต้อง")
     if len(pw) < 6:
         raise HTTPException(400, "รหัสผ่านอย่างน้อย 6 ตัว")
+    if "password2" in d and str(d.get("password2") or "") != pw:
+        raise HTTPException(400, "รหัสผ่านทั้งสองช่องไม่ตรงกัน")
     with db() as con:
         r = con.execute("SELECT emp_id FROM users WHERE lower(emp_id)=lower(?)", (emp,)).fetchone()
         if not r:
+            _login_fail.setdefault(key, []).append(_time.time())
             raise HTTPException(404, "ไม่พบรหัสพนักงานนี้")
         con.execute("UPDATE users SET pw=? WHERE emp_id=?", (await run_in_threadpool(_pw_hash, pw), r["emp_id"]))
         con.execute("DELETE FROM user_sessions WHERE emp_id=?", (r["emp_id"],))
