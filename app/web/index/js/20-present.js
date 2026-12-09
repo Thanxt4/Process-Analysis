@@ -32,7 +32,7 @@ function prCols(){
     {k: "proc", l: "กระบวนการ", v: x => x.proc || ""},
     {k: "item", l: "หัวข้อ Checklist", v: x => `${x.no ? x.no + ". " : ""}${x.name}`, long: 1},
     {k: "topic", l: "เรื่อง (หัวข้อเพิ่มเติม)", v: x => x.topic || "", long: 1},
-    {k: "cust", l: "ลูกค้า", v: x => x.cust || ""},
+    {k: "cust", l: "ลูกค้า", v: x => custTxt(x.cust)},
     {k: "status", l: "ผลการตรวจ", v: x => x.status || "พบปัญหา", show: x => `<span class="pill ${isNG(x) ? "ng" : x.status === NO_ACT ? "na" : "ok"}">${esc(x.status || "พบปัญหา")}</span>`},
     {k: "note", l: "รายละเอียดที่พบ", v: x => x.note || "", long: 2},
     {k: "cause", l: "สาเหตุ (QC)", v: x => x.cause || "", long: 1},
@@ -75,6 +75,12 @@ const prImgs = x => (x.media || []).filter(m => m.kind === "image");
 const prMedia = x => (x.media || []).filter(m => m.kind === "image" || m.kind === "video");   // รูป + วิดีโอ (เรียงตามที่แนบ)
 const prThumb = m => `<div${m.kind === "video" ? ' class="isv"' : ""}><img src="${m.thumb || m.poster}" data-full="${m.kind === "video" ? m.poster : m.url}" ${m.kind === "video" ? `data-video="${m.url}"` : ""} loading="lazy" alt="">${m.kind === "video" ? `<span class="vbadge">▶</span>` : ""}</div>`;
 const prMediaCount = L => { const nv = L.filter(m => m.kind === "video").length, ni = L.length - nv; return [ni ? `${ni} รูป` : "", nv ? `${nv} วิดีโอ` : ""].filter(Boolean).join(" · "); };
+// จำนวนแยกตามห้อง (เช่น วัตถุดิบ Delay: Chill3 1 · CSR3 4) · ห้องที่มีจำนวนขึ้นก่อน
+const prQtyRooms = x => { const R = Object.entries(x.qty_rooms || {}); if(!R.length) return "";
+  const u = esc(x.qty_unit || ""), L = [...R.filter(([, v]) => +v > 0).sort((a, b) => b[1] - a[1]), ...R.filter(([, v]) => !(+v > 0))];
+  return `<div class="pc-qr"><div class="pc-qh"><b>${esc(x.qty_label || "จำนวน")} แยกตามห้อง</b><span>รวม <b>${x.qty ?? 0}</b> ${u}</span></div>
+    <div class="pc-qg">${L.map(([k, v]) => `<span class="${+v > 0 ? "on" : ""}"><small>${esc(k)}</small><b>${esc(v)}</b></span>`).join("")}</div></div>`; };
+const prQtyTxt = x => Object.entries(x.qty_rooms || {}).filter(([, v]) => +v > 0).map(([k, v]) => `${k} ${v}`).join(" · ");
 const prTitle = x => (x.topic ? x.topic : `${x.no ? x.no + ". " : ""}${x.name}`);
 const prDate = x => `${thDate(x.round)} ${hm(x.at)} น.`;
 function prStateTag(x, short){ const st = prState(x); if(st === "na") return `<span class="prst na">–</span>`;  // short = ไม่แสดงเลขเคส / Noti ซ้ำ (หน้านั้นแสดงไว้ที่อื่นแล้ว)
@@ -206,12 +212,13 @@ function prCaseBody(x, big){
       <div class="pc-grid">
         ${kv("วันที่ / เวลาที่ QC ส่งผลตรวจ", `${thDate((x.at || x.round).slice(0, 10))} ${hm(x.at)} น.` + ((x.at || "").slice(0, 10) !== x.round ? ` <small class="pc-rd">(นับเป็นรอบ ${thDate(x.round)}${x.late ? " · ส่งย้อนหลัง" : ""})</small>` : ""), 1)}${kv("กะ", x.shift)}${kv("Plant", x.plant)}${kv("พื้นที่", x.zone)}
         ${kv("ประเภท", x.deck === "gmp" ? "GMP" : x.deck === "retort" ? "Retort" : "Process Control")}${kv("กระบวนการ", x.proc)}
-        ${kv("ลูกค้า", x.cust)}
-        ${kv("ผลการตรวจ", `<span class="pill ng">${esc(x.status || "พบปัญหา")}</span>`, 1)}${x.qty != null ? kv("จำนวน", `${x.qty} ${x.qty_unit || ""}`) : ""}
+        ${kv("ลูกค้า", custTxt(x.cust))}
+        ${kv("ผลการตรวจ", `<span class="pill ng">${esc(x.status || "พบปัญหา")}</span>`, 1)}${x.qty != null ? kv(x.qty_label || "จำนวน", `${x.qty} ${x.qty_unit || ""}`) : ""}
         ${kv("เลขเคส", caseLbl(x) ? `<span class="cno">${esc(caseLbl(x))}</span>` : "", 1)}${kv("Noti No", x.noti_no)}
         ${kv("ผู้ตรวจ", nmd(x.inspector), 1)}${kv("ผู้รับแจ้ง", x.notify_to ? nmd(x.notify_to) : "", 1)}${kv("PD Supervisor", x.supervisor ? nmd(x.supervisor) : "", 1)}
 ${x.late ? kv("หมายเหตุการส่ง", "ส่งย้อนหลัง") : ""}
       </div>
+      ${prQtyRooms(x)}
       ${x.edited_at ? prEditsHtml(x) : ""}
       <div class="pc-sec"><b>รายละเอียดที่พบ</b>${pgs.length > 1 ? pgs.map((p, i) => `<p><i>สไลด์ ${i + 1}${(p.media || []).length ? ` · ${p.media.length} รูป` : ""}:</i> ${esc(p.note || "-")}</p>`).join("") : `<p>${esc(x.note || "-")}</p>`}</div>
       <div class="pc-sec qc"><b>QC</b><p><i>สาเหตุ:</i> ${x.cause ? esc(x.cause) : na}</p><p><i>การแก้ไข:</i> ${x.action ? esc(x.action) : na}</p>${x.remark ? `<p><i>หมายเหตุ:</i> ${esc(x.remark)}</p>` : ""}</div>
@@ -298,7 +305,7 @@ function prPdf(list, mode){
         ${rest.length ? `<div class="strip"><small>อีก ${prMediaCount(rest)}:</small>${rest.map(m => `<img src="${m.thumb || m.poster}">`).join("")}</div>` : ""}${nv > 0 ? `<p class="mut">+ วิดีโอ ${nv} ไฟล์ (ดูในระบบ)</p>` : ""}</div>
       <div><div class="ck"><span>หัวข้อ Checklist</span><b>${esc(`${x.no ? x.no + ". " : ""}${x.name}`)}</b>${x.topic ? `<em>เรื่อง: ${esc(x.topic)}</em>` : ""}</div>
         <div class="kvs">${kv("วันที่ / เวลาที่ QC ส่งผลตรวจ", sent(x), 1)}${kv("กะ", esc(x.shift))}${kv("Plant", esc(x.plant))}${kv("พื้นที่", esc(x.zone))}${kv("ประเภท", deckN(x))}
-          ${kv("กระบวนการ", esc(x.proc))}${kv("ลูกค้า", esc(x.cust))}${kv("ผลการตรวจ", esc(x.status || "พบปัญหา"))}${x.qty != null ? kv("จำนวน", esc(`${x.qty} ${x.qty_unit || ""}`)) : ""}
+          ${kv("กระบวนการ", esc(x.proc))}${kv("ลูกค้า", esc(custTxt(x.cust)))}${kv("ผลการตรวจ", esc(x.status || "พบปัญหา"))}${x.qty != null ? kv(esc(x.qty_label || "จำนวน"), esc(`${x.qty} ${x.qty_unit || ""}`) + (prQtyTxt(x) ? ` <small>(${esc(prQtyTxt(x))})</small>` : "")) : ""}
           ${kv("เลขเคส", esc(caseLbl(x)))}${kv("Noti No", esc(x.noti_no))}
           ${kv("ผู้ตรวจ", esc(x.inspector))}${kv("ผู้รับแจ้ง", esc(x.notify_to))}${kv("PD Supervisor", esc(x.supervisor))}${kv("สถานะเคส (PD)", stTxt(x))}</div>
         <div class="bx"><b>รายละเอียดที่พบ</b>${notes(x)}</div>

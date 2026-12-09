@@ -41,6 +41,7 @@ const isG = z => z && z.deck === "gmp";
 const CUSTS = ["Weruva", "Smucker", "MARS"];
 const BOTH = "both", BOTH_CUST = "Weruva, Smucker";  // ค่าเดิม both = Weruva + Smucker · หลายลูกค้า = คั่นด้วย , · ไม่ระบุ (ค่าว่าง) = ไม่มีลูกค้า
 const custList = v => { v = String(v || "").trim(); if(v === BOTH) return ["Weruva", "Smucker"]; const g = v.split(",").map(x => x.trim().toUpperCase()); return CUSTS.filter(c => g.includes(c.toUpperCase())); };
+const custTxt = v => custList(v).join(", ");  // แสดงชื่อลูกค้าเต็ม (both → Weruva, Smucker)
 const custVal = L => L.join(",") === "Weruva,Smucker" ? BOTH : L.join(",");  // ค่าที่เก็บ
 const CUST_OPTS = [["Weruva"], ["Smucker"], ["MARS"], ["Weruva", "Smucker"], ["Weruva", "MARS"], ["Smucker", "MARS"], ["Weruva", "Smucker", "MARS"]];
 const custKey = it => { if(!it || it.extra) return "none"; const L = custList(it.cust); return !L.length ? "none" : L.length === 1 ? L[0] : custVal(L) === BOTH ? "both" : "multi"; };

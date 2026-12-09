@@ -137,3 +137,11 @@ html.prlock #tab-check{padding-bottom:0}
 .pcd-l textarea{min-height:70px;resize:vertical}
 .pcd-save{width:100%;margin-top:12px;min-height:48px;font-size:16px;background:linear-gradient(135deg,var(--orange-500),var(--orange-400))!important;border:0;color:#fff}
 
+/* Present: จำนวนแยกตามห้อง (เช่น วัตถุดิบ Delay) */
+.pc-qr{margin-top:10px;padding:12px 14px;border:1px solid #fed7aa;border-radius:14px;background:#fff7ed}
+.pc-qh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:8px}
+.pc-qh>b{font-size:15px;color:#9a3412}.pc-qh span{font-size:13px;color:#7c2d12}.pc-qh span b{font-size:17px}
+.pc-qg{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px}
+.pc-qg span{display:flex;flex-direction:column;align-items:center;padding:6px 4px;border-radius:10px;background:#fff;border:1px solid #fde3c8;color:#94a3b8}
+.pc-qg span small{font-size:12px;font-weight:600}.pc-qg span b{font-size:18px;font-weight:800;color:#cbd5e1}
+.pc-qg span.on{border-color:#fb923c;background:#ffedd5;color:#9a3412}.pc-qg span.on b{color:#c2410c}
