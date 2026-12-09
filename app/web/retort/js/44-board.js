@@ -212,6 +212,12 @@ function bdRunRank(L, R) {
         <span class="tr"><i style="width:${Math.max(3, v / mx * 100)}%"></i></span><span class="v">${v}<small>${Math.round(v / tot * 100)}%</small></span></button>`; }).join("")}</div>
     <p class="bd-rn">% = รอบที่มีปัญหา ÷ จำนวนรอบของหม้อในช่วงนี้ · นับเฉพาะวันที่ใส่จำนวนรอบแล้ว</p></div>`;
 }
+// จำนวนที่ Hold รวม (แยกตามหน่วย) เช่น "1,200 ถาด · 30 ลัง"
+function bdHoldQty(H) {
+  const m = new Map(); let nq = 0; H.forEach(x => { const q = +x.holdQty || 0; if (!q) { nq++; return; } const u = x.holdUnit || ""; m.set(u, (m.get(u) || 0) + q); });
+  const t = [...m.entries()].sort((a, b) => b[1] - a[1]).map(([u, q]) => `${q.toLocaleString()}${u ? " " + esc(u) : ""}`).join(" · ");
+  return t ? `รวม ${t}${nq ? ` <s>(+${nq} ไม่ระบุ)</s>` : ""}` : "ไม่ระบุจำนวน";
+}
 function bdHoldTop(L, q, fmt, PV) {
   L = L.filter(x => x.retort); const RG = bdRange(), DAY = 864e5, d0 = new Date(RG.from), nd = Math.max(1, Math.round((new Date(RG.to) - d0) / DAY) + 1), pv = bdCount((PV || []).filter(x => x.retort), x => x.retort), pvm = new Map(pv); const RA = bdCount(L, x => x.retort), R = RA.slice(0, 5); if (!R.length) return "";
   const mx = R[0][1];
@@ -229,7 +235,7 @@ function bdHoldTop(L, q, fmt, PV) {
       <div class="bht-h"><span class="bht-n">${i + 1}</span><div><b>${esc(ret)}</b><small>${n} ครั้ง · ${bdCount(A, x => x.category).length} หัวข้อ</small></div>
         <svg class="bht-g" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15" class="t"/><circle cx="18" cy="18" r="15" class="p" pathLength="100" stroke-dasharray="${Math.round(n / L.length * 100)} 100"/><text x="18" y="21.5">${Math.round(n / L.length * 100)}%</text></svg></div>
       <i class="bht-bar"><u style="width:${n / mx * 100}%"></u></i>
-      <div class="bht-st"><span><small>Hold</small><b>${Hd.length} ครั้ง</b></span><span class="w"><small>แยกกะ</small><b>${sh.map(([k, v]) => `${esc(k)} ${v}`).join(" · ") || "-"}</b></span><span><small>ล่าสุด</small><b>${last ? dmy(last.date).slice(0, 5) : "-"}</b></span></div>
+      <div class="bht-st"><span class="${Hd.length ? "hd" : ""}"><small>Hold</small><b>${Hd.length} ครั้ง</b></span>${Hd.length ? `<span class="w hq"><small>จำนวนที่ Hold</small><b>${bdHoldQty(Hd)}</b></span>` : ""}<span class="w"><small>แยกกะ</small><b>${sh.map(([k, v]) => `${esc(k)} ${v}`).join(" · ") || "-"}</b></span><span><small>ล่าสุด</small><b>${last ? dmy(last.date).slice(0, 5) : "-"}</b></span></div>
       <div class="bht-tr"><span class="${chg == null ? "" : chg > 0 ? "up" : chg < 0 ? "dn" : ""}">${chg == null ? "ช่วงก่อนไม่มี" : chg === 0 ? "เท่าช่วงก่อน" : `${chg > 0 ? "▲" : "▼"} ${Math.abs(chg)}% จากช่วงก่อน (${pn})`}</span><span>เฉลี่ย <b>${(n / nd).toFixed(1)}</b> ครั้ง/วัน</span></div>
       <svg class="bht-sp" viewBox="0 0 100 30" preserveAspectRatio="none"><polyline points="0,30 ${sp} 100,30" class="a"/><polyline points="${sp}" class="l"/></svg>
       <small class="bht-pk">วันที่พบมากสุด <b>${dmy(addDays(RG.from, worst))}</b> (${dm} ครั้ง)${nc ? ` · ไม่ระบุสาเหตุ <b>${nc}</b>` : ""}</small>
