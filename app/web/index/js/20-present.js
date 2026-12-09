@@ -225,14 +225,13 @@ ${x.late ? kv("หมายเหตุการส่ง", "ส่งย้อ�
       <div class="pc-sec pd"><b>สถานะเคส (PD) ${prStateTag(x, 1)}</b>${x.pd_remark ? `<p><i>Remark (PD):</i> ${esc(x.pd_remark)}</p>` : ""}${pdrEmpty(d) ? (cbxCan() ? `<p class="muted-s">ยังไม่ปิดเคส · ถ่ายรูป / วิดีโอแล้วกดปิดเคสได้ตรงนี้</p>${closeBox(x.sid)}` : `<p class="muted-s">ยังไม่ปิดเคส · แผนก PD หรือ QC เป็นผู้ถ่ายรูป / วิดีโอและปิดเคส</p>`) : pdrReadHtml(d, !big) + cbxReopen(x.sid)}</div>
     </div></div>`;
 }
-/* หน้าปก Present: รายงานปัญหา Process Control & GMP (หน้าปกนำเสนอ · ช่วงวันที่ · ลูกค้า · ยอดรวมแยกพื้นที่) */
+/* หน้าปก Present: รายงานปัญหา Process Control & GMP (หน้าปกนำเสนอ · ช่วงวันที่ · ลูกค้า · ยอดปัญหาทั้งหมด) */
 function prCoverHtml(L, start, end, days){
-  const n = L.length, m = new Map(); L.forEach(y => { const z = y.zone || "-"; m.set(z, (m.get(z) || 0) + 1); });
-  const zones = [...m.entries()].sort((a, b) => String(a[0]).localeCompare(String(b[0]), "th", {numeric: true}));
+  const n = L.length;
   const d1 = days[0] || start, d2 = days[days.length - 1] || end, rng = d1 === d2 ? thDate(d1) : `${thDate(d1)} – ${thDate(d2)}`;
   const cu = PR.cust && PR.cust !== "any" && PR.cust !== "none" ? custTxt(PR.cust) : "";
   const ic = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6a1 1 0 0 1 1 1v1H8V5a1 1 0 0 1 1-1z"/><path d="M16 5h2a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2"/><path d="m8.5 13.5 2.3 2.3 4.7-4.8"/></svg>';
-  return `<div class="pfc"><div class="pfc-bg"><i class="g1"></i><i class="g2"></i><i class="g3"></i><i class="st"></i></div>
+  return `<div class="pfc"><div class="pfc-bg"><i class="g1"></i><i class="g2"></i><i class="g3"></i><i class="st"></i><i class="sw"></i><svg class="pfc-wv" viewBox="0 0 2880 320" preserveAspectRatio="none"><path class="w1" d="M0 190Q360 110 720 190T1440 190T2160 190T2880 190V320H0Z"/><path class="w2" d="M0 240Q360 300 720 240T1440 240T2160 240T2880 240V320H0Z"/></svg>${Array.from({length: 18}, (_, i) => `<b style="--x:${(i * 37 + 7) % 100}%;--s:${6 + (i * 7) % 14}px;--t:${9 + (i * 5) % 9}s;--dl:-${(i * 13) % 17}s;--c:${["#38bdf8", "#f97316", "#2563eb", "#fdba74"][i % 4]}"></b>`).join("")}</div>
     <div class="pfc-art"><i class="r1"></i><i class="r2"></i><i class="r3"></i><div class="pfc-ic">${ic}</div></div>
     <div class="pfc-in">
       <div class="pfc-top"><span class="pfc-brand">${esc(CFG.factory || "QA")}</span><span>QUALITY ASSURANCE · PROBLEM REPORT</span></div>
@@ -242,7 +241,7 @@ function prCoverHtml(L, start, end, days){
         <div class="pfc-line"></div>
         <div class="pfc-meta"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>${rng}</span>${cu ? `<span>ลูกค้า: ${esc(cu)}</span>` : ""}</div>
       </div>
-      <div class="pfc-st"><div class="tot"><b>${n}</b><span>ปัญหาที่พบทั้งหมด</span></div>${zones.map(([z, v]) => `<div><b>${v}</b><span>${esc(z)}</span></div>`).join("")}
+      <div class="pfc-st"><div class="tot"><b>${n}</b><span>ปัญหาที่พบทั้งหมด</span></div>
         <p class="pfc-go">กด <kbd>›</kbd> เพื่อเริ่มนำเสนอ</p></div>
     </div></div>`;
 }
