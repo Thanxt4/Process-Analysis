@@ -30,3 +30,4 @@
 .roundpick .rp-cal:hover{background:#eff6ff}
 .roundpick .rp-cal input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0!important;padding:0!important;min-height:0!important}
 @media (max-width:520px){.roundpick .rp-cal span{display:none}.roundpick .rp-cal{padding:0 12px}}
+.latebar.ro{background:#eff6ff!important;border-color:#bfdbfe!important;color:#1e40af!important}
