@@ -2,6 +2,8 @@
 async function loadSite() {
   let st; try { const r = await fetch("/api/site", { cache: "no-store" }); if (!r.ok) return; st = await r.json(); } catch { return; }
   const F = st.feats || {}, B = st.banner || {};
+  const rh = st.rt_hide && typeof st.rt_hide === "object" ? st.rt_hide : {};
+  if (JSON.stringify(rh) !== JSON.stringify(RT_HIDE)) { RT_HIDE = rh; if (S.role) render(); }
   ["bell", "online"].forEach(k => document.body.classList.toggle("no-" + k, F[k] === false));
   $("#siteBannerW").hidden = !(B.on && B.text);
   const bn = $("#siteBanner"); bn.className = "sitebn " + (B.tone || "info"); bn.textContent = B.text || "";

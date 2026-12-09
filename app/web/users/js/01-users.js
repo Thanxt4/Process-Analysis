@@ -124,6 +124,13 @@ const TAB_L = { form: ["กรอกฟอร์ม", "หน้าบันท�
 const FEAT_L = { bell: ["กระดิ่งแจ้งเตือน", "หน้าหลัก และหน้า Retort"], online: ["ปุ่ม \"ออนไลน์\" (ดูว่าใครออนไลน์)", "หน้าหลัก และหน้า Retort"], search: ["ปุ่มค้นหา", "ค้นหาทุกอย่างในหน้าหลัก"],
   comments: ["ถาม-ตอบ / คอมเมนต์ใต้ผลตรวจ", "ซ่อนกล่องคอมเมนต์และป้ายถาม-ตอบ"], followbtn: ["ปุ่ม \"＋ ติดตาม\"", "ปุ่มเพิ่มผลตรวจไปเรื่องที่ต้องติดตาม"],
   retort: ["หน้า Retort Analysis", "ปิดแล้ว: ซ่อนการ์ด Retort ในหน้าหลัก และหน้า Retort จะขึ้นว่าปิดชั่วคราว"], install: ["ปุ่ม \"ติดตั้งแอป\"", "ปุ่มติดตั้งบนมือถือ"] };
+const RT_TAB_L = [["list", "รายการ"], ["log", "บันทึก"], ["pd", "Process Deviation"], ["survey", "Survey"], ["analyze", "วิเคราะห์"], ["pcgmp", "ผลตรวจ PC / GMP"], ["runs", "รอบหม้อ"],
+  ["board", "Dashboard"], ["ai", "AI"], ["progs", "โปรแกรม"], ["settings", "ตั้งค่า"], ["ui", "ปรับแต่ง"]];
+const RT_DEPTS = ["QC", "PD", "TP", "EN"];
+const rtRow = (c, k, l) => { const n = RT_DEPTS.filter(d => (c.rt_hide[d] || []).includes(k)).length;
+  return `<div class="rth"><div class="tx"><b>${esc(l)}</b><small>${n ? `ซ่อนจาก ${n === RT_DEPTS.length ? "ทุกแผนก" : RT_DEPTS.filter(d => (c.rt_hide[d] || []).includes(k)).join(", ")}` : "แสดงทุกแผนก"}</small></div>
+    <div class="rth-d">${RT_DEPTS.map(d => `<button type="button" data-rth="${k}" data-d="${d}" class="${(c.rt_hide[d] || []).includes(k) ? "on" : ""}" title="${(c.rt_hide[d] || []).includes(k) ? "ซ่อนอยู่ · แตะเพื่อแสดง" : "แตะเพื่อซ่อน"}">${d}</button>`).join("")}
+    <button type="button" data-rth="${k}" data-d="*" class="all">${n === RT_DEPTS.length ? "แสดงทั้งหมด" : "ซ่อนทุกแผนก"}</button></div></div>`; };
 const TONES = [["info", "แจ้งข่าว (ฟ้า)"], ["warn", "เตือน (เหลือง)"], ["bad", "สำคัญ (แดง)"], ["ok", "ปกติ (เขียว)"]];
 async function loadSiteCfg(){ try{ SITE.cur = await api("/api/uadmin/site"); SITE.dirty = false; drawSite(); }catch(err){ $("#site").innerHTML = `<div class="empty">${esc(err.message)}</div>`; } }
 function drawSite(){
@@ -131,6 +138,8 @@ function drawSite(){
   $("#site").innerHTML = `
     <div class="sec-h"><h2>แถบในหน้าหลัก</h2><small>ปิดแล้วแถบนั้นจะไม่แสดงในทุกเครื่อง (ภายใน 2 นาที หรือเมื่อรีเฟรช)</small></div>
     <div class="card">${Object.keys(TAB_L).map(k => sw("tabs", k, TAB_L[k])).join("")}</div>
+    <div class="sec-h"><h2>ซ่อนแถบในหน้า Retort Analysis</h2><small>เลือกแผนกที่จะซ่อน (สีแดง = ซ่อน) · มีผลกับทุกบัญชีของแผนกนั้น</small></div>
+    <div class="card" id="rtHide">${RT_TAB_L.map(([k, l]) => rtRow(c, k, l)).join("")}</div>
     <div class="sec-h"><h2>ฟีเจอร์</h2><small>เปิด/ปิดได้ทันที ข้อมูลไม่หาย</small></div>
     <div class="card">${Object.keys(FEAT_L).map(k => sw("feats", k, FEAT_L[k])).join("")}</div>
     <div class="sec-h"><h2>ประกาศแถบบน</h2><small>แสดงใต้หัวหน้าหลัก และหน้า Retort</small></div>
@@ -146,6 +155,9 @@ $("#site").addEventListener("change", e => { const t = e.target, c = SITE.cur; i
   else if(t.id === "bnOn"){ c.banner.on = t.checked; siteDirty(); } });
 $("#site").addEventListener("input", e => { if(e.target.id === "bnTx" && SITE.cur){ SITE.cur.banner.text = e.target.value; $("#bnPrev").textContent = e.target.value || "ตัวอย่างประกาศ"; siteDirty(); } });
 $("#site").addEventListener("click", async e => { const b = e.target.closest("button"); if(!b || !SITE.cur) return;
+  if(b.dataset.rth){ const H = SITE.cur.rt_hide, k = b.dataset.rth, has = d => (H[d] || []).includes(k), set = (d, on) => { H[d] = (H[d] || []).filter(x => x !== k); if(on) H[d].push(k); };
+    if(b.dataset.d === "*"){ const all = RT_DEPTS.every(has); RT_DEPTS.forEach(d => set(d, !all)); } else set(b.dataset.d, !has(b.dataset.d));
+    const L = RT_TAB_L.find(x => x[0] === k); b.closest(".rth").outerHTML = rtRow(SITE.cur, k, L[1]); siteDirty(); return; }
   if(b.dataset.tone){ SITE.cur.banner.tone = b.dataset.tone; document.querySelectorAll("[data-tone]").forEach(x => x.classList.toggle("on", x === b)); $("#bnPrev").className = "prev " + b.dataset.tone; siteDirty(); }
   else if(b.id === "siteSave"){ b.disabled = true; try{ SITE.cur = await jpost("/api/uadmin/site", SITE.cur); SITE.dirty = false; drawSite(); toast("บันทึกการตั้งค่าแล้ว · ทุกเครื่องจะเห็นภายใน 2 นาที"); }catch(err){ b.disabled = false; toast(err.message, true); } } });
 addEventListener("beforeunload", e => { if(SITE.dirty){ e.preventDefault(); e.returnValue = ""; } });

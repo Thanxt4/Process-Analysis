@@ -4,11 +4,19 @@ START_MS = int(_time.time() * 1000)
 SITE_TABS = ("form", "check", "follow", "slides")
 SITE_FEATS = ("bell", "online", "search", "comments", "followbtn", "retort", "install")
 SITE_TONES = ("info", "warn", "bad", "ok")
+# แถบในหน้า Retort Analysis ที่ Admin ซ่อนได้ แยกตามแผนก (มีผลกับทุกบัญชีของแผนกนั้น)
+RT_TABS = ("log", "list", "pd", "runs", "board", "analyze", "pcgmp", "progs", "survey", "ai", "settings", "ui")
+RT_HIDE_DEPTS = ("QC", "PD", "TP", "EN")
+
+
+def _rt_hide(src):
+    src = src if isinstance(src, dict) else {}
+    return {d: [k for k in RT_TABS if isinstance(src.get(d), list) and k in src[d]] for d in RT_HIDE_DEPTS}
 
 
 def _site_default():
     return {"tabs": {k: True for k in SITE_TABS}, "feats": {k: True for k in SITE_FEATS},
-            "banner": {"on": False, "text": "", "tone": "info"}, "updated_at": 0, "updated_by": ""}
+            "banner": {"on": False, "text": "", "tone": "info"}, "rt_hide": _rt_hide({}), "updated_at": 0, "updated_by": ""}
 
 
 def site_settings():
@@ -27,6 +35,7 @@ def site_settings():
     b = d.get("banner") if isinstance(d.get("banner"), dict) else {}
     out["banner"] = {"on": bool(b.get("on")), "text": " ".join(str(b.get("text") or "").split())[:300],
                      "tone": b.get("tone") if b.get("tone") in SITE_TONES else "info"}
+    out["rt_hide"] = _rt_hide(d.get("rt_hide"))
     out["updated_at"] = int(d.get("updated_at") or 0)
     out["updated_by"] = str(d.get("updated_by") or "")[:60]
     return out
@@ -62,6 +71,8 @@ async def api_uadmin_site_save(request: Request):
         b = d["banner"]
         cur["banner"] = {"on": bool(b.get("on")), "text": " ".join(str(b.get("text") or "").split())[:300],
                          "tone": b.get("tone") if b.get("tone") in SITE_TONES else "info"}
+    if isinstance(d.get("rt_hide"), dict):
+        cur["rt_hide"] = _rt_hide(d["rt_hide"])
     cur["updated_at"] = int(_time.time() * 1000)
     cur["updated_by"] = "Admin"
     tmp = SITE_PATH.with_suffix(".tmp")
