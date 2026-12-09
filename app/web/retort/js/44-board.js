@@ -381,7 +381,7 @@ function bdRetDetail(ret, cat, rank, host) {
         <div class="bdr-bars">${bins.map(b => `<span title="${esc(lbl(b))}: ${b.n} ครั้ง${b.h ? ` (Hold ${b.h})` : ""}" class="${b.n ? "" : "z"}"><u style="height:${b.n ? Math.max(8, b.n / bmax * 100) : 3}%">${b.h ? `<i style="height:${b.h / b.n * 100}%"></i>` : ""}</u>${b.n ? `<em>${b.n}</em>` : ""}</span>`).join("")}</div>
         <div class="bdr-ax"><span>${dmy(R.from)}</span><span>${dmy(R.to)}</span></div></section>
       <div class="bdr-g">
-        <section class="bdr-sec c1"><h3>${I("target")}สาเหตุที่พบ <small>รายละเอียดในแต่ละรอบ</small></h3><ul class="bdr-b bdr-cg">${cgHtml}</ul></section>
+        <section class="bdr-sec c1"><h3>${I("target")}รายละเอียดในแต่ละรอบ <small>แตะเพื่อดูแต่ละครั้ง</small></h3><ul class="bdr-b bdr-cg">${cgHtml}</ul></section>
         <section class="bdr-sec c2"><h3>${I("pie")}ปัญหาทั้งหมดของ ${esc(ret)} <small>${L.length} ครั้ง</small></h3><ul class="bdr-b bdr-pc">${others.map(([k, v], i) => bar(k, v, L.length, others[0][1], (i >= NO ? "more " : "") + (k === nm ? "cur" : "")).replace(/<\/li>$/, pcz(k) + "</li>")).join("")}</ul>${more(others, NO, "หัวข้อ")}</section></div>
       <section class="bdr-sec bdr-his"><h3>${I("list")}ประวัติการเกิด <small>${A.length} ครั้ง · ใหม่ → เก่า · แตะเพื่อดูบันทึก</small></h3>
         <div class="bdr-l">${H.slice(0, NH).map(row).join("")}</div>
