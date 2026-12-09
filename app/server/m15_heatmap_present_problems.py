@@ -322,7 +322,8 @@ def api_problems(start: Optional[str] = None, end: Optional[str] = None, all: in
                 q = None
             out.append({"sid": r["id"], "extra": bool(it.get("extra")), "plant": plant_of_zone(it.get("zone_id")), "shift": shift_of(r["created_at"]), "status": r["status"],
                         "late": bool(r.get("late")), "edited_at": r.get("edited_at") or "", "edits": _edits_of(r), "pages": pgs,
-                        "qty": (q or {}).get("total") if isinstance(q, dict) else None, "qty_unit": ((it.get("qty") or {}).get("unit") or "") if it.get("qty") else "", "round": r["round_date"], "at": r["created_at"], "area_id": r["area_id"],
+                        "qty": (q or {}).get("total") if isinstance(q, dict) else None, "qty_unit": ((it.get("qty") or {}).get("unit") or "") if it.get("qty") else "",
+                        "qty_label": ((it.get("qty") or {}).get("label") or "") if it.get("qty") else "", "qty_rooms": ((q or {}).get("rooms") or {}) if isinstance(q, dict) else {}, "round": r["round_date"], "at": r["created_at"], "area_id": r["area_id"],
                         "no": it.get("no", ""), "name": it.get("name", r["area_id"]), "zone": it.get("zone", ""),
                         "deck": zdeck.get(it.get("zone_id"), "pc"), "proc": it.get("proc", ""), "cust": _cust_norm(it.get("cust")), "inspector": r["inspector"],
                         "topic": r.get("topic") or "", "note": "\n".join(n for n in notes if n.strip()) or (r.get("note") or ""),
