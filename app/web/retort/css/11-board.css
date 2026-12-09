@@ -81,3 +81,13 @@
 .bdp-more{flex:1 0 100%}.bdp-more>summary{display:inline-block;cursor:pointer;list-style:none;padding:1px 8px;border-radius:99px;background:#f1f5f9;font-size:11.5px;font-weight:700;color:#2563eb}
 .bdp-more>summary::-webkit-details-marker{display:none}.bdp-more>div{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
 @media(max-width:760px){.bdp{grid-auto-columns:minmax(260px,84%)}}
+
+/* ตัวเลขสรุปด้านบน (แบบหน้าวิเคราะห์) · ตารางหม้อที่มีรอบเกิดปัญหามากที่สุด */
+.bd-kps{margin-bottom:12px}
+.bd-kps .kp-s .bd-chg{margin-left:4px}
+.bd-run .rk-l{margin:-4px -6px 0}
+.bd-run .rk{grid-template-columns:26px minmax(0,1fr) 54px;row-gap:3px}
+.bd-run .rk .tr{grid-column:2;grid-row:2}
+.bd-run .rk .v{grid-row:1/3;grid-column:3}
+.bd-run .rk-run{font-size:12px}
+.bd-rn{margin:8px 2px 0;font-size:11.5px;color:#94a3b8}
