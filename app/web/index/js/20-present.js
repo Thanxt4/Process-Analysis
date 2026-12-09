@@ -227,12 +227,13 @@ ${x.late ? kv("หมายเหตุการส่ง", "ส่งย้อ�
 }
 /* หน้าปก Present: สรุปปัญหาที่พบ (ภาพรวมช่วงที่เลือก · KPI · สัดส่วนประเภท · พื้นที่ / กระบวนการที่พบมาก · รายการเรื่อง) */
 function prCoverHtml(L, start, end, days){
-  const n = L.length, done = L.filter(y => prState(y) !== "wait").length, wait = n - done, pct = n ? Math.round(done / n * 100) : 0;
+  const n = L.length;
   const deckN = y => y.deck === "gmp" ? "GMP" : y.deck === "retort" ? "Retort" : "Process Control", deckK = y => y.deck === "gmp" ? "gmp" : y.deck === "retort" ? "rt" : "pc";
   const procN = y => y.extra || (y.topic && !y.no) ? "หัวข้อเพิ่มเติม" : y.proc || "ไม่ระบุกระบวนการ";
   const cnt = f => { const m = new Map(); L.forEach(y => { const k = f(y); m.set(k, (m.get(k) || 0) + 1); }); return [...m.entries()].sort((a, b) => b[1] - a[1]); };
   const decks = cnt(deckN), zones = cnt(y => y.zone || "-"), procs = cnt(procN), nz = zones.length;
   const rng = days.length === 1 ? thDate(days[0]) : `${thDate(days[0] || start)} – ${thDate(days[days.length - 1] || end)}`;
+  const ZK = ["k4", "k2", "k5", "k3", "k6"];
   const DC = {"GMP": "#2563eb", "Process Control": "#f97316", "Retort": "#8b5cf6"};
   let off = 0; const ring = decks.map(([k, v]) => { const p = v / (n || 1) * 100, len = Math.max(.01, p - (decks.length > 1 ? .8 : 0));
     const c = `<circle r="15.9155" cx="21" cy="21" fill="none" stroke="${DC[k] || "#94a3b8"}" stroke-width="5" stroke-linecap="butt" stroke-dasharray="${len.toFixed(2)} ${(100 - len).toFixed(2)}" stroke-dashoffset="${(25 - off).toFixed(2)}"/>`; off += p; return c; }).join("");
@@ -244,13 +245,10 @@ function prCoverHtml(L, start, end, days){
     <div class="pfc-hero"><div class="pfc-glow a"></div><div class="pfc-glow b"></div>
       <div class="pfc-ht"><small>PROCESS CONTROL &amp; GMP${CFG.factory ? ` · ${esc(CFG.factory)}` : ""}</small><h1>สรุปปัญหาที่พบ</h1>
         <p><span class="pfc-cal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>${rng}</span><span>${days.length || 1} วัน</span><span>${nz} พื้นที่</span></p></div>
-      <div class="pfc-ring"><svg viewBox="0 0 42 42"><circle r="15.9155" cx="21" cy="21" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="5"/><circle class="pg" r="15.9155" cx="21" cy="21" fill="none" stroke="url(#pfcG)" stroke-width="5" stroke-linecap="round" pathLength="100" stroke-dasharray="${pct} 100" stroke-dashoffset="25"/>
-        <defs><linearGradient id="pfcG" x1="0" x2="1"><stop offset="0" stop-color="#34d399"/><stop offset="1" stop-color="#a7f3d0"/></linearGradient></defs></svg><div><b>${pct}%</b><span>ปิดเคสแล้ว</span></div></div></div>
-    <div class="pfc-k">
-      <div class="k1"><span>เรื่องที่พบปัญหา</span><b>${n}</b><small>ทั้งหมดในช่วงนี้</small></div>
-      <div class="k2"><span>ปิดเคสแล้ว</span><b>${done}</b><small>${pct}% ของทั้งหมด</small></div>
-      <div class="k3"><span>รอปิดเคส</span><b>${wait}</b><small>${wait ? "ต้องติดตาม" : "ครบทุกเรื่อง ✓"}</small></div>
-      <div class="k4"><span>พื้นที่ที่พบ</span><b>${nz}</b><small>${esc(zones[0] ? `มากสุด: ${zones[0][0]}` : "-")}</small></div></div>
+</div>
+    <div class="pfc-k" style="--n:${Math.min(4, nz + 1)}">
+      <div class="k1"><span>ปัญหาที่พบทั้งหมด</span><b>${n}</b><small>ทุกพื้นที่ในช่วงนี้</small></div>
+      ${[...zones].sort((a, b) => String(a[0]).localeCompare(String(b[0]), "th", {numeric: true})).map(([z, v], i) => `<div class="${ZK[i % ZK.length]}"><span>${esc(z)}</span><b>${v}</b><small>ปัญหา · ${Math.round(v / (n || 1) * 100)}% ของทั้งหมด</small></div>`).join("")}</div>
     <div class="pfc-g">
       <div class="pfc-p"><h3>สัดส่วนตามประเภท</h3><div class="pfc-dn"><div class="pfc-dw"><svg viewBox="0 0 42 42">${ring}</svg><div><b>${n}</b><span>เรื่อง</span></div></div>
         <ul>${decks.map(([k, v]) => `<li><i style="background:${DC[k] || "#94a3b8"}"></i><span>${esc(k)}</span><b>${v}</b><em>${Math.round(v / (n || 1) * 100)}%</em></li>`).join("")}</ul></div></div>
