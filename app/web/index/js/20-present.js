@@ -225,16 +225,46 @@ ${x.late ? kv("หมายเหตุการส่ง", "ส่งย้อ�
       <div class="pc-sec pd"><b>สถานะเคส (PD) ${prStateTag(x, 1)}</b>${x.pd_remark ? `<p><i>Remark (PD):</i> ${esc(x.pd_remark)}</p>` : ""}${pdrEmpty(d) ? (cbxCan() ? `<p class="muted-s">ยังไม่ปิดเคส · ถ่ายรูป / วิดีโอแล้วกดปิดเคสได้ตรงนี้</p>${closeBox(x.sid)}` : `<p class="muted-s">ยังไม่ปิดเคส · แผนก PD หรือ QC เป็นผู้ถ่ายรูป / วิดีโอและปิดเคส</p>`) : pdrReadHtml(d, !big) + cbxReopen(x.sid)}</div>
     </div></div>`;
 }
+/* หน้าปก Present: สรุปปัญหาที่พบ (ภาพรวมช่วงที่เลือก · KPI · สัดส่วนประเภท · พื้นที่ / กระบวนการที่พบมาก · รายการเรื่อง) */
+function prCoverHtml(L, start, end, days){
+  const n = L.length;
+  const deckN = y => y.deck === "gmp" ? "GMP" : y.deck === "retort" ? "Retort" : "Process Control", deckK = y => y.deck === "gmp" ? "gmp" : y.deck === "retort" ? "rt" : "pc";
+  const procN = y => y.extra || (y.topic && !y.no) ? "หัวข้อเพิ่มเติม" : y.proc || "ไม่ระบุกระบวนการ";
+  const cnt = f => { const m = new Map(); L.forEach(y => { const k = f(y); m.set(k, (m.get(k) || 0) + 1); }); return [...m.entries()].sort((a, b) => b[1] - a[1]); };
+  const decks = cnt(deckN), zones = cnt(y => y.zone || "-"), procs = cnt(procN), nz = zones.length;
+  const rng = days.length === 1 ? thDate(days[0]) : `${thDate(days[0] || start)} – ${thDate(days[days.length - 1] || end)}`;
+  const ZK = ["k4", "k2", "k5", "k3", "k6"];
+  const DC = {"GMP": "#2563eb", "Process Control": "#f97316", "Retort": "#8b5cf6"};
+  let off = 0; const ring = decks.map(([k, v]) => { const p = v / (n || 1) * 100, len = Math.max(.01, p - (decks.length > 1 ? .8 : 0));
+    const c = `<circle r="15.9155" cx="21" cy="21" fill="none" stroke="${DC[k] || "#94a3b8"}" stroke-width="5" stroke-linecap="butt" stroke-dasharray="${len.toFixed(2)} ${(100 - len).toFixed(2)}" stroke-dashoffset="${(25 - off).toFixed(2)}"/>`; off += p; return c; }).join("");
+  const bars = (rows, cls) => { const mx = rows[0] ? rows[0][1] : 1; return rows.slice(0, 5).map(([k, v], i) => `<li style="--d:${i * 60}ms"><div><span>${esc(k)}</span><b>${v}</b></div><i><u class="${cls}" style="width:${Math.max(6, v / mx * 100)}%"></u></i></li>`).join(""); };
+  const NI = 12, card = (y, k) => `<button type="button" class="pfc-c ${deckK(y)} ${prState(y) === "wait" ? "w" : "ok"}" data-pfgo="${k}" style="--d:${Math.min(k, 11) * 45}ms">
+      <em>${k + 1}</em><div><b>${esc(prTitle(y))}</b><span>${caseLbl(y) ? `<s>${esc(caseLbl(y))}</s>` : ""}<i class="dk">${deckN(y)}</i>${esc(y.zone || "")} · ${thDate(y.round)}</span></div>
+      <small>${prState(y) === "wait" ? "รอปิด" : "ปิดแล้ว"}</small></button>`;
+  return `<div class="pfc">
+    <div class="pfc-hero"><div class="pfc-glow a"></div><div class="pfc-glow b"></div>
+      <div class="pfc-ht"><small>PROCESS CONTROL &amp; GMP${CFG.factory ? ` · ${esc(CFG.factory)}` : ""}</small><h1>สรุปปัญหาที่พบ</h1>
+        <p><span class="pfc-cal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>${rng}</span><span>${days.length || 1} วัน</span><span>${nz} พื้นที่</span></p></div>
+</div>
+    <div class="pfc-k" style="--n:${Math.min(4, nz + 1)}">
+      <div class="k1"><span>ปัญหาที่พบทั้งหมด</span><b>${n}</b><small>ทุกพื้นที่ในช่วงนี้</small></div>
+      ${[...zones].sort((a, b) => String(a[0]).localeCompare(String(b[0]), "th", {numeric: true})).map(([z, v], i) => `<div class="${ZK[i % ZK.length]}"><span>${esc(z)}</span><b>${v}</b><small>ปัญหา · ${Math.round(v / (n || 1) * 100)}% ของทั้งหมด</small></div>`).join("")}</div>
+    <div class="pfc-g">
+      <div class="pfc-p"><h3>สัดส่วนตามประเภท</h3><div class="pfc-dn"><div class="pfc-dw"><svg viewBox="0 0 42 42">${ring}</svg><div><b>${n}</b><span>เรื่อง</span></div></div>
+        <ul>${decks.map(([k, v]) => `<li><i style="background:${DC[k] || "#94a3b8"}"></i><span>${esc(k)}</span><b>${v}</b><em>${Math.round(v / (n || 1) * 100)}%</em></li>`).join("")}</ul></div></div>
+      <div class="pfc-p"><h3>พื้นที่ที่พบมากสุด</h3><ul class="pfc-b">${bars(zones, "z")}</ul></div>
+      <div class="pfc-p"><h3>กระบวนการที่พบมากสุด</h3><ul class="pfc-b">${bars(procs, "p")}</ul></div></div>
+    <div class="pfc-l"><h3>รายการเรื่องที่จะนำเสนอ <small>แตะเพื่อไปที่เรื่องนั้น</small></h3>
+      <div class="pfc-cs">${L.slice(0, NI).map(card).join("")}</div>
+      ${n > NI ? `<p class="pfc-more">และอีก <b>${n - NI}</b> เรื่อง · กด › เพื่อเริ่มนำเสนอ</p>` : ""}</div></div>`;
+}
 function prFullDraw(){
   const L = PF.list, cov = PF.i < 0, x = cov ? null : L[PF.i], n = L.length;
   const {start, end} = prRangeOf(), days = [...new Set(L.map(y => y.round))].sort();
   const head = `<div class="pf-bar"><span class="pf-n">${cov ? "หน้าปก" : `${PF.i + 1} / ${n}`}</span>${!cov && PF.cover ? `<span class="pf-g">${x.deck === "gmp" ? "GMP" : x.deck === "retort" ? "Retort" : "Process Control"} · ${esc(x.extra || (x.topic && !x.no) ? "หัวข้อเพิ่มเติม" : x.proc || "ไม่ระบุกระบวนการ")}</span>` : ""}<b class="pf-t">${cov ? "Present ปัญหา" : esc(prTitle(x))}</b>
     <button type="button" data-pf="pdf" title="ส่งออก PDF ทั้งชุด ${n} เรื่อง (ข้อมูลครบเหมือนหน้านี้ · 1 เรื่องต่อหน้า)">⬇ PDF</button><button type="button" data-pf="xlsx" title="ส่งออก Excel ทั้งชุด ${n} เรื่อง (รูปใหญ่ในแถวเดียวกับข้อมูล)">⬇ Excel</button>
     <button type="button" data-pf="fs" title="เต็มจอ (F)">⛶</button><button type="button" data-pf="x" class="x" title="ปิด (Esc)">✕</button></div>`;
-  const body = cov ? `<div class="pf-cover"><small>PROCESS CONTROL &amp; GMP</small><h1>สรุปปัญหาที่พบ</h1>
-      <p>${days.length === 1 ? thDate(days[0]) : `${thDate(days[0] || start)} – ${thDate(days[days.length - 1] || end)}`}</p>
-      <div class="pf-k"><div><b>${n}</b><span>เรื่องที่พบปัญหา</span></div><div><b>${L.filter(y => prState(y) !== "wait").length}</b><span>ปิดเคสแล้ว</span></div><div><b>${new Set(L.map(y => y.zone)).size}</b><span>พื้นที่</span></div></div>
-      <ol class="pf-idx">${L.slice(0, 14).map((y, k) => `<li data-pfgo="${k}"><b>${esc(prTitle(y))}</b><span>${caseLbl(y) ? `เคส ${esc(caseLbl(y))} · ` : ""}${y.deck === "gmp" ? "GMP" : y.deck === "retort" ? "Retort" : "Process Control"} · ${esc(y.extra || (y.topic && !y.no) ? "หัวข้อเพิ่มเติม" : y.proc || "ไม่ระบุกระบวนการ")} · ${esc(y.zone)} · ${thDate(y.round)}</span></li>`).join("")}${n > 14 ? `<li class="more">และอีก ${n - 14} เรื่อง</li>` : ""}</ol></div>`
+  const body = cov ? prCoverHtml(L, start, end, days)
     : prCaseBody(x, true);
   $("#prFull").innerHTML = `<div class="pf ${PF.cover ? "slide" : "case"}">${head}<div class="pf-body">${body}</div>
     <button type="button" class="pf-nav l" data-pf="prev" ${PF.i <= (PF.cover ? -1 : 0) ? "disabled" : ""} aria-label="ก่อนหน้า">‹</button>
