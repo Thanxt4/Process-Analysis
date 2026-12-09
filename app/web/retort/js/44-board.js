@@ -136,17 +136,12 @@ function viewBoard() {
   $("#main").innerHTML = `<div class="bd">
     <div class="bd-head"><div><b>Dashboard</b><span>สรุปปัญหา Retort · ${rangeTxt}${BD.plant !== "all" ? " · " + esc(BD.plant) : ""} · เทียบกับช่วงก่อนหน้า (${dmy(R.pfrom)} – ${dmy(R.pto)})</span></div>
       <div class="bd-f">${seg("range", [["1", "วันนี้"], ["7", "7 วัน"], ["30", "30 วัน"], ["90", "90 วัน"], ["custom", "เลือกวันที่"]], BD.range)}${BD.range === "custom" ? `<span class="bd-dates"><input type="date" id="bdF" value="${esc(R.from)}" max="${todayISO()}" aria-label="ตั้งแต่วันที่"><span>ถึง</span><input type="date" id="bdT" value="${esc(R.to)}" max="${todayISO()}" aria-label="ถึงวันที่"></span>` : ""}${seg("plant", [["all", "ทุก Plant"], ...plantsList().map(p => [p, p])], BD.plant)}<span class="bd-sortw"><span class="bd-sortl">เรียงอันดับ</span>${seg("sort", BD_SORTS, BD.sort)}</span></div></div>
-    <div class="bd-kpis">
-      ${kpi("k1", "alert", "ปัญหาทั้งหมด", n, "ครั้ง", bdChg(n, P.length), `${days}/${R.n} วันที่พบ`)}
-      ${kpi("", "grid", "หม้อที่มีปัญหา", rets.size, "หม้อ", bdChg(rets.size, prets.size), "")}
-      ${kpi("", "clock", "เวลาที่เสียรวม", mins.toLocaleString(), "นาที", bdChg(mins, pmins), n ? `เฉลี่ย ${Math.round(mins / n)} นาที/ครั้ง` : "")}
-      ${kpi(hold ? "bad" : "ok", "alert", "Hold สินค้า", hold, "ครั้ง", bdChg(hold, phold), "")}
-      ${kpi(wait ? "warn" : "ok", "check", "IR", ir.length, "รายการ", wait ? `<span class="bd-chg up">รออนุมัติ ${wait}</span>` : `<span class="bd-chg dn">อนุมัติครบ</span>`, "")}
-    </div>
+    ${bdKpis(L, P, R)}
     ${notes.length ? `<div class="card bd-notes"><div class="bd-h"><span class="bd-ic" style="--c:#f97316">${I("spark")}</span><div><b>สรุปสั้น ๆ</b><small>ระบบสรุปจากข้อมูลในช่วงนี้</small></div></div><ul>${notes.map(t => `<li>${t}</li>`).join("")}</ul></div>` : ""}
     <div class="bd-grid">
       ${bdProblems(L, catRows, catPrev, n, bdLast(x => x.category))}
       ${bdHold(L, P, R)}
+      ${bdRunRank(L, R)}
       <div class="card bd-card"><div class="bd-h"><span class="bd-ic" style="--c:#7c3aed">${I("pie")}</span><div><b>สัดส่วนตามกลุ่มปัญหา</b><small>จำนวนครั้ง</small></div></div>
         ${n ? `<div class="bd-donut"><div class="bd-dw"><svg viewBox="0 0 42 42">${donut}</svg><div><b>${n}</b><span>ครั้ง</span></div></div>
           <ul>${grpRows.slice(0, N).map(([g, v]) => { const G = GROUPS[g] || GROUPS.other; return `<li><i style="background:${G.color}"></i><span>${esc(G.name)}</span><b>${v}</b><em>${bdPct(v, n)}%</em></li>`; }).join("")}</ul></div>` : `<p class="bd-empty">ไม่มีข้อมูลในช่วงนี้ ✓</p>`}</div>
@@ -162,7 +157,8 @@ function viewBoard() {
     </div>
     <p class="bd-foot">Top ${N}: เปลี่ยนจำนวนอันดับได้ที่หน้า <b>ตั้งค่า → Dashboard</b> · กดชื่อปัญหาในหน้า วิเคราะห์ เพื่อดูรายละเอียดเพิ่ม</p></div>`;
   bdWatch();
-  $("#main").onclick = e => { if (e.target.closest("[data-bdop]")) { bdOnePage(); return; } if (e.target.closest("[data-bhtx]")) { bhtExpand(); return; } const rb = e.target.closest("[data-bdret]"); if (rb) { bdRetDetail(rb.dataset.bdret, rb.dataset.bdcat, ((rb.closest(".bdp-col, .bht, .bht-c") || {}).className || "").match(/\br(\d)\b/)?.[1]); return; }
+  $("#main").onclick = e => { const kb = e.target.closest("[data-bdkind]"); if (kb) { const D = dashState(); D.kind = kb.dataset.bdkind; saveDash(); S.view = "analyze"; render(); return; }
+    if (e.target.closest("[data-bdop]")) { bdOnePage(); return; } if (e.target.closest("[data-bhtx]")) { bhtExpand(); return; } const rb = e.target.closest("[data-bdret]"); if (rb) { bdRetDetail(rb.dataset.bdret, rb.dataset.bdcat, ((rb.closest(".bdp-col, .bht, .bht-c") || {}).className || "").match(/\br(\d)\b/)?.[1]); return; }
     const b = e.target.closest(".bd-seg [data-v]"); if (!b) return; const k = b.parentElement.dataset.bd;
     BD[k] = b.dataset.v; lsSet("rt_bd_" + k, BD[k]);
     if (k === "range" && BD.range === "custom" && !(BD.from && BD.to)) { BD.to = todayISO(); BD.from = addDays(BD.to, -29); lsSet("rt_bd_from", BD.from); lsSet("rt_bd_to", BD.to); }
@@ -176,6 +172,46 @@ let BD_LT = 0, BD_RO = null;
 /* ===== แนวโน้มการ Hold สินค้า: พื้นที่ไล่สี = จำนวนที่ Hold · แท่ง = จำนวนครั้ง · เส้นประ = ช่วงก่อนหน้า ===== */
 // Infographic: 5 หม้อที่ Hold บ่อยสุด · แต่ละหม้อ = ปัญหาที่ทำให้ Hold + สาเหตุหลัก · แตะเพื่อดูรายละเอียดหม้อ
 // Infographic: 5 หม้อที่พบปัญหามากที่สุด · แต่ละหม้อ = ปัญหาหลัก + สาเหตุ · แตะเพื่อดูรายละเอียดหม้อ
+/* ตัวเลขสรุปด้านบน (แบบหน้าวิเคราะห์): ปัญหาทั้งหมด · แยกประเภท · เวลาที่เสียไป · Hold สินค้า · เทียบกับช่วงก่อนหน้า */
+function bdKpis(L, P, R) {
+  const n = L.length, days = new Set(L.map(x => x.date)).size, nGen = L.filter(x => kindOf(x) === "gen").length, nIR = n - nGen;
+  const withDur = L.filter(x => num(x.duration) != null), mins = Math.round(withDur.reduce((a, x) => a + num(x.duration), 0)), pmins = Math.round(P.reduce((a, x) => a + (num(x.duration) || 0), 0));
+  const H = L.filter(x => x.impact === "hold"), hq = H.reduce((a, x) => a + (+x.holdQty || 0), 0), wait = reportGroups(L.filter(x => kindOf(x) === "ir" && !x.approvedBy)).length;
+  const dl = []; for (let d = R.from; d <= R.to; d = addDays(d, 1)) dl.push(d);
+  const daily = dl.map(d => L.filter(x => x.date === d).length);
+  const spark = (() => { const mx = Math.max(1, ...daily), w = 120, h = 34, k = daily.length; if (k < 2) return "";
+    const pts = daily.map((v, i) => `${(i / (k - 1) * w).toFixed(1)},${(h - 2 - v / mx * (h - 6)).toFixed(1)}`);
+    return `<svg class="kp-sp" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><path d="M0,${h} L${pts.join(" L")} L${w},${h} Z" fill="rgba(239,68,68,.16)"/><path d="M${pts.join(" L")}" fill="none" stroke="#ef4444" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>`; })();
+  const kpi = (cls, ic, lab, val, unit, sub, extra = "") => `<div class="kp ${cls}"><div class="kp-h"><span class="kp-ic">${I(ic)}</span><small>${lab}</small></div><b>${val}<i>${unit}</i></b><span class="kp-s">${sub}</span>${extra}</div>`;
+  return `<div class="kps bd-kps">
+    ${kpi("k1", "alert", "ปัญหาทั้งหมด", n, "ครั้ง", `เฉลี่ย ${(n / dl.length).toFixed(1)} ครั้ง/วัน · พบ ${days}/${dl.length} วัน ${bdChg(n, P.length)}`, spark)}
+    <div class="kp ksplit"><div class="kp-h"><span class="kp-ic">${I("list")}</span><small>แยกประเภท</small></div>
+      <div class="ks"><button type="button" data-bdkind="gen"><b>${nGen}</b><span>ปัญหาทั่วไป</span></button><button type="button" data-bdkind="ir" class="ir"><b>${nIR}</b><span>IR</span></button></div>
+      <span class="kp-s">ทั่วไป ${bdPct(nGen, n)}% · IR ${bdPct(nIR, n)}%</span></div>
+    ${kpi("k2", "clock", "เวลาที่เสียไป", mins.toLocaleString(), "นาที", (withDur.length ? `≈ ${(mins / 60).toFixed(1)} ชม. · เฉลี่ย ${Math.round(mins / withDur.length)} นาที/ครั้ง` : "ยังไม่มีการกรอกระยะเวลา") + ` ${bdChg(mins, pmins)}`)}
+    ${kpi(H.length ? "k5 bad" : "k5", "alert", "Hold สินค้า", H.length, "ครั้ง", (hq ? `จำนวนรวม <b>${hq.toLocaleString()}</b> · ` : "") + `IR รออนุมัติ ${wait} รายการ`)}
+  </div>`;
+}
+/* หม้อที่มีรอบเกิดปัญหามากที่สุด (แบบหน้าวิเคราะห์) · นับรอบที่มีปัญหา (รอบเดียวหลายปัญหา = 1 รอบ) ÷ จำนวนรอบที่ใส่ไว้ */
+function bdRunRank(L, R) {
+  const key = R.from + R.to, head = sub => `<div class="bd-h"><span class="bd-ic" style="--c:#1e293b">${I("grid")}</span><div><b>หม้อที่มีรอบเกิดปัญหามากที่สุด</b><small>${sub}</small></div></div>`;
+  if (RUNS.key !== key) {
+    if (!RUNS.busy) { RUNS.busy = true; api(`/api/retort/runs?from=${R.from}&to=${R.to}`).then(r => { RUNS.items = r.items || []; RUNS.key = key; })
+      .catch(() => { RUNS.items = []; RUNS.key = key; }).finally(() => { RUNS.busy = false; if (S.view === "board" && $("#bdRun")) { const y = scrollY; viewBoard(); scrollTo(0, y); } }); }
+    return `<div class="card bd-card bd-run" id="bdRun">${head("กำลังโหลดจำนวนรอบ…")}</div>`;
+  }
+  const RR = runsDaily(RUNS.items), runN = {}; Object.entries(RR).forEach(([k, v]) => { const r = k.split("|")[1]; runN[r] = (runN[r] || 0) + v; });
+  const rows = [...new Set(L.map(x => x.retort).filter(Boolean))].map(k => [k, probRunsCapped(L.filter(x => x.retort === k && RR[prodDate(x) + "|" + k] != null), RR).total]).filter(r => r[1] > 0).sort((a, b) => b[1] - a[1]);
+  if (!rows.length) return `<div class="card bd-card bd-run" id="bdRun">${head("Top 10 · เรียงตามจำนวนรอบที่มีปัญหา")}<p class="bd-empty">${Object.keys(RR).length ? "ไม่พบรอบที่มีปัญหาในช่วงนี้" : "ยังไม่ได้ใส่จำนวนรอบในช่วงนี้ (หน้า รอบหม้อ)"}</p></div>`;
+  const mx = rows[0][1], tot = rows.reduce((a, r) => a + r[1], 0);
+  return `<div class="card bd-card bd-run" id="bdRun">${head("Top 10 · เรียงตามจำนวนรอบที่มีปัญหา (รอบเดียวหลายปัญหา = 1 รอบ) · แตะเพื่อดูรายละเอียดหม้อ")}
+    <div class="rk-l">${rows.slice(0, 10).map(([k, v], i) => { const A = L.filter(x => x.retort === k), top = bdCount(A, x => x.category)[0], nr = runN[k] || 0, pc = nr ? v / nr * 100 : null;
+      return `<button type="button" class="rk ${i < 3 ? "top" : ""}" data-bdret="${esc(k)}" data-bdcat="${esc(top ? top[0] : "")}" style="--rc:#1b2a41"><em>${i + 1}</em>
+        <span class="nm"><b>${esc(k)}</b><small>${esc((A[0] || {}).plant || "")}${top ? ` · บ่อยสุด: ${esc(catById(top[0])?.name || "-")}` : ""}</small>
+          <span class="rk-run"><b>${nr ? nr.toLocaleString() : "–"}</b> รอบ · มีปัญหา <b>${v}</b> รอบ${pc != null ? ` · <b class="${pc >= 20 ? "hi" : pc >= 10 ? "md" : "lo"}">${pc < 10 && pc > 0 ? pc.toFixed(1) : Math.round(pc)}%</b>` : ""}</span></span>
+        <span class="tr"><i style="width:${Math.max(3, v / mx * 100)}%"></i></span><span class="v">${v}<small>${Math.round(v / tot * 100)}%</small></span></button>`; }).join("")}</div>
+    <p class="bd-rn">% = รอบที่มีปัญหา ÷ จำนวนรอบของหม้อในช่วงนี้ · นับเฉพาะวันที่ใส่จำนวนรอบแล้ว</p></div>`;
+}
 function bdHoldTop(L, q, fmt, PV) {
   L = L.filter(x => x.retort); const RG = bdRange(), DAY = 864e5, d0 = new Date(RG.from), nd = Math.max(1, Math.round((new Date(RG.to) - d0) / DAY) + 1), pv = bdCount((PV || []).filter(x => x.retort), x => x.retort), pvm = new Map(pv); const RA = bdCount(L, x => x.retort), R = RA.slice(0, 5); if (!R.length) return "";
   const mx = R[0][1];
