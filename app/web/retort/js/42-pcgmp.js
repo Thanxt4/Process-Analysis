@@ -15,7 +15,7 @@ function viewPcgmp() {
       <a class="ghost sm pcv-go" href="/" title="ไปหน้า Process Control & GMP">${I("plus")}เพิ่ม/แก้ผลตรวจที่หน้า Process Control & GMP</a></div>
     <div class="pcv-bar">${seg("pcvMode", [["heat", "ภาพรวมรายวัน"], ["list", "รายการรายละเอียด"], ["slide", "▶ Present สไลด์"]], PCV.mode)}
       ${seg("pcvRange", [["1", "วันนี้"], ["7", "7 วัน"], ["14", "14 วัน"], ["30", "30 วัน"], ["90", "90 วัน"]], PCV.range)}
-      <span class="pcv-d"><input type="date" id="pcvFrom" value="${a}" max="${todayISO()}"><span>ถึง</span><input type="date" id="pcvTo" value="${b}" max="${todayISO()}"></span>
+      <label class="pcv-d ${PCV.range === "custom" ? "on" : ""}">${I("calendar")}<span>เลือกวัน</span><input type="date" id="pcvDay" value="${PCV.range === "custom" ? b : ""}" max="${todayISO()}"></label>
       ${seg("pcvDeck", [["all", "ทั้งหมด"], ["pc", "Process Control"], ["gmp", "GMP"]], PCV.deck)}
       ${seg("pcvSt", [["all", "ทุกผล"], ["ng", "พบปัญหา"], ["ok", "ปกติ"]], PCV.st)}
       <input type="search" id="pcvQ" value="${esc(PCV.q)}" placeholder="ค้นหา หัวข้อ / รายละเอียด / ผู้ตรวจ"></div>
@@ -36,7 +36,7 @@ function viewPcgmp() {
     if (e.target.closest("[data-sgrp]")) { PCV.sgrp = !pcsGrpOn(); lsSet("rt_pcsgrp", PCV.sgrp); pcvDraw(); return; }
     if (e.target.closest("[data-sgo]")) { pcsOpen(0); return; }
     const more = e.target.closest("[data-hmore]"); if (more) { PCV.all[more.dataset.hmore] = !PCV.all[more.dataset.hmore]; pcvDraw(); } };
-  m.onchange = e => { if (e.target.id === "pcvFrom" || e.target.id === "pcvTo") { let f = $("#pcvFrom").value, t = $("#pcvTo").value; if (!f || !t) return; if (f > t) [f, t] = [t, f]; Object.assign(PCV, { range: "custom", from: f, to: t }); viewPcgmp(); pcvLoad(); } };
+  m.onchange = e => { if (e.target.id === "pcvDay") { const d = e.target.value; if (!d) return; Object.assign(PCV, { range: "custom", from: d, to: d }); viewPcgmp(); pcvLoad(); } };  // เลือกวันเดียวจากปฏิทิน
   $("#pcvQ").oninput = e => { clearTimeout(PCV.t); PCV.t = setTimeout(() => { PCV.q = e.target.value.trim(); pcvDraw(); }, 200); };
   pcvLoad();
 }

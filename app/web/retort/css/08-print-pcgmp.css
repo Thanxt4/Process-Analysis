@@ -20,7 +20,10 @@
 .pcv-go{display:inline-flex;align-items:center;gap:6px;text-decoration:none;border:1.5px solid var(--line);border-radius:12px;padding:8px 12px;font-weight:700;color:var(--navy);background:#fff}
 .pcv-bar{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;margin:12px 0}
 .pcv-seg{width:auto;max-width:100%;overflow-x:auto;scrollbar-width:none}.pcv-seg button{white-space:nowrap;flex:none}
-.pcv-d{display:flex;align-items:center;gap:6px}.pcv-d input{width:auto;min-height:38px}.pcv-d span{color:var(--mute);font-size:13px}
+.pcv-d{display:flex;align-items:center;gap:6px;padding:0 4px 0 10px;border:1px solid var(--line);border-radius:12px;background:#fff;cursor:pointer}
+.pcv-d svg.i{width:16px;height:16px;color:var(--mute);flex:none}.pcv-d span{color:var(--ink2);font-size:13px;font-weight:700;white-space:nowrap}
+.pcv-d input{width:auto;min-height:36px;border:0!important;box-shadow:none!important;background:none;padding:0 6px!important}
+.pcv-d.on{border-color:#1d4ed8;background:#eff6ff}.pcv-d.on span,.pcv-d.on svg.i{color:#1d4ed8}
 #pcvQ{flex:1;min-width:200px;min-height:40px}
 .pcv-sum{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}.pcv-sum span{background:#f1f5f9;border-radius:99px;padding:4px 12px;font-size:13px}.pcv-sum .bad b{color:var(--bad)}.pcv-sum .ok b{color:var(--ok)}
 .pcv-tw{overflow:auto;border:1px solid var(--line);border-radius:12px;max-height:calc(100vh - 290px)}
