@@ -1,9 +1,14 @@
 /* ---------- shell ---------- */
+// แถบที่ Admin ซ่อนไว้ตามแผนกของบัญชี (ตั้งที่หน้า Admin → ตั้งค่าหน้าบ้าน · มีผลทุกบัญชีในแผนกนั้น)
+let RT_HIDE = {};
+const rtHideFor = () => RT_HIDE[((MY.acct || {}).dept || "").toUpperCase()] || [];
+const rtNoHidden = L => { const h = rtHideFor(), v = L.filter(t => !h.includes(t.k)); return v.length ? v : L; };
 function renderNav() {
   // พนักงาน: เห็นเฉพาะ บันทึก + รายการ เสมอ · หัวหน้า: ทุกแท็บตามที่ตั้งไว้ในแท็บ ปรับแต่ง
   let vis = S.role === "sup" ? U.tabs.filter(t => t.show) : S.role === "en" ? EN_TABS.map(k => U.tabs.find(t => t.k === k)).filter(Boolean) : U.tabs.filter(t => STAFF_TABS.includes(t.k));
   // มือถือ (ทั้งหัวหน้าและพนักงาน): เหลือ บันทึก · รายการ (ปัญหา + IR) · รอบหม้อ · Survey ตามลำดับเดิม
   if (MOBILE_MQ.matches && S.role !== "en") { const mv = U.tabs.filter(t => MOBILE_TABS.includes(t.k) && (t.k !== "board" || S.role === "sup") && (t.show || S.role !== "sup")); if (mv.length) vis = mv; }
+  vis = rtNoHidden(vis);
   const home = MY.p.home && vis.some(t => t.k === MY.p.home) ? MY.p.home : U.defaultTab;  // หน้าแรกของฉัน
   const dflt = vis.some(t => t.k === home) ? home : vis[0].k;
   // เครื่องที่ยังไม่เคยเลือกแท็บ: เปิดแท็บเริ่มต้นตามการตั้งค่า (เลิกทำทันทีที่ผู้ใช้กดอะไรก็ตาม)

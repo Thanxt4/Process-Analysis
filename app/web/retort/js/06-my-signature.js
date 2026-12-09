@@ -101,7 +101,7 @@ function sigWire(host) {
 function myPanel() {
   const P = MY.p, nav = P.navy || U.navy, amb = P.amber || U.amber, sc = myScale();
   const seg = (k, opts) => `<div class="seg segfit">${opts.map(([v, l]) => `<button data-my="${k}" data-v="${v}" class="${(P[k] || "") === v ? "on" : ""}">${l}</button>`).join("")}</div>`;
-  const tabs = (S.role === "sup" ? U.tabs.filter(t => t.show) : U.tabs.filter(t => (S.role === "en" ? EN_TABS : STAFF_TABS).includes(t.k)));
+  const tabs = rtNoHidden(S.role === "sup" ? U.tabs.filter(t => t.show) : U.tabs.filter(t => (S.role === "en" ? EN_TABS : STAFF_TABS).includes(t.k)));
   modal("", box => {
     const draw = () => { const P = MY.p, nav = P.navy || U.navy, amb = P.amber || U.amber, sc = myScale();
       box.innerHTML = `<div class="my-h"><div class="av my-av">${esc(initials(S.user))}</div><div><b>ของฉัน</b><small>${MY.acct ? `บัญชี ${esc(MY.acct.name)} (${esc(MY.acct.emp_id)}) · ใช้ได้ทุกเครื่องที่เข้าสู่ระบบบัญชีนี้` : "ตั้งค่าเฉพาะเครื่องนี้ · เข้าสู่ระบบที่หน้าหลักเพื่อใช้กับบัญชีของคุณทุกเครื่อง"}</small></div><button class="tm-x" data-close aria-label="ปิด">${I("x")}</button></div>
