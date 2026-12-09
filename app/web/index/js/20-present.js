@@ -10,7 +10,8 @@ async function prLoad(force){
   PR.busy = true; if(!PR.data || PR.key !== key) $("#prBody").innerHTML = `<p class="muted-s">กำลังโหลด…</p>`;
   try{ const d = await api(`/api/problems?start=${start}&end=${end}${PR.pend ? "" : "&all=1"}`);
     // กระบวนการ Retort&Store ไม่นำมา Present ที่นี่ (Present ที่หน้า Retort Analysis › ผลตรวจ PC / GMP)
-    const rp = d.rt_procs || ["Retort&Store"]; d.rt_n = d.items.filter(x => rp.includes(x.proc)).length; d.items = d.items.filter(x => !rp.includes(x.proc));
+    // ยกเว้นตอนเลือกลูกค้า: หัวข้อของลูกค้า (เช่น MARS) แสดงครบทุกกระบวนการ รวม Retort&Store
+    const rp = d.rt_procs || ["Retort&Store"]; d.rt = d.items.filter(x => rp.includes(x.proc)); d.rt_n = d.rt.length; d.items = d.items.filter(x => !rp.includes(x.proc));
     PR.data = d; PR.key = key; PR.pick = null; PR.lim = PR_LIM; }
   catch(err){ $("#prBody").innerHTML = `<p class="muted-s">โหลดไม่สำเร็จ: ${esc(err.message)}</p>`; }
   finally{ PR.busy = false; }
@@ -51,10 +52,12 @@ function prCols(){
   ];
 }
 const PRV = (c, x) => String(c.v(x) ?? "");
+const prRtOn = () => !!PR.cust && PR.cust !== "none";  // เลือกลูกค้าอยู่ → รวมหัวข้อ Retort&Store ของลูกค้านั้นด้วย
 function prBase(){
   const q = norm(PR.q);
   const cm = x => { if(!PR.cust) return true; const L = custList(x.cust); return PR.cust === "any" ? L.length > 0 : PR.cust === "none" ? !L.length : L.includes(PR.cust); };
-  return (PR.data ? PR.data.items : []).filter(x => (PR.deck === "all" || x.deck === PR.deck) && cm(x)
+  const src = PR.data ? (prRtOn() ? PR.data.items.concat(PR.data.rt || []) : PR.data.items) : [];
+  return src.filter(x => (PR.deck === "all" || x.deck === PR.deck) && cm(x)
     && (PR.reply === "all" || (prState(x) === PR.reply))
     && (!q || norm([x.no, x.name, x.zone, x.plant, x.shift, x.topic, x.note, x.inspector, x.notify_to, x.supervisor, x.cause, x.action, x.remark, x.noti_no, caseLbl(x), x.pd_remark, ...Object.values(x.pdr || {}).map(v => typeof v === "string" ? v : ""), ...((x.pdr || {}).extra || []).map(e => e.v)].join(" ")).includes(q)));
 }
@@ -94,7 +97,8 @@ function prDraw(){
   $("#prSum").innerHTML = (PR.pend ? `<span class="bad"><b>${ic("hourglass", 14)} เคสที่ PD ยังไม่ปิด ทุกวันที่</b> (ย้อนหลังถึง ${thDate(start)})</span>` : `<span>ช่วง <b style="color:var(--navy)">${start === end ? thDate(start) : `${thDate(start)} – ${thDate(end)}`}</b></span>`) + `<span>ทั้งหมด <b style="color:var(--navy)">${L.length}</b> รายการ</span>`
     + `<span class="bad">พบปัญหา <b>${n}</b></span><span class="ok">ปกติ <b>${nOk}</b></span>${nNa ? `<span>ไม่มีกิจกรรม <b>${nNa}</b></span>` : ""}`
     + `<span class="ok">ปิดเคสแล้ว <b>${done}</b></span><span>ยังไม่ปิดเคส <b>${n - done}</b></span>`
-    + `<span title="Present ที่หน้า Retort Analysis › ผลตรวจ PC / GMP">ไม่รวม ${esc((PR.data.rt_procs || ["Retort&Store"]).join(", "))}${PR.data.rt_n ? ` <b>${PR.data.rt_n}</b> รายการ` : ""} · ดูที่ Retort Analysis</span>`;
+    + (prRtOn() ? `<span title="เลือกลูกค้าอยู่ จึงแสดงหัวข้อของลูกค้าทุกกระบวนการ">รวม ${esc((PR.data.rt_procs || ["Retort&Store"]).join(", "))} ของลูกค้านี้แล้ว</span>`
+      : `<span title="Present ที่หน้า Retort Analysis › ผลตรวจ PC / GMP">ไม่รวม ${esc((PR.data.rt_procs || ["Retort&Store"]).join(", "))}${PR.data.rt_n ? ` <b>${PR.data.rt_n}</b> รายการ` : ""} · ดูที่ Retort Analysis หรือเลือกลูกค้าเพื่อรวม</span>`);
   if(!L.length){ $("#prBody").innerHTML = `<div class="pr-empty">ไม่พบรายการในช่วง/ตัวกรองที่เลือก</div>`; prFit(); return; }
   if(PR.view === "slide") return prDrawPick(L);
   if(prCardMode()) return prDrawCards(L);
