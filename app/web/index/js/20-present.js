@@ -225,38 +225,26 @@ ${x.late ? kv("หมายเหตุการส่ง", "ส่งย้อ�
       <div class="pc-sec pd"><b>สถานะเคส (PD) ${prStateTag(x, 1)}</b>${x.pd_remark ? `<p><i>Remark (PD):</i> ${esc(x.pd_remark)}</p>` : ""}${pdrEmpty(d) ? (cbxCan() ? `<p class="muted-s">ยังไม่ปิดเคส · ถ่ายรูป / วิดีโอแล้วกดปิดเคสได้ตรงนี้</p>${closeBox(x.sid)}` : `<p class="muted-s">ยังไม่ปิดเคส · แผนก PD หรือ QC เป็นผู้ถ่ายรูป / วิดีโอและปิดเคส</p>`) : pdrReadHtml(d, !big) + cbxReopen(x.sid)}</div>
     </div></div>`;
 }
-/* หน้าปก Present: สรุปปัญหาที่พบ (ภาพรวมช่วงที่เลือก · KPI · สัดส่วนประเภท · พื้นที่ / กระบวนการที่พบมาก · รายการเรื่อง) */
+/* หน้าปก Present: รายงานปัญหา Process Control & GMP (หน้าปกนำเสนอ · ช่วงวันที่ · ลูกค้า · ยอดรวมแยกพื้นที่) */
 function prCoverHtml(L, start, end, days){
-  const n = L.length;
-  const deckN = y => y.deck === "gmp" ? "GMP" : y.deck === "retort" ? "Retort" : "Process Control", deckK = y => y.deck === "gmp" ? "gmp" : y.deck === "retort" ? "rt" : "pc";
-  const procN = y => y.extra || (y.topic && !y.no) ? "หัวข้อเพิ่มเติม" : y.proc || "ไม่ระบุกระบวนการ";
-  const cnt = f => { const m = new Map(); L.forEach(y => { const k = f(y); m.set(k, (m.get(k) || 0) + 1); }); return [...m.entries()].sort((a, b) => b[1] - a[1]); };
-  const decks = cnt(deckN), zones = cnt(y => y.zone || "-"), procs = cnt(procN), nz = zones.length;
-  const rng = days.length === 1 ? thDate(days[0]) : `${thDate(days[0] || start)} – ${thDate(days[days.length - 1] || end)}`;
-  const ZK = ["k4", "k2", "k5", "k3", "k6"];
-  const DC = {"GMP": "#2563eb", "Process Control": "#f97316", "Retort": "#8b5cf6"};
-  let off = 0; const ring = decks.map(([k, v]) => { const p = v / (n || 1) * 100, len = Math.max(.01, p - (decks.length > 1 ? .8 : 0));
-    const c = `<circle r="15.9155" cx="21" cy="21" fill="none" stroke="${DC[k] || "#94a3b8"}" stroke-width="5" stroke-linecap="butt" stroke-dasharray="${len.toFixed(2)} ${(100 - len).toFixed(2)}" stroke-dashoffset="${(25 - off).toFixed(2)}"/>`; off += p; return c; }).join("");
-  const bars = (rows, cls) => { const mx = rows[0] ? rows[0][1] : 1; return rows.slice(0, 5).map(([k, v], i) => `<li style="--d:${i * 60}ms"><div><span>${esc(k)}</span><b>${v}</b></div><i><u class="${cls}" style="width:${Math.max(6, v / mx * 100)}%"></u></i></li>`).join(""); };
-  const NI = 12, card = (y, k) => `<button type="button" class="pfc-c ${deckK(y)} ${prState(y) === "wait" ? "w" : "ok"}" data-pfgo="${k}" style="--d:${Math.min(k, 11) * 45}ms">
-      <em>${k + 1}</em><div><b>${esc(prTitle(y))}</b><span>${caseLbl(y) ? `<s>${esc(caseLbl(y))}</s>` : ""}<i class="dk">${deckN(y)}</i>${esc(y.zone || "")} · ${thDate(y.round)}</span></div>
-      <small>${prState(y) === "wait" ? "รอปิด" : "ปิดแล้ว"}</small></button>`;
-  return `<div class="pfc">
-    <div class="pfc-hero"><div class="pfc-glow a"></div><div class="pfc-glow b"></div>
-      <div class="pfc-ht"><small>PROCESS CONTROL &amp; GMP${CFG.factory ? ` · ${esc(CFG.factory)}` : ""}</small><h1>สรุปปัญหาที่พบ</h1>
-        <p><span class="pfc-cal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>${rng}</span><span>${days.length || 1} วัน</span><span>${nz} พื้นที่</span></p></div>
-</div>
-    <div class="pfc-k" style="--n:${Math.min(4, nz + 1)}">
-      <div class="k1"><span>ปัญหาที่พบทั้งหมด</span><b>${n}</b><small>ทุกพื้นที่ในช่วงนี้</small></div>
-      ${[...zones].sort((a, b) => String(a[0]).localeCompare(String(b[0]), "th", {numeric: true})).map(([z, v], i) => `<div class="${ZK[i % ZK.length]}"><span>${esc(z)}</span><b>${v}</b><small>ปัญหา · ${Math.round(v / (n || 1) * 100)}% ของทั้งหมด</small></div>`).join("")}</div>
-    <div class="pfc-g">
-      <div class="pfc-p"><h3>สัดส่วนตามประเภท</h3><div class="pfc-dn"><div class="pfc-dw"><svg viewBox="0 0 42 42">${ring}</svg><div><b>${n}</b><span>เรื่อง</span></div></div>
-        <ul>${decks.map(([k, v]) => `<li><i style="background:${DC[k] || "#94a3b8"}"></i><span>${esc(k)}</span><b>${v}</b><em>${Math.round(v / (n || 1) * 100)}%</em></li>`).join("")}</ul></div></div>
-      <div class="pfc-p"><h3>พื้นที่ที่พบมากสุด</h3><ul class="pfc-b">${bars(zones, "z")}</ul></div>
-      <div class="pfc-p"><h3>กระบวนการที่พบมากสุด</h3><ul class="pfc-b">${bars(procs, "p")}</ul></div></div>
-    <div class="pfc-l"><h3>รายการเรื่องที่จะนำเสนอ <small>แตะเพื่อไปที่เรื่องนั้น</small></h3>
-      <div class="pfc-cs">${L.slice(0, NI).map(card).join("")}</div>
-      ${n > NI ? `<p class="pfc-more">และอีก <b>${n - NI}</b> เรื่อง · กด › เพื่อเริ่มนำเสนอ</p>` : ""}</div></div>`;
+  const n = L.length, m = new Map(); L.forEach(y => { const z = y.zone || "-"; m.set(z, (m.get(z) || 0) + 1); });
+  const zones = [...m.entries()].sort((a, b) => String(a[0]).localeCompare(String(b[0]), "th", {numeric: true}));
+  const d1 = days[0] || start, d2 = days[days.length - 1] || end, rng = d1 === d2 ? thDate(d1) : `${thDate(d1)} – ${thDate(d2)}`;
+  const cu = PR.cust && PR.cust !== "any" && PR.cust !== "none" ? custTxt(PR.cust) : "";
+  const ic = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6a1 1 0 0 1 1 1v1H8V5a1 1 0 0 1 1-1z"/><path d="M16 5h2a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2"/><path d="m8.5 13.5 2.3 2.3 4.7-4.8"/></svg>';
+  return `<div class="pfc"><div class="pfc-bg"><i class="g1"></i><i class="g2"></i><i class="g3"></i><i class="st"></i></div>
+    <div class="pfc-art"><i class="r1"></i><i class="r2"></i><i class="r3"></i><div class="pfc-ic">${ic}</div></div>
+    <div class="pfc-in">
+      <div class="pfc-top"><span class="pfc-brand">${esc(CFG.factory || "QA")}</span><span>QUALITY ASSURANCE · PROBLEM REPORT</span></div>
+      <div class="pfc-main">
+        <p class="pfc-kick">รายงานปัญหา</p>
+        <h1>Process Control<br><em>&amp; GMP</em></h1>
+        <div class="pfc-line"></div>
+        <div class="pfc-meta"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>${rng}</span>${cu ? `<span>ลูกค้า: ${esc(cu)}</span>` : ""}</div>
+      </div>
+      <div class="pfc-st"><div class="tot"><b>${n}</b><span>ปัญหาที่พบทั้งหมด</span></div>${zones.map(([z, v]) => `<div><b>${v}</b><span>${esc(z)}</span></div>`).join("")}
+        <p class="pfc-go">กด <kbd>›</kbd> เพื่อเริ่มนำเสนอ</p></div>
+    </div></div>`;
 }
 function prFullDraw(){
   const L = PF.list, cov = PF.i < 0, x = cov ? null : L[PF.i], n = L.length;
