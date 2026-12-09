@@ -301,6 +301,9 @@ function bdRetDetail(ret, cat, rank, host) {
   const list = (rows, tot, n, cur) => rows.map(([k, v], i) => bar(k, v, tot, rows[0][1], (i >= n ? "more " : "") + (k === cur ? "cur" : ""))).join("");
   const more = (rows, n, what) => rows.length > n ? `<button type="button" class="bdr-more" data-bdmore>${I("plus")}ดูอีก ${rows.length - n} ${what}</button>` : "";
   const NC = 5, NO = 6, NH = 8;
+  // ปัญหาทั้งหมดของหม้อ: ใต้แต่ละปัญหาแสดงทุกสาเหตุที่พบ (มากไปน้อย)
+  const pcz = k => { const its = L.filter(x => (catById(x.category)?.name || "หัวข้อที่ถูกลบ") === k), cs = bdCount(its, x => causeText(x) || BD_NOCAUSE);
+    return `<p class="bdr-cz">${cs.map(([c, n]) => `<span class="${c === BD_NOCAUSE ? "nc" : ""}" title="${esc(c)}: ${n} ครั้ง">${esc(c)}<b>${n}</b></span>`).join("")}</p>`; };
   // สาเหตุ: เฉพาะที่ตั้งไว้ในกลุ่มของปัญหานี้ (ตัวเลือกหน้างาน) · ที่เหลือรวมเป็น "อื่นๆ"
   const CG = (catById(cat)?.causes || []).filter(Boolean), inG = x => CG.includes(causeText(x));
   const byC = new Map(); A.filter(inG).forEach(x => { const k = causeText(x); if (!byC.has(k)) byC.set(k, []); byC.get(k).push(x); });
@@ -326,7 +329,7 @@ function bdRetDetail(ret, cat, rank, host) {
         <div class="bdr-ax"><span>${dmy(R.from)}</span><span>${dmy(R.to)}</span></div></section>
       <div class="bdr-g">
         <section class="bdr-sec c1"><h3>${I("target")}สาเหตุที่พบ <small>ตามกลุ่มสาเหตุที่ตั้งไว้ · แตะเพื่อดูแต่ละครั้ง</small></h3><ul class="bdr-b bdr-cg">${cgHtml}</ul></section>
-        <section class="bdr-sec c2"><h3>${I("pie")}ปัญหาทั้งหมดของ ${esc(ret)} <small>${L.length} ครั้ง</small></h3><ul class="bdr-b">${list(others, L.length, NO, nm)}</ul>${more(others, NO, "หัวข้อ")}</section></div>
+        <section class="bdr-sec c2"><h3>${I("pie")}ปัญหาทั้งหมดของ ${esc(ret)} <small>${L.length} ครั้ง</small></h3><ul class="bdr-b bdr-pc">${others.map(([k, v], i) => bar(k, v, L.length, others[0][1], (i >= NO ? "more " : "") + (k === nm ? "cur" : "")).replace(/<\/li>$/, pcz(k) + "</li>")).join("")}</ul>${more(others, NO, "หัวข้อ")}</section></div>
       <section class="bdr-sec bdr-his"><h3>${I("list")}ประวัติการเกิด <small>${A.length} ครั้ง · ใหม่ → เก่า · แตะเพื่อดูบันทึก</small></h3>
         <div class="bdr-l">${H.slice(0, NH).map(row).join("")}</div>
         ${H.length > NH ? `<button type="button" class="bdr-more" id="bdrAll">${I("list")}ดูทั้งหมด ${H.length} ครั้ง</button>` : ""}</section>`;

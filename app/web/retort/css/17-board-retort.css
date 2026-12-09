@@ -209,3 +209,11 @@ body.op-on .bd-grid>.bd-card{z-index:auto!important}
 .bht.r1{--a:#dc2626;--b:#f43f5e;--t:#fff1f2}.bht.r2{--a:#ea580c;--b:#f59e0b;--t:#fff7ed}.bht.r3{--a:#059669;--b:#10b981;--t:#ecfdf5}
 .bht.r4{--a:#2563eb;--b:#0ea5e9;--t:#eff6ff}.bht.r5{--a:#7c3aed;--b:#c026d3;--t:#f5f3ff}
 .bht{border-color:color-mix(in srgb,var(--a) 28%,#fff)}
+
+/* ปัญหาทั้งหมดของหม้อ: สาเหตุทุกตัวใต้แต่ละปัญหา */
+.bdr-pc{gap:12px}
+.bdr-pc .bdr-cz{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0 0}
+.bdr-pc .bdr-cz span{display:inline-flex;align-items:center;gap:5px;max-width:100%;padding:2px 4px 2px 9px;border-radius:99px;background:#f1f5f9;border:1px solid #e2e8f0;font-size:12px;font-weight:600;color:#334155;white-space:normal;overflow:visible;overflow-wrap:anywhere}
+.bdr-pc .bdr-cz span b{flex:none;min-width:18px;text-align:center;padding:0 6px;border-radius:99px;background:#fff;color:#0f172a;font-size:11.5px;font-weight:800}
+.bdr-pc .bdr-cz span.nc{color:#94a3b8;font-style:italic}
+.bdr-pc li.cur .bdr-cz span{margin-right:0;font-weight:600;background:#eef2ff;border-color:#c7d2fe;color:#3730a3}
