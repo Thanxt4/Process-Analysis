@@ -162,7 +162,7 @@ function viewBoard() {
     </div>
     <p class="bd-foot">Top ${N}: เปลี่ยนจำนวนอันดับได้ที่หน้า <b>ตั้งค่า → Dashboard</b> · กดชื่อปัญหาในหน้า วิเคราะห์ เพื่อดูรายละเอียดเพิ่ม</p></div>`;
   bdWatch();
-  $("#main").onclick = e => { if (e.target.closest("[data-bdop]")) { bdOnePage(); return; } if (e.target.closest("[data-bhtx]")) { bhtExpand(); return; } const rb = e.target.closest("[data-bdret]"); if (rb) { bdRetDetail(rb.dataset.bdret, rb.dataset.bdcat, ((rb.closest(".bdp-col, .bht") || {}).className || "").match(/\br(\d)\b/)?.[1]); return; }
+  $("#main").onclick = e => { if (e.target.closest("[data-bdop]")) { bdOnePage(); return; } if (e.target.closest("[data-bhtx]")) { bhtExpand(); return; } const rb = e.target.closest("[data-bdret]"); if (rb) { bdRetDetail(rb.dataset.bdret, rb.dataset.bdcat, ((rb.closest(".bdp-col, .bht, .bht-c") || {}).className || "").match(/\br(\d)\b/)?.[1]); return; }
     const b = e.target.closest(".bd-seg [data-v]"); if (!b) return; const k = b.parentElement.dataset.bd;
     BD[k] = b.dataset.v; lsSet("rt_bd_" + k, BD[k]);
     if (k === "range" && BD.range === "custom" && !(BD.from && BD.to)) { BD.to = todayISO(); BD.from = addDays(BD.to, -29); lsSet("rt_bd_from", BD.from); lsSet("rt_bd_to", BD.to); }
@@ -177,7 +177,7 @@ let BD_LT = 0, BD_RO = null;
 // Infographic: 5 หม้อที่ Hold บ่อยสุด · แต่ละหม้อ = ปัญหาที่ทำให้ Hold + สาเหตุหลัก · แตะเพื่อดูรายละเอียดหม้อ
 // Infographic: 5 หม้อที่พบปัญหามากที่สุด · แต่ละหม้อ = ปัญหาหลัก + สาเหตุ · แตะเพื่อดูรายละเอียดหม้อ
 function bdHoldTop(L, q, fmt, PV) {
-  L = L.filter(x => x.retort); const RG = bdRange(), DAY = 864e5, d0 = new Date(RG.from), nd = Math.max(1, Math.round((new Date(RG.to) - d0) / DAY) + 1), pv = bdCount((PV || []).filter(x => x.retort), x => x.retort), pvm = new Map(pv); const R = bdCount(L, x => x.retort).slice(0, 5); if (!R.length) return "";
+  L = L.filter(x => x.retort); const RG = bdRange(), DAY = 864e5, d0 = new Date(RG.from), nd = Math.max(1, Math.round((new Date(RG.to) - d0) / DAY) + 1), pv = bdCount((PV || []).filter(x => x.retort), x => x.retort), pvm = new Map(pv); const RA = bdCount(L, x => x.retort), R = RA.slice(0, 5); if (!R.length) return "";
   const mx = R[0][1];
   const card = ([ret, n], i) => { const A = L.filter(x => x.retort === ret), Hd = A.filter(x => x.impact === "hold");
     const P = bdCount(A, x => x.category).slice(0, 3);
@@ -201,8 +201,19 @@ function bdHoldTop(L, q, fmt, PV) {
       ${pg.length ? `<div class="bht-pg"><small>โปรแกรมที่พบบ่อย</small>${pg.map(([k, v]) => `<span>${esc(k)} <s>×${v}</s></span>`).join("")}</div>` : ""}
       ${rec.length ? `<div class="bht-rc"><small>พบล่าสุด</small>${rec.map(x => `<span><b>${dmy(x.date)} ${esc(x.time || "")}</b> ${esc(catById(x.category)?.name || "")}${x.impact === "hold" ? ' <em>Hold</em>' : ""}<i>${esc([causeText(x) || BD_NOCAUSE, x.action ? "แก้ไข: " + x.action : ""].filter(Boolean).join(" · "))}</i></span>`).join("")}</div>` : ""}</button>`; };
   return `<div class="bht-w"><div class="bht-t"><b>${I("target")}5 หม้อที่พบปัญหามากที่สุด</b><small>ปัญหาหลัก · สาเหตุ · % = สัดส่วนของปัญหาทั้งหมด · แตะเพื่อดูรายละเอียดหม้อ</small><button type="button" class="bht-x" data-bhtx="1">${I("expand")}ขยาย</button></div>
-    <div class="bht-g5">${R.map(card).join("")}</div></div>`;
+    <div class="bht-g5">${R.map(card).join("")}</div>${bhtSearch(L, RA)}</div>`;
 }
+// ค้นหาหม้ออื่น (นอกจาก 5 อันดับแรก): พิมพ์ชื่อหม้อ → แตะเพื่อเปิดรายละเอียดหม้อ
+function bhtSearch(L, RA) {
+  const chip = ([ret, n], i) => { const top = bdCount(L.filter(x => x.retort === ret), x => x.category)[0][0];
+    return `<button type="button" class="bht-c${i < 5 ? " r" + (i + 1) : ""}" data-bdret="${esc(ret)}" data-bdcat="${esc(top)}" data-k="${esc(String(ret).toLowerCase())}"${i < 5 ? " hidden" : ""}><s>#${i + 1}</s>${esc(ret)}<b>${n}</b></button>`; };
+  return `<div class="bht-sr"><div class="bht-sh"><label>${I("search")}<input type="search" data-bhts placeholder="ค้นหาหม้ออื่น เช่น RC12" autocomplete="off"></label><small>${RA.length > 5 ? `หม้ออื่นอีก ${RA.length - 5} หม้อ · เรียงตามจำนวนปัญหา` : "มีแค่หม้อใน 5 อันดับแรก · พิมพ์เพื่อค้นหา"}</small></div>
+    <div class="bht-cs">${RA.map(chip).join("")}<p class="bht-no" hidden>ไม่พบหม้อนี้ในช่วงที่เลือก</p></div></div>`;
+}
+document.addEventListener("input", e => { const q = e.target.closest && e.target.closest("[data-bhts]"); if (!q) return;
+  const w = q.closest(".bht-sr"), v = q.value.trim().toLowerCase(); let n = 0;
+  w.querySelectorAll(".bht-c").forEach((b, i) => { const on = v ? b.dataset.k.includes(v) : i >= 5; b.hidden = !on; if (on) n++; });
+  w.querySelector(".bht-no").hidden = n > 0 || !v; });
 // One Page Summary: สรุปการ Hold ทั้งหน้า (KPI · กราฟ · 5 หม้อที่ Hold บ่อย) · พิมพ์ / บันทึก PDF ได้ 1 หน้า A4 แนวนอน
 // ขยาย 5 หม้อที่พบปัญหามากที่สุด เต็มจอ (การ์ดใหญ่ อ่านง่าย · แตะการ์ดเพื่อดูรายละเอียดหม้อ)
 function bhtExpand() {
