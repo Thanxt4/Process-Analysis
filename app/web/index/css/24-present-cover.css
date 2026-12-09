@@ -45,3 +45,25 @@
 .pfc-go kbd{display:inline-block;padding:1px 8px;margin:0 3px;border-radius:6px;border:1px solid #93c5fd;font:inherit;color:#2563eb;background:#fff}
 @media(max-width:900px){.pfc-art{width:60vw;right:-18vw;top:28%;opacity:.55}.pfc-main{max-width:none}.pfc-in{padding:26px 24px 24px}.pfc-go{display:none}.pfc-st>div{min-width:0;flex:1 1 0;padding:12px 14px}.pfc-st>div.tot{flex:none}.pfc-top{letter-spacing:.14em;font-size:11px}}
 @media(prefers-reduced-motion:reduce){.pfc *{animation:none!important}}
+/* ===== พื้นหลังเคลื่อนไหว ===== */
+@keyframes pfcD1{0%,100%{transform:translate(0,0) scale(1)}33%{transform:translate(-90px,70px) scale(1.12)}66%{transform:translate(40px,120px) scale(.92)}}
+@keyframes pfcD2{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(160px,-90px) scale(1.18)}}
+@keyframes pfcD3{0%,100%{transform:translate(0,0)}50%{transform:translate(-180px,-60px)}}
+@keyframes pfcGrid{to{background-position:44px 44px,44px 44px}}
+@keyframes pfcSweep{0%{transform:translateX(-120%) skewX(-18deg)}55%,100%{transform:translateX(320%) skewX(-18deg)}}
+@keyframes pfcRise{0%{transform:translateY(0) scale(.6);opacity:0}12%{opacity:.75}85%{opacity:.5}100%{transform:translateY(calc(-100vh + 60px)) scale(1.1);opacity:0}}
+@keyframes pfcWave{to{transform:translateX(-50%)}}
+@keyframes pfcPulse{0%{transform:scale(1);opacity:.55}100%{transform:scale(1.5);opacity:0}}
+.pfc-bg .g1{animation:pfcD1 18s ease-in-out infinite}
+.pfc-bg .g2{animation:pfcD2 22s ease-in-out infinite}
+.pfc-bg .g3{animation:pfcD3 16s ease-in-out infinite}
+.pfc-bg .st{animation:pfcGrid 6s linear infinite}
+.pfc-bg .sw{top:-20%;bottom:-20%;left:0;width:22%;border-radius:0;filter:blur(8px);background:linear-gradient(90deg,transparent,rgba(255,255,255,.75),transparent);animation:pfcSweep 9s ease-in-out infinite}
+.pfc-bg b{position:absolute;bottom:-20px;left:var(--x);width:var(--s);height:var(--s);border-radius:50%;background:var(--c);opacity:0;
+  box-shadow:0 0 calc(var(--s) * 1.6) var(--c);animation:pfcRise var(--t) linear var(--dl) infinite}
+.pfc-wv{position:absolute;left:0;bottom:0;width:200%;height:28%;animation:pfcWave 20s linear infinite}
+.pfc-wv .w1{fill:rgba(56,189,248,.14)}.pfc-wv .w2{fill:rgba(37,99,235,.1)}
+.pfc-wv path{transform-origin:0 0}
+.pfc-art .r3::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:3px solid rgba(56,189,248,.6);animation:pfcPulse 2.6s ease-out infinite}
+.pfc-art .r2{animation:pfcSpin 40s linear infinite reverse;border-style:dotted}
+@media(prefers-reduced-motion:reduce){.pfc-bg *,.pfc-art *{animation:none!important}}
