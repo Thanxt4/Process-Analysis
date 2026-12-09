@@ -23,3 +23,10 @@
 #zonePick>.roundpick{flex:0 0 auto;order:1;margin-bottom:12px}
 #zonePick>.search{flex:1 1 280px;order:2;min-width:0}
 #zonePick>.search input{width:100%}
+
+/* เลือกรอบจากปฏิทิน (ปุ่มข้างรายการรอบ) */
+.roundpick .rp-cal{position:relative;flex:none;display:inline-flex;align-items:center;gap:6px;min-height:46px;padding:0 14px;border:1.5px solid var(--bd,#cbd5e1);border-radius:14px;background:#fff;color:var(--blue-700,#1d4ed8);font-size:15px;font-weight:800;cursor:pointer;box-shadow:var(--sh1,none)}
+.roundpick .rp-cal svg{width:18px;height:18px;flex:none}
+.roundpick .rp-cal:hover{background:#eff6ff}
+.roundpick .rp-cal input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0!important;padding:0!important;min-height:0!important}
+@media (max-width:520px){.roundpick .rp-cal span{display:none}.roundpick .rp-cal{padding:0 12px}}
