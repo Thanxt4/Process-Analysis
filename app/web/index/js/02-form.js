@@ -1,17 +1,18 @@
 /* ---------- form tab ---------- */
 function renderRoundPicker(){
-  if(!formRound || !canEdit(formRound)) formRound = CFG.current_round;
+  if(!formRound || formRound > CFG.current_round) formRound = CFG.current_round;  // ย้อนดูได้ทุกวัน (ส่ง/แก้ได้เฉพาะในช่วงย้อนหลังที่ตั้งไว้)
   const n = CFG.backdate_days ?? 7, opts = [];
   for(let i = 0; i <= n; i++){
     const d = new Date(CFG.current_round+"T00:00:00"); d.setDate(d.getDate()-i);
     const iso = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
     opts.push(`<option value="${iso}" ${iso===formRound?"selected":""}>${i===0?"รอบปัจจุบัน · ":""}${thDate(iso)}${i===1?" (เมื่อวาน)":""}</option>`);
   }
+  if(!canEdit(formRound)) opts.push(`<option value="${formRound}" selected>${thDate(formRound)} (ดูอย่างเดียว)</option>`);  // วันที่เลือกจากปฏิทิน เกินช่วงส่งย้อนหลัง
   $("#formRoundSel").innerHTML = opts.join("");
-  const cal = $("#formRoundDate"); if(cal){ const last = opts.length ? opts[opts.length-1].match(/value="([^"]+)"/)[1] : CFG.current_round; cal.min = last; cal.max = CFG.current_round; cal.value = formRound; }
-  const late = formRound !== CFG.current_round;
-  $("#lateBar").hidden = !late;
-  if(late) $("#lateBar").textContent = `กำลังส่งย้อนหลังของรอบ ${thDate(formRound)} — ข้อมูลจะไปอยู่ในรอบนั้น และสไลด์ของรอบนั้นจะอัปเดตให้อัตโนมัติ`;
+  const cal = $("#formRoundDate"); if(cal){ cal.removeAttribute("min"); cal.max = CFG.current_round; cal.value = formRound; }
+  const late = formRound !== CFG.current_round, ro = !canEdit(formRound);
+  $("#lateBar").hidden = !late; $("#lateBar").classList.toggle("ro", ro);
+  if(late) $("#lateBar").textContent = ro ? `กำลังดูรอบ ${thDate(formRound)} — ดูอย่างเดียว (ส่ง / แก้ไขย้อนหลังได้ไม่เกิน ${n} วัน)` : `กำลังส่งย้อนหลังของรอบ ${thDate(formRound)} — ข้อมูลจะไปอยู่ในรอบนั้น และสไลด์ของรอบนั้นจะอัปเดตให้อัตโนมัติ`;
 }
 let fQuery = "";
 function renderSearch(){
@@ -35,8 +36,10 @@ $("#searchResults").addEventListener("click", e => { const b = e.target.closest(
 // เลือกวันจากปฏิทิน (ย้อนหลังได้ตามที่ตั้งไว้) → เหมือนเลือกในรายการ
 $("#formRoundDate").addEventListener("click", e => { try{ e.target.showPicker(); }catch{} });
 $("#formRoundDate").addEventListener("change", e => { const v = e.target.value, sel = $("#formRoundSel");
-  if(!v) return; if(![...sel.options].some(o => o.value === v)){ toast(`เลือกได้ตั้งแต่ ${thDate(e.target.min)} ถึง ${thDate(e.target.max)}`); e.target.value = formRound; return; }
-  if(v === formRound) return; sel.value = v; sel.dispatchEvent(new Event("change")); });
+  if(!v) return; if(v > CFG.current_round){ toast("เลือกได้ถึงรอบปัจจุบัน"); e.target.value = formRound; return; }
+  if(v === formRound) return;
+  if(![...sel.options].some(o => o.value === v)) sel.insertAdjacentHTML("beforeend", `<option value="${v}">${thDate(v)} (ดูอย่างเดียว)</option>`);
+  sel.value = v; sel.dispatchEvent(new Event("change")); });
 $("#formRoundSel").addEventListener("change", async e => {
   formRound = e.target.value; curZone = null; curGroup = null; curSub = null;
   FSTATUS = formRound !== CFG.current_round ? await api("/api/status?round="+formRound) : null;
