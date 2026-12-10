@@ -262,3 +262,7 @@ body.op-on .bd-grid>.bd-card{z-index:auto!important}
 .bdt-l{font-size:13px;font-weight:700;color:#475569}.bdt-seg{width:auto}.bdt-seg button{white-space:nowrap}
 .bdr-cv{max-width:100%}
 .bd.bdt{grid-column:1/-1;width:100%;min-width:0}
+/* ปุ่มติดตั้งแอป */
+.instbtn{display:inline-flex;align-items:center;gap:6px;font-weight:700}.instbtn.hide{display:none!important}.instbtn svg.i{width:18px;height:18px}
+@media(max-width:600px){.instbtn span{display:none}}
+.inststeps{margin:0;padding-left:22px;display:grid;gap:8px;font-size:15px;line-height:1.5}
