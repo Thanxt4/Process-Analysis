@@ -390,7 +390,7 @@ function bdValChart(A, cat, fkey) {
   const ys = pts.map(p => p.y), mn = Math.min(...ys), mxv = Math.max(...ys), avg = ys.reduce((a, v) => a + v, 0) / ys.length;
   const span = (mxv - mn) || Math.max(1, Math.abs(mxv) * .1), lo = mn - span * .25, hi = mxv + span * .35, fm = v => (Math.round(v * 100) / 100).toLocaleString();
   const n = pts.length, PL = 96, PR = 96, PT = 36, PB = 96, W = Math.max(1400, n * 62 + PL + PR), H = 520;
-  const X = i => PL + (n <= 1 ? (W - PL - PR) / 2 : i * (W - PL - PR) / (n - 1)), Y = v => PT + (H - PT - PB) * (1 - (v - lo) / (hi - lo));
+  const IN = 44, X = i => PL + IN + (n <= 1 ? (W - PL - PR - 2 * IN) / 2 : i * (W - PL - PR - 2 * IN) / (n - 1)), Y = v => PT + (H - PT - PB) * (1 - (v - lo) / (hi - lo));
   let g = ""; const st = 5;
   for (let k = 0; k <= st; k++) { const v = lo + (hi - lo) * k / st; g += `<line x1="${PL}" x2="${W - PR}" y1="${Y(v)}" y2="${Y(v)}" stroke="#e8edf5"/><text x="${PL - 8}" y="${Y(v) + 4}" text-anchor="end" class="ax">${fm(v)}</text>`; }
   g += `<line x1="${PL}" x2="${PL}" y1="${PT}" y2="${H - PB}" stroke="#94a3b8"/><line x1="${PL}" x2="${W - PR}" y1="${H - PB}" y2="${H - PB}" stroke="#94a3b8"/>`;
@@ -398,8 +398,8 @@ function bdValChart(A, cat, fkey) {
   [[mxv, "สูงสุด", "#dc2626", ""], [avg, "เฉลี่ย", "#2563eb", "6 5"], [mn, "ต่ำสุด", "#16a34a", ""]].forEach(([v, t, col, da]) => {
     g += `<line x1="${PL}" x2="${W - PR}" y1="${Y(v)}" y2="${Y(v)}" stroke="${col}" stroke-width="1.6"${da ? ` stroke-dasharray="${da}"` : ""}/><text x="${W - PR + 6}" y="${Y(v) + 4}" class="ax" style="fill:${col}" font-weight="700">${t} ${fm(v)}</text>`; });
   g += `<polyline fill="none" stroke="#475569" stroke-width="2" stroke-linejoin="round" points="${pts.map((p, i) => `${X(i).toFixed(1)},${Y(p.y).toFixed(1)}`).join(" ")}"/>`;
-  pts.forEach((p, i) => { const x = p.x, px = X(i), py = Y(p.y), pg = x.program ? pgTxt(x.program) : "", hold = x.impact === "hold";
-    const ttl = `${dmy(x.date)} ${x.time || ""}${x.shift ? " · กะ " + x.shift : ""} · ${what}: ${fm(p.y)} ${unit}${pg ? " · PG: " + pg : ""}${p.xs ? "" : causeText(x) ? " · " + causeText(x) : ""}`;
+  pts.forEach((p, i) => { const x = p.x, px = X(i), py = Y(p.y), pgl = [...new Set((p.xs || [x]).map(z => z.program).filter(Boolean))].map(pgTxt), pg = pgl.length > 2 ? pgl.slice(0, 2).join(",") + " +" + (pgl.length - 2) : pgl.join(","), hold = (p.xs || [x]).some(z => z.impact === "hold");
+    const ttl = `${dmy(x.date)} ${x.time || ""}${x.shift ? " · กะ " + x.shift : ""} · ${what}: ${fm(p.y)} ${unit}${pgl.length ? " · PG: " + pgl.join(", ") : ""}${p.xs ? "" : causeText(x) ? " · " + causeText(x) : ""}`;
     g += `<g><title>${esc(ttl)}</title><line x1="${px}" x2="${px}" y1="${py}" y2="${H - PB}" stroke="#cbd5e1" stroke-dasharray="2 3"/><circle cx="${px}" cy="${py}" r="6" fill="${hold ? "#ef4444" : "#fff"}" stroke="${hold ? "#b91c1c" : "#2563eb"}" stroke-width="2.5"/>
       <text x="${px}" y="${py - 12}" text-anchor="middle" class="ax" font-weight="700" style="fill:#0f172a">${fm(p.y)}</text>
       <text x="${px}" y="${H - PB + 16}" text-anchor="middle" class="ax" style="fill:${pg ? "#7c3aed" : "#94a3b8"}" font-weight="700">${esc(pg || "–")}</text>
