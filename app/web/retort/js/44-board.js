@@ -415,7 +415,7 @@ function bdRetDetail(ret, cat, rank, host) {
   const causes = bdCount(A, x => causeText(x) || BD_NOCAUSE), others = bdCount(L, x => catById(x.category)?.name || "หัวข้อที่ถูกลบ");
   const shifts = bdCount(A, x => x.shift || "-").sort((p, q) => String(p[0]).localeCompare(String(q[0]))), holds = A.filter(x => x.impact === "hold"), hq = holds.reduce((s, x) => s + (+x.holdQty || 0), 0);
   const R = bdRange(), H = srt(A), last = H[0], DAY = 864e5, ago = last ? Math.round((new Date(todayISO()) - new Date(last.date)) / DAY) : 0;
-  const SH = ["#3b82f6", "#8b5cf6", "#14b8a6", "#f59e0b"];
+  const pgs = bdCount(A, x => x.program || ""), SH = ["#3b82f6", "#8b5cf6", "#14b8a6", "#f59e0b"];
   const bar = (k, v, tot, max, cls = "", ttl = "") => `<li class="${cls}" title="${esc(ttl || k)}"><div><span>${esc(k)}</span><em><b>${v}</b> · ${bdPct(v, tot)}%</em></div><i><u style="width:${Math.max(4, v / max * 100)}%"></u></i></li>`;
   const list = (rows, tot, n, cur) => rows.map(([k, v], i) => bar(k, v, tot, rows[0][1], (i >= n ? "more " : "") + (k === cur ? "cur" : ""))).join("");
   const more = (rows, n, what) => rows.length > n ? `<button type="button" class="bdr-more" data-bdmore>${I("plus")}ดูอีก ${rows.length - n} ${what}</button>` : "";
@@ -432,10 +432,10 @@ function bdRetDetail(ret, cat, rank, host) {
   const cLi = (k, its, cls, sub) => { const id = "c" + Object.keys(CX).length; CX[id] = { its, sub }; return `<li class="bdr-cl ${cls || ""}" data-bdc="${id}" title="${esc(k)}"><div><span>${sub ? I("list") : ""}${esc(k)}</span><em><b>${its.length}</b> · ${bdPct(its.length, A.length)}% <s class="ch">›</s></em></div><i><u style="width:${Math.max(4, its.length / cMax * 100)}%"></u></i><div class="bdr-cx"></div></li>`; };
   const cgHtml = (cRows.map(([k, its]) => cLi(k, its)).join("") + (OT.length ? cLi("อื่นๆ", OT, "ot", [...otC.entries()].sort((p, q) => q[1].length - p[1].length)) : "")) || `<li class="sub">ไม่มีข้อมูล</li>`;
   const row = x => `<button type="button" data-bdi="${esc(x.id)}" class="${x.impact === "hold" ? "hd" : ""}"><span class="d"><b>${dmy(x.date)}</b><small>${esc(x.time || "")}${x.shift ? ` · กะ ${esc(x.shift)}` : ""}</small></span>
-      <span class="c"><b>${esc(causeText(x) || BD_NOCAUSE)}</b>${x.action ? `<small>${I("tool")}${esc(x.action)}</small>` : ""}</span>${x.impact === "hold" ? `<em>${esc(holdTxt(x))}</em>` : ""}<span class="go">›</span></button>`;
+      <span class="c"><b>${esc(causeText(x) || BD_NOCAUSE)}</b>${x.program ? `<small class="bdr-pg">PG: ${esc(pgTxt(x.program))}</small>` : ""}${x.action ? `<small>${I("tool")}${esc(x.action)}</small>` : ""}</span>${x.impact === "hold" ? `<em>${esc(holdTxt(x))}</em>` : ""}<span class="go">›</span></button>`;
   const fill = box => {
     box.innerHTML = `<div class="bdr-hero" style="--a:${ca};--b:${cb}">
-        <div class="bdr-hi"><span class="bdr-pot">${I("thermo")}</span><div><small>${I("calendar")}${dmy(R.from)} – ${dmy(R.to)}</small><h2>${esc(ret)}</h2><span class="bdr-chip">${esc(nm)}</span></div></div>
+        <div class="bdr-hi"><span class="bdr-pot">${I("thermo")}</span><div><small>${I("calendar")}${dmy(R.from)} – ${dmy(R.to)}</small><h2>${esc(ret)}</h2><span class="bdr-chip">${esc(nm)}</span>${pgs.length ? `<span class="bdr-chip bdr-pgc">PG ที่ใช้: ${pgs.map(([k, v]) => `${esc(pgTxt(k))} (${v})`).join(" · ")}</span>` : `<span class="bdr-chip bdr-pgc">ไม่ได้ระบุ PG</span>`}</div></div>
         <button class="tm-x" data-close aria-label="ปิด">${I("x")}</button></div>
       <div class="bdr-k" style="--a:${ca};--b:${cb}">
         <div class="k1"><span class="kl">${I("alert")}เกิดปัญหานี้</span><b>${A.length}<small>ครั้ง</small></b><span class="ks">${bdPct(A.length, allCat)}% ของ "${esc(nm)}" ทุกหม้อ</span><i class="kbar"><u style="width:${Math.max(3, A.length / Math.max(1, allCat) * 100)}%"></u></i></div>
@@ -456,7 +456,7 @@ function bdRetDetail(ret, cat, rank, host) {
       const cl = e.target.closest("[data-bdc]"); if (cl && !e.target.closest(".bdr-cx")) { const d = CX[cl.dataset.bdc], cx = cl.querySelector(".bdr-cx"), on = cl.classList.toggle("open");
         if (on && !cx.innerHTML) cx.innerHTML = d.sub
           ? d.sub.map(([k, its]) => `<details><summary><span>${esc(k)}</span><b>${its.length}</b></summary>${its.slice(0, 50).map(x => `<button type="button" data-bdi="${esc(x.id)}">${dmy(x.date)} ${esc(x.time || "")}${x.shift ? " · กะ " + esc(x.shift) : ""}${x.impact === "hold" ? " · Hold" : ""}</button>`).join("")}</details>`).join("")
-          : srt(d.its).slice(0, 80).map(x => `<button type="button" data-bdi="${esc(x.id)}"><b>${dmy(x.date)}</b> ${esc(x.time || "")}${x.shift ? " · กะ " + esc(x.shift) : ""}${x.action ? ` · <small>${esc(x.action)}</small>` : ""}${x.impact === "hold" ? " <em>Hold</em>" : ""}</button>`).join("");
+          : srt(d.its).slice(0, 80).map(x => `<button type="button" data-bdi="${esc(x.id)}"><b>${dmy(x.date)}</b> ${esc(x.time || "")}${x.shift ? " · กะ " + esc(x.shift) : ""}${x.program ? ` · PG ${esc(pgTxt(x.program))}` : ""}${x.action ? ` · <small>${esc(x.action)}</small>` : ""}${x.impact === "hold" ? " <em>Hold</em>" : ""}</button>`).join("");
         return; }
       const m = e.target.closest("[data-bdmore]"); if (m) { m.previousElementSibling.classList.add("all"); m.remove(); return; }
       if (e.target.closest("#bdrAll")) { box.querySelector(".bdr-l").insertAdjacentHTML("beforeend", H.slice(NH, 300).map(row).join("")); e.target.closest("#bdrAll").remove(); } };
