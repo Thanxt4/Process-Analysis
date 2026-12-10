@@ -267,3 +267,4 @@ body.op-on .bd-grid>.bd-card{z-index:auto!important}
 @media(max-width:600px){.instbtn span{display:none}}
 .inststeps{margin:0;padding-left:22px;display:grid;gap:8px;font-size:15px;line-height:1.5}
 .bdr-pgc{background:#ede9fe!important;color:#5b21b6!important;margin-left:6px}.bdr-pg{display:block;color:#7c3aed;font-weight:700}
+.bdr-pgn{color:#5b21b6}.bdr-pgs .bdr-b{max-height:none}

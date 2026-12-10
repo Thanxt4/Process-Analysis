@@ -415,7 +415,7 @@ function bdRetDetail(ret, cat, rank, host) {
   const causes = bdCount(A, x => causeText(x) || BD_NOCAUSE), others = bdCount(L, x => catById(x.category)?.name || "หัวข้อที่ถูกลบ");
   const shifts = bdCount(A, x => x.shift || "-").sort((p, q) => String(p[0]).localeCompare(String(q[0]))), holds = A.filter(x => x.impact === "hold"), hq = holds.reduce((s, x) => s + (+x.holdQty || 0), 0);
   const R = bdRange(), H = srt(A), last = H[0], DAY = 864e5, ago = last ? Math.round((new Date(todayISO()) - new Date(last.date)) / DAY) : 0;
-  const pgs = bdCount(A, x => x.program || ""), SH = ["#3b82f6", "#8b5cf6", "#14b8a6", "#f59e0b"];
+  const PGU = "__unset", pgName = k => k === PGU ? "ไม่ได้ระบุ PG" : pgTxt(k), pgs = bdCount(A, x => x.program || PGU), SH = ["#3b82f6", "#8b5cf6", "#14b8a6", "#f59e0b"];
   const bar = (k, v, tot, max, cls = "", ttl = "") => `<li class="${cls}" title="${esc(ttl || k)}"><div><span>${esc(k)}</span><em><b>${v}</b> · ${bdPct(v, tot)}%</em></div><i><u style="width:${Math.max(4, v / max * 100)}%"></u></i></li>`;
   const list = (rows, tot, n, cur) => rows.map(([k, v], i) => bar(k, v, tot, rows[0][1], (i >= n ? "more " : "") + (k === cur ? "cur" : ""))).join("");
   const more = (rows, n, what) => rows.length > n ? `<button type="button" class="bdr-more" data-bdmore>${I("plus")}ดูอีก ${rows.length - n} ${what}</button>` : "";
@@ -435,7 +435,7 @@ function bdRetDetail(ret, cat, rank, host) {
       <span class="c"><b>${esc(causeText(x) || BD_NOCAUSE)}</b>${x.program ? `<small class="bdr-pg">PG: ${esc(pgTxt(x.program))}</small>` : ""}${x.action ? `<small>${I("tool")}${esc(x.action)}</small>` : ""}</span>${x.impact === "hold" ? `<em>${esc(holdTxt(x))}</em>` : ""}<span class="go">›</span></button>`;
   const fill = box => {
     box.innerHTML = `<div class="bdr-hero" style="--a:${ca};--b:${cb}">
-        <div class="bdr-hi"><span class="bdr-pot">${I("thermo")}</span><div><small>${I("calendar")}${dmy(R.from)} – ${dmy(R.to)}</small><h2>${esc(ret)}</h2><span class="bdr-chip">${esc(nm)}</span>${pgs.length ? `<span class="bdr-chip bdr-pgc">PG ที่ใช้: ${pgs.map(([k, v]) => `${esc(pgTxt(k))} (${v})`).join(" · ")}</span>` : `<span class="bdr-chip bdr-pgc">ไม่ได้ระบุ PG</span>`}</div></div>
+        <div class="bdr-hi"><span class="bdr-pot">${I("thermo")}</span><div><small>${I("calendar")}${dmy(R.from)} – ${dmy(R.to)}</small><h2>${esc(ret)}</h2><span class="bdr-chip">${esc(nm)}</span><span class="bdr-chip bdr-pgc">PG ที่ใช้: ${pgs.map(([k, v]) => `${esc(pgName(k))} (${v})`).join(" · ")}</span></div></div>
         <button class="tm-x" data-close aria-label="ปิด">${I("x")}</button></div>
       <div class="bdr-k" style="--a:${ca};--b:${cb}">
         <div class="k1"><span class="kl">${I("alert")}เกิดปัญหานี้</span><b>${A.length}<small>ครั้ง</small></b><span class="ks">${bdPct(A.length, allCat)}% ของ "${esc(nm)}" ทุกหม้อ</span><i class="kbar"><u style="width:${Math.max(3, A.length / Math.max(1, allCat) * 100)}%"></u></i></div>
@@ -444,6 +444,9 @@ function bdRetDetail(ret, cat, rank, host) {
         <div class="${holds.length ? "h" : "ok"}"><span class="kl">${I("tag")}Hold สินค้า</span><b>${holds.length}<small>ครั้ง</small></b><span class="ks">${holds.length ? (hq ? `รวม ${Number(hq).toLocaleString()} ${esc(holds[0].holdUnit || "")}` : "มีการ Hold") : "ไม่มีการ Hold"}</span></div>
         <div><span class="kl">${I("calendar")}เกิดล่าสุด</span><b class="sm">${last ? dmy(last.date) : "-"}</b><span class="ks">${last ? (ago <= 0 ? "วันนี้" : ago === 1 ? "เมื่อวาน" : `${ago} วันก่อน`) + (last.time ? ` · ${esc(last.time)} น.` : "") : ""}</span></div></div>
       <section class="bdr-sec bdr-tr" style="--a:${ca};--b:${cb}"><h3>${I("chart")}กราฟรายละเอียด <small>ทุกครั้งที่เกิด ${A.length} ครั้ง · วันที่ทุกจุดอยู่ใต้แกน · PG ที่ใช้อยู่เหนือวันที่ · เลื่อนซ้าย-ขวาได้</small></h3><div id="bdrChart">${bdValChart(A, cat)}</div></section>
+      <section class="bdr-sec bdr-pgs"><h3>${I("target")}โปรแกรม (PG) ที่ใช้ตอนเกิดปัญหา <small>${A.length} ครั้ง · ${pgs.length} โปรแกรม · มาจากช่อง "โปรแกรมที่ใช้"</small></h3>
+        <ul class="bdr-b">${pgs.map(([k, v], i) => { const its = A.filter(x => (x.program || PGU) === k), h = its.filter(x => x.impact === "hold").length, lt = srt(its)[0];
+          return `<li title="${esc(pgName(k))}"><div><span><b class="bdr-pgn">${esc(pgName(k))}</b>${its[0]?.programDoc ? ` <small>(${esc(its[0].programDoc)})</small>` : ""}</span><em><b>${v}</b> ครั้ง · ${bdPct(v, A.length)}%${h ? ` · Hold ${h}` : ""} · ล่าสุด ${lt ? dmy(lt.date) : "-"}</em></div><i><u style="width:${Math.max(4, v / pgs[0][1] * 100)}%;background:${k !== PGU ? "#7c3aed" : "#94a3b8"}"></u></i></li>`; }).join("")}</ul></section>
       <div class="bdr-g">
         <section class="bdr-sec c1"><h3>${I("target")}รายละเอียดในแต่ละรอบ <small>แตะเพื่อดูแต่ละครั้ง</small></h3><ul class="bdr-b bdr-cg">${cgHtml}</ul></section>
         <section class="bdr-sec c2"><h3>${I("pie")}ปัญหาทั้งหมดของ ${esc(ret)} <small>${L.length} ครั้ง</small></h3><ul class="bdr-b bdr-pc">${others.map(([k, v], i) => bar(k, v, L.length, others[0][1], (i >= NO ? "more " : "") + (k === nm ? "cur" : "")).replace(/<\/li>$/, pcz(k) + "</li>")).join("")}</ul>${more(others, NO, "หัวข้อ")}</section></div>
