@@ -96,6 +96,17 @@ function bdProblems(L, rows, prevMap, total, lastMap) {
 const BD_TGRPS = [["all", "ทุกหม้อ"], ["PF1", "PF1"], ["PF2", "PF2"], ["RP", "RP"], ["RA", "RA"], ["RS", "RS"], ["RT", "RT"], ["RC", "RC"]];
 const BD_TSORTS = [["count", "จำนวนมาก → น้อย"], ["name", "ชื่อหม้อ (RP→RA→RS→RT→RC)"], ["latest", "เกิดล่าสุด"]];
 const BD_TCOL = ["#ef4444", "#2563eb", "#16a34a", "#f59e0b", "#8b5cf6", "#0ea5e9", "#ec4899", "#14b8a6", "#84cc16", "#f97316", "#6366f1", "#64748b"];
+/* กราฟ "โปรแกรม (PG) ที่ใช้ตอนเกิดปัญหา" ของปัญหาหนึ่งข้อ (หน้าเต็มแนวโน้ม) · ใต้แต่ละ PG = หม้อที่ใช้ PG นั้นตอนเกิดปัญหา */
+function bdPgCard(L, shownRets) {
+  if (!L.length) return "";
+  const PGU = "__unset", nameOf = k => k === PGU ? "ไม่ได้ระบุ PG" : pgTxt(k), key = x => x.program || PGU, rows = bdCount(L, key), mx = rows[0][1];
+  const lastOf = a => a.reduce((m, x) => `${x.date || ""} ${x.time || ""}` > m ? `${x.date || ""} ${x.time || ""}` : m, "").split(" ")[0];
+  return `<div class="card bdt-card bdt-pg"><div class="bd-h"><span class="bd-ic" style="--c:#7c3aed">${I("target")}</span><div><b>โปรแกรม (PG) ที่ใช้ตอนเกิดปัญหา</b><small>${L.length} ครั้ง · ${rows.length} โปรแกรม · มาจากช่อง "โปรแกรมที่ใช้" · ตามกลุ่มหม้อที่เลือก</small></div></div>
+    <ul class="bdr-b bdt-pgl">${rows.map(([k, v]) => { const its = L.filter(x => key(x) === k), h = its.filter(x => x.impact === "hold").length, rr = bdCount(its, x => x.retort || BD_NORET);
+      return `<li><div><span><b class="bdr-pgn">${esc(nameOf(k))}</b>${its[0].programDoc ? ` <small>(${esc(its[0].programDoc)})</small>` : ""}</span><em><b>${v}</b> ครั้ง · ${bdPct(v, L.length)}%${h ? ` · Hold ${h}` : ""} · ล่าสุด ${dmy(lastOf(its))}</em></div>
+        <i><u style="width:${Math.max(4, v / mx * 100)}%;background:${k === PGU ? "#94a3b8" : "#7c3aed"}"></u></i>
+        <p class="bdt-pgr">${rr.slice(0, 8).map(([r, n]) => `<span>${esc(r)}<b>${n}</b></span>`).join("")}${rr.length > 8 ? `<span>+${rr.length - 8} หม้อ</span>` : ""}</p></li>`; }).join("")}</ul></div>`;
+}
 function bdProbTrend(cat) {
   BD.tcat = cat; window.scrollTo(0, 0);
   const R = bdRange(), nm = catById(cat)?.name || "หัวข้อที่ถูกลบ", all = (BD._L && BD._L.length ? BD._L : bdItems(R.from, R.to)).filter(x => x.category === cat);
@@ -123,7 +134,7 @@ function bdProbTrend(cat) {
       <div><b>แนวโน้มปัญหา: ${esc(nm)}</b><span>${dmy(R.from)} – ${dmy(R.to)}${BD.plant !== "all" ? " · " + esc(BD.plant) : ""} · รวม ${L.length} ครั้ง · ${nAll} หม้อ${step > 1 ? " · จุดละ 7 วัน" : " · จุดละ 1 วัน"}</span></div></div>
     <div class="bdt-f"><span class="bdt-l">แสดง</span>${seg("scope", [["top5", "Top 5 หม้อ"], ["all", "หม้อทั้งหมด"]], BD.tscope)}<span class="bdt-l">กลุ่ม</span>${seg("grp", BD_TGRPS, BD.tgrp)}<span class="bdt-l">เรียง</span>${seg("sort", BD_TSORTS, BD.tsort)}</div>
     <div class="card bdt-card">${series.length || vis.length ? `<div class="bdt-leg">${vis.map(v => `<button type="button" data-bdth="${esc(v.r)}" class="${BD.hide.has(v.r) ? "off" : ""}"><i style="background:${v.color}"></i>${esc(v.r)} <b>${v.n}</b></button>`).join("")}</div>
-      <div class="bdt-sc"><svg viewBox="0 0 ${W} ${H}" style="width:100%;min-width:${W}px;height:auto">${g}</svg></div>` : `<p class="bd-empty">ไม่มีข้อมูลในช่วง/กลุ่มนี้</p>`}</div></div>`;
+      <div class="bdt-sc"><svg viewBox="0 0 ${W} ${H}" style="width:100%;min-width:${W}px;height:auto">${g}</svg></div>` : `<p class="bd-empty">ไม่มีข้อมูลในช่วง/กลุ่มนี้</p>`}</div>${bdPgCard(L, rets.map(r => r[0]))}</div>`;
   $("#main").onclick = e => {
     if (e.target.closest("[data-bdtback]")) { BD.tcat = ""; BD.hide.clear(); viewBoard(); window.scrollTo(0, 0); return; }
     const h = e.target.closest("[data-bdth]"); if (h) { const r = h.dataset.bdth; BD.hide.has(r) ? BD.hide.delete(r) : BD.hide.add(r); bdProbTrend(cat); return; }
