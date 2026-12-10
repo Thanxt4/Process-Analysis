@@ -177,6 +177,7 @@ async function submitLog() {
     if (!(q > 0)) { $("#holdQty").classList.add("err"); return err("กรอกจำนวนที่ Hold สินค้า"); }
     d.holdQty = String(q); d.holdUnit = "";
   } else { d.holdQty = ""; d.holdUnit = ""; }
+  if (U.form.program) { d.program = String(d.program || "").trim(); if (!d.program) { $("#progIn").classList.add("err"); $("#progIn").focus(); return err("เลือกหรือกรอก โปรแกรมที่ใช้ (ไม่มี PG ให้เลือก -)"); } }
   d.by = String(d.by || "").trim(); if (!d.by) { $("#signIn").classList.add("err"); return err("ลงนามผู้บันทึก"); }
   d.retort = String(d.retort).trim().toUpperCase(); if (d.plant === "PF2") d.retort = toRC(d.retort); d.shift = shiftOf(d.time);
   if (/^[A-Za-z]+\d+\/$/.test(String(d.batch || "").trim())) d.batch = "";  // มีแค่ "หม้อ/" ไม่ได้ใส่เลขรอบ = ไม่บันทึก

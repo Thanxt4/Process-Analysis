@@ -150,9 +150,9 @@ function viewLog() {
         ${U.form.impact ? `<div><span class="lab">ผลต่อสินค้า</span><div class="seg"><button data-impact="none" class="${d.impact === "none" ? "on" : ""}">ไม่กระทบสินค้า</button><button data-impact="hold" class="${d.impact === "hold" ? "on warnc" : ""}">Hold สินค้า</button></div>
           <div class="holdq" id="holdQ" ${d.impact === "hold" ? "" : "hidden"}><span class="lab">จำนวนที่ Hold <span class="req">*</span></span>
             <div class="holdq-r"><input id="holdQty" data-k="holdQty" inputmode="decimal" value="${esc(d.holdQty || "")}" placeholder="0" autocomplete="off"></div></div></div>` : ""}
-        ${U.form.program ? `<label class="f" ${U.form.impact ? 'style="margin-top:14px"' : ""}><span class="lab">โปรแกรมที่ใช้ (ถ้ามี)</span>
-          <div class="row"><input id="progIn" list="progList" value="${esc(d.program || "")}" placeholder="พิมพ์หรือเลือก เช่น 12, 121C/38" autocomplete="off" maxlength="20">
-            <datalist id="progList">${progs.map(p => `<option value="${esc(p.no)}">${p.note ? esc(p.note) : `โปรแกรม ${esc(p.no)}`}${progs.filter(x => x.no === p.no).length > 1 ? ` (${esc(p.doc)})` : ""}</option>`).join("")}</datalist>${sel ? `<button class="soft sm" id="progSpec" style="flex:0 0 auto">ดูค่าควบคุม</button>` : ""}</div></label>` : ""}
+        ${U.form.program ? `<label class="f" ${U.form.impact ? 'style="margin-top:14px"' : ""}><span class="lab">โปรแกรมที่ใช้ <span class="req">*</span></span>
+          <div class="row"><input id="progIn" list="progList" value="${esc(d.program || "")}" placeholder="พิมพ์หรือเลือก เช่น 12, 121C/38 · ไม่มี PG เลือก -" autocomplete="off" maxlength="20">
+            <datalist id="progList"><option value="-">ไม่มี PG</option>${progs.map(p => `<option value="${esc(p.no)}">${p.note ? esc(p.note) : `โปรแกรม ${esc(p.no)}`}${progs.filter(x => x.no === p.no).length > 1 ? ` (${esc(p.doc)})` : ""}</option>`).join("")}</datalist>${sel ? `<button class="soft sm" id="progSpec" style="flex:0 0 auto">ดูค่าควบคุม</button>` : ""}</div></label>` : ""}
       </div>` : ""}
       <div class="card signcard"><span class="lab">ลงนามผู้บันทึก <span class="req">*</span></span>
         <input id="signIn" data-k="by" value="${esc(d.by || S.user)}" placeholder="ชื่อผู้บันทึก" autocomplete="off">

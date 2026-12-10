@@ -240,3 +240,25 @@ body.op-on .bd-grid>.bd-card{z-index:auto!important}
 .bht-st .hq{order:2}
 .bht-st .hq b{color:#c2410c;white-space:normal;overflow-wrap:anywhere;line-height:1.25}
 .bht-st .hq b s{text-decoration:none;font-weight:600;font-size:.85em;color:#94a3b8}
+/* modal รายละเอียดหม้อ × ปัญหา: เต็มจอ + กราฟละเอียด */
+.modal .box.bdr.full{max-width:none!important;width:100%!important;height:100%;max-height:none!important;border-radius:0!important}
+.modal:has(>.box.bdr.full){align-items:stretch}
+.bdr-cv{overflow-x:auto;padding:4px 0 8px}.bdr-cv svg{display:block;background:#fff;border:1px solid #e6ebf3;border-radius:14px}
+.bdr-cv .ax{font-size:11.5px;fill:#475569}
+.bdr-cv-sum{display:flex;flex-wrap:wrap;gap:6px 18px;margin:8px 0;font-size:13px;color:#475569}.bdr-cv-sum span{display:inline-flex;align-items:center;gap:6px}.bdr-cv-sum b{color:#0f172a}
+.bdr-cv-sum i{width:18px;height:3px;border-radius:2px}.bdr-cv-sum em.hd{width:10px;height:10px;border-radius:50%;background:#ef4444}
+.bdr-ft{margin:6px 0;flex-wrap:wrap}
+.bdr.full .bdr-g{grid-template-columns:repeat(2,minmax(0,1fr))}
+/* การ์ดปัญหาแตะได้ → หน้าเต็มแนวโน้ม */
+.bd-probs .bdp-col[data-bdprob]{cursor:pointer}.bd-probs .bdp-col[data-bdprob]:hover{box-shadow:0 12px 30px -16px rgba(15,23,42,.35)}
+.bdp-trbtn{margin-left:auto;font-weight:800;color:var(--a);display:inline-flex;align-items:center;gap:4px}.bdp-trbtn svg.i{width:14px;height:14px}
+.bdt-head{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:4px 0 12px}.bdt-head b{display:block;font-size:20px;font-weight:900;color:#0f172a}.bdt-head span{font-size:13px;color:#64748b}
+.bdt-back{border:1px solid #cbd5e1;background:#fff;border-radius:12px;padding:8px 14px;font-weight:700;cursor:pointer}
+.bdt-f{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:12px}.bdt-f .seg{flex-wrap:wrap}
+.bdt-card{padding:14px;min-height:calc(100vh - 260px)}
+.bdt-leg{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}.bdt-leg button{display:inline-flex;align-items:center;gap:6px;border:1px solid #e2e8f0;background:#fff;border-radius:99px;padding:5px 12px;font-weight:700;cursor:pointer}
+.bdt-leg button i{width:14px;height:4px;border-radius:2px}.bdt-leg button.off{opacity:.4;text-decoration:line-through}
+.bdt-sc{overflow-x:auto}.bdt-sc .ax{font-size:11.5px;fill:#475569}
+.bdt-l{font-size:13px;font-weight:700;color:#475569}.bdt-seg{width:auto}.bdt-seg button{white-space:nowrap}
+.bdr-cv{max-width:100%}
+.bd.bdt{grid-column:1/-1;width:100%;min-width:0}

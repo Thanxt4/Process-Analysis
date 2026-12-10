@@ -28,6 +28,8 @@ function applyProgOverrides() {
 const docOf = code => TP_DOCS.find(d => d.doc === code);
 const progsFor = rt => TP_PROGS.filter(p => p.retorts.includes(rt)).sort((a, b) => (+a.no - +b.no) || a.doc.localeCompare(b.doc));
 const progKey = p => p.doc + "#" + p.no;
+const PG_NONE = "-";  // ตัวเลือก "ไม่มี PG" ในช่องโปรแกรมที่ใช้ (ของทุกหม้อ)
+const pgTxt = p => !p ? "" : p === PG_NONE ? "ไม่มี PG" : "P" + p;
 const progByKey = k => TP_PROGS.find(p => progKey(p) === k);
 const DEFAULT_PLANT_RETORTS = { PF1: PF1_RETORTS };
 /* เรียงหม้อตามกลุ่ม (RP → RA → RS → RT → RC → อื่น ๆ) แล้วตามเลข */

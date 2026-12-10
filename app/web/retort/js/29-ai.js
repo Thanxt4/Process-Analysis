@@ -41,7 +41,7 @@ function aiDataCards() {
   const r1 = cnt(L, x => x.retort)[0];
   if (r1) out.push(["factory", `หม้อ ${r1[0]}`, "ปัญหาอะไรบ้าง สาเหตุ และการแก้ไขที่เคยทำ", `${r1[1]} ครั้ง`,
     `หม้อ ${r1[0]} มีปัญหาอะไรบ้างในช่วงนี้ (${r1[1]} ครั้ง) สาเหตุคืออะไร การแก้ไขที่เคยทำมีอะไรบ้าง และควรตรวจ/ซ่อมอะไรเพิ่ม`]);
-  const p1 = cnt(L, x => x.program ? "P" + x.program : "")[0];
+  const p1 = cnt(L, x => pgTxt(x.program))[0];
   if (p1) out.push(["gauge", `โปรแกรม ${p1[0]}`, "ค่าที่วัดได้เทียบกับค่าควบคุม", `${p1[1]} ครั้ง`,
     `โปรแกรม ${p1[0]} มีปัญหา ${p1[1]} ครั้งในช่วงนี้ เทียบค่าที่วัดได้กับค่าควบคุมของโปรแกรมว่าเบี่ยงตรงไหน และเกิดกับหม้อไหน`]);
   const H = L.filter(x => x.impact === "hold");
@@ -76,11 +76,11 @@ function buildAiContext() {
   let t = `ช่วงที่วิเคราะห์: ${from} ถึง ${to} (${n} วัน) · พื้นที่: ${AI.plant === "all" ? "ทุกพื้นที่ (PF1, PF2)" : AI.plant}\n`;
   t += `จำนวนปัญหา: ${L.length} ครั้ง · ช่วงก่อนหน้า (${pFrom} ถึง ${pTo}): ${P.length} ครั้ง · Hold สินค้า: ${L.filter(x => x.impact === "hold").length} ครั้ง · รวมเวลาที่เกิดปัญหา: ${Math.round(L.reduce((a, x) => a + (num(x.duration) || 0), 0))} นาที\n\n`;
   t += `แยกตามหัวข้อปัญหา (ช่วงนี้ / ช่วงก่อน):\n` + cnt(L, x => cname(x.category)).map(([k, v]) => `- ${k}: ${v} / ${pc[k] || 0}`).join("\n") + "\n";
-  t += `\nแยกตามสาเหตุ: ${fmt(cnt(L, x => causeText(x)))}\nแยกตามหม้อ: ${fmt(cnt(L, x => x.retort))}\nแยกตามโปรแกรม: ${fmt(cnt(L, x => x.program ? "P" + x.program : "ไม่ระบุ"))}\nแยกตามพื้นที่: ${fmt(cnt(L, x => x.plant || "ไม่ระบุ"))}\nแยกตามกะ: ${fmt(cnt(L, x => x.shift))}\n`;
+  t += `\nแยกตามสาเหตุ: ${fmt(cnt(L, x => causeText(x)))}\nแยกตามหม้อ: ${fmt(cnt(L, x => x.retort))}\nแยกตามโปรแกรม: ${fmt(cnt(L, x => pgTxt(x.program) || "ไม่ระบุ"))}\nแยกตามพื้นที่: ${fmt(cnt(L, x => x.plant || "ไม่ระบุ"))}\nแยกตามกะ: ${fmt(cnt(L, x => x.shift))}\n`;
   t += `\nรายการปัญหา (ใหม่ไปเก่า, สูงสุด 300 รายการ) รูปแบบ: วันที่ เวลา กะ | พื้นที่ หม้อ โปรแกรม | หัวข้อ | สาเหตุ | นาที | ผลต่อสินค้า | ค่าที่วัด | รายละเอียด | การแก้ไข\n`;
   t += L.slice(0, 300).map(x => {
     const c = catById(x.category); const vals = (c?.fields || []).filter(f => x.values?.[f.key]).map(f => `${f.label} ${x.values[f.key]}${f.unit || ""}`).join(", ");
-    return [`${x.date} ${x.time} ${x.shift}`, [x.plant, x.retort, x.program ? "P" + x.program + (x.programDoc ? "(" + x.programDoc + ")" : "") : ""].filter(Boolean).join(" "), cname(x.category), causeText(x) || "-", x.duration || "-", x.impact === "hold" ? "Hold" : "ไม่กระทบ", vals || "-", (x.detail || "-").replace(/\s+/g, " ").slice(0, 300), (x.action || "-").replace(/\s+/g, " ").slice(0, 300)].join(" | ");
+    return [`${x.date} ${x.time} ${x.shift}`, [x.plant, x.retort, x.program ? pgTxt(x.program) + (x.programDoc ? "(" + x.programDoc + ")" : "") : ""].filter(Boolean).join(" "), cname(x.category), causeText(x) || "-", x.duration || "-", x.impact === "hold" ? "Hold" : "ไม่กระทบ", vals || "-", (x.detail || "-").replace(/\s+/g, " ").slice(0, 300), (x.action || "-").replace(/\s+/g, " ").slice(0, 300)].join(" | ");
   }).join("\n");
   const used = [...new Set(L.filter(x => x.programDoc && x.program).map(x => x.programDoc + "#" + x.program))].map(progByKey).filter(Boolean).slice(0, 25);
   if (used.length) t += `\n\nค่าควบคุมของโปรแกรมที่ปรากฏในข้อมูล (จากเอกสาร Thermal Process Specification) รูปแบบ ขั้น:ช่วง อุณหภูมิ°C/เวลานาที/ความดันBar, XX = เวลาฆ่าเชื้อตามตารางผลิตภัณฑ์:\n` +
