@@ -99,6 +99,11 @@ with db() as con:
             status TEXT NOT NULL,
             updated_at INTEGER NOT NULL
         );
+        CREATE TABLE IF NOT EXISTS retort_hp(
+            id TEXT PRIMARY KEY,
+            data TEXT NOT NULL,
+            updated_at INTEGER NOT NULL
+        );
         CREATE TABLE IF NOT EXISTS followups(
             id TEXT PRIMARY KEY,
             data TEXT NOT NULL,
