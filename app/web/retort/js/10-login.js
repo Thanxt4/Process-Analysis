@@ -4,7 +4,9 @@ const EN_TABS = ["board", "pd", "pcgmp"];  // บัญชี EN: Dashboard · P
 const MOBILE_TABS = ["log", "list", "followup", "board", "runs", "survey"];  // Dashboard: เฉพาะหัวหน้า
 const MOBILE_MQ = matchMedia("(max-width:700px), (hover:none) and (pointer:coarse) and (max-height:500px)");
 MOBILE_MQ.addEventListener("change", () => { if (typeof renderNav === "function" && S.loaded !== undefined) { renderNav(); render(); } });
-const ROLE_NAME = { sup: "หัวหน้า", staff: "พนักงาน", en: "EN · ดูอย่างเดียว" };
+const ROLE_NAME = { sup: "หัวหน้า", staff: "พนักงาน", en: "EN · ดูอย่างเดียว", hp: "RD / TP · ฟอร์ม HP" };
+const HP_DEPTS = ["RD", "TP"];  // ฟอร์ม HP: เห็นและกรอกได้เฉพาะบัญชีแผนก RD / TP
+const hpOk = () => HP_DEPTS.includes(((MY.acct || {}).dept || "").toUpperCase());
 const isRO = () => S.role === "en";
 function setRole(role) {
   S.role = role || ""; S.canAdmin = S.role === "sup"; lsSet("rt_role", S.role);
@@ -12,8 +14,8 @@ function setRole(role) {
   $("#logoutBtn").classList.toggle("hide", !S.role);
   document.body.classList.toggle("ro", S.role === "en");
 }
-$("#logoutBtn").onclick = () => S.role === "en"  // บัญชี EN: ออกจากบัญชี แล้วกลับไปหน้าเข้าสู่ระบบ
-  ? confirmBox("ออกจากระบบ (บัญชี EN)?", async () => { try { await fetch("/api/auth/logout", { method: "POST" }); } catch {} lsSet("rt_role", ""); location.href = "/"; })
+$("#logoutBtn").onclick = () => S.role === "en" || S.role === "hp"  // บัญชี EN / RD / TP (เข้าโดยไม่ใช้รหัส): ออกจากบัญชี แล้วกลับไปหน้าเข้าสู่ระบบ
+  ? confirmBox(`ออกจากระบบ (บัญชี ${S.role === "en" ? "EN" : (MY.acct || {}).dept || "RD / TP"})?`, async () => { try { await fetch("/api/auth/logout", { method: "POST" }); } catch {} lsSet("rt_role", ""); location.href = "/"; })
   : confirmBox(`ออกจากระบบ (${ROLE_NAME[S.role] || ""})?`, () => {
   authEpoch++; jpost("/api/retort/logout", {}).catch(() => {});  // ไม่ต้องรอเซิร์ฟเวอร์ ออกทันที
   clearTimeout(cacheT); setRole(""); S.pin = ""; S.items = {}; S.loaded = false; lastSync = 0; S.draft = null; S.editingId = null; S.justSaved = null;

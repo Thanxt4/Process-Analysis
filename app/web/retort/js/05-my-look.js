@@ -21,7 +21,7 @@ function myCss() {
   if (st.textContent !== c) st.textContent = c;
 }
 async function myLoad() {
-  try { const r = await fetch("/api/me/prefs?app=retort"); if (r.ok) { const j = await r.json(); MY.acct = j.user; MY.p = j.prefs || {}; lsSet("rt_my", MY.p); applyUI(); if (S.role && rtHideFor().length) render();
+  try { const r = await fetch("/api/me/prefs?app=retort"); if (r.ok) { const j = await r.json(); MY.acct = j.user; MY.p = j.prefs || {}; lsSet("rt_my", MY.p); applyUI(); if (S.role && (rtHideFor().length || hpOk())) render();
     if (MY.p.home && !S.navUsed && S.view === "log" && !S.draft && !S.editingId) { S.view = MY.p.home; render(); } } } catch {}
 }
 function mySet(k, v) { if (v === "" || v == null) delete MY.p[k]; else MY.p[k] = v; lsSet("rt_my", MY.p); applyUI(); renderNav();
