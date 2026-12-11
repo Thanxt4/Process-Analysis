@@ -3,7 +3,7 @@ const UI_DEFAULT = {
   brand: "LINE QC / RETORT ANALYSIS", title: "บันทึกปัญหา Retort", subtitle: "หาสาเหตุ · วิเคราะห์แนวโน้ม",
   stamp: "i-Tail Corporation: Retort Analysis",
   navy: "#1b2a41", amber: "#f59e0b", scale: 100,
-  tabs: [{ k: "log", label: "บันทึก", show: true }, { k: "list", label: "รายการ", show: true }, { k: "pd", label: "Process Deviation", show: true }, { k: "runs", label: "รอบหม้อ", show: true }, { k: "board", label: "Dashboard", show: true }, { k: "analyze", label: "วิเคราะห์", show: true }, { k: "pcgmp", label: "ผลตรวจ PC / GMP", show: true },
+  tabs: [{ k: "log", label: "บันทึก", show: true }, { k: "list", label: "รายการ", show: true }, { k: "pd", label: "Process Deviation", show: true }, { k: "followup", label: "Follow Up", show: true }, { k: "runs", label: "รอบหม้อ", show: true }, { k: "board", label: "Dashboard", show: true }, { k: "analyze", label: "วิเคราะห์", show: true }, { k: "pcgmp", label: "ผลตรวจ PC / GMP", show: true },
     { k: "progs", label: "โปรแกรม", show: true }, { k: "survey", label: "Survey", show: true }, { k: "ai", label: "AI", show: true }, { k: "settings", label: "ตั้งค่า", show: true }, { k: "ui", label: "ปรับแต่ง", show: true }],
   defaultTab: "log",
   dsStart: "07:00", dsEnd: "17:30",
@@ -13,7 +13,7 @@ const UI_DEFAULT = {
   board: { top: 5 },  // Dashboard: จำนวนอันดับ Top N
   groups: {}, aiQuick: null
 };
-const VIEW_ICON = { board: "pie", pcgmp: "check", log: "plus", list: "list", analyze: "chart", progs: "thermo", survey: "tool", runs: "target", irlist: "alert", pd: "alert", ai: "spark", settings: "settings", ui: "palette" };
+const VIEW_ICON = { board: "pie", pcgmp: "check", log: "plus", list: "list", analyze: "chart", progs: "thermo", survey: "tool", runs: "target", irlist: "alert", pd: "alert", followup: "flag", ai: "spark", settings: "settings", ui: "palette" };
 let U = JSON.parse(JSON.stringify(UI_DEFAULT));
 // ขนาดตัวอักษร/ปุ่ม: ของฉัน > ของทีม · ค่าเริ่มต้น 120% (ทีมยังเป็นค่าเดิม 100 = ใช้ 120)
 const myScale = () => MY.p.scale || (U.scale === 100 ? 120 : U.scale);

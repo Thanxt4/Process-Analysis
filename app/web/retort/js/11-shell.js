@@ -24,13 +24,13 @@ function render() {
   applyUI();
   $("#userBtn").textContent = initials(S.user);
   renderNav();
-  $("#main").classList.toggle("wide", S.view === "board" || S.view === "pcgmp" || S.view === "analyze" || S.view === "list" || S.view === "survey" || S.view === "irlist" || S.view === "pd");
+  $("#main").classList.toggle("wide", S.view === "board" || S.view === "pcgmp" || S.view === "analyze" || S.view === "list" || S.view === "survey" || S.view === "irlist" || S.view === "pd" || S.view === "followup");
   $("#main").classList.toggle("xwide", S.view === "analyze");
   $("#main").classList.toggle("vset", S.view === "settings" || S.view === "ui");
   vsetWatch();
   S.charts = {}; $("#main").classList.remove("split");
   document.body.classList.remove("svfull");  // ออกจากตาราง Survey แบบเต็มจอ เมื่อไปแท็บอื่น
-  ({ board: viewBoard, pcgmp: viewPcgmp, log: viewLog, list: viewList, analyze: viewAnalyze, progs: viewProgs, survey: viewSurvey, runs: viewRuns, irlist: viewIRList, pd: viewPD, ai: viewAI, settings: viewSettings, ui: viewUI })[S.view || "log"]();
+  ({ board: viewBoard, pcgmp: viewPcgmp, log: viewLog, list: viewList, analyze: viewAnalyze, progs: viewProgs, survey: viewSurvey, followup: viewFollowup, runs: viewRuns, irlist: viewIRList, pd: viewPD, ai: viewAI, settings: viewSettings, ui: viewUI })[S.view || "log"]();
   if (S.view !== "log") markAnim(S.view);
   if (!S.user && S.role === "en" && MY.acct) S.user = MY.acct.name;  // EN: ชื่อจากบัญชี
   if (!S.user && S.role && S.role !== "en") askName(true);  // ยังไม่เข้าระบบ (หน้าใส่รหัส) ยังไม่ต้องถามชื่อ

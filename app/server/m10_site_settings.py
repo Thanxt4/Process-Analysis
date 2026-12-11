@@ -5,7 +5,7 @@ SITE_TABS = ("form", "check", "follow", "slides")
 SITE_FEATS = ("bell", "online", "search", "comments", "followbtn", "retort", "install")
 SITE_TONES = ("info", "warn", "bad", "ok")
 # แถบในหน้า Retort Analysis ที่ Admin ซ่อนได้ แยกตามแผนก (มีผลกับทุกบัญชีของแผนกนั้น)
-RT_TABS = ("log", "list", "pd", "runs", "board", "analyze", "pcgmp", "progs", "survey", "ai", "settings", "ui")
+RT_TABS = ("log", "list", "pd", "followup", "runs", "board", "analyze", "pcgmp", "progs", "survey", "ai", "settings", "ui")
 RT_HIDE_DEPTS = ("QC", "PD", "TP", "EN")
 
 
