@@ -177,6 +177,7 @@ async function submitLog() {
     if (!(q > 0)) { $("#holdQty").classList.add("err"); return err("กรอกจำนวนที่ Hold สินค้า"); }
     d.holdQty = String(q); d.holdUnit = "";
   } else { d.holdQty = ""; d.holdUnit = ""; }
+  if (cs.some(isCuCat) && !(num(d.duration) > 0)) { const w = $('[data-dur="m"]'); if (w) { w.classList.add("err"); w.focus(); } return err("Come up เกิน: ใส่ ระยะเวลาที่เกิดปัญหา (นาที) เพื่อแยก มากกว่า / ไม่เกิน 3 นาที"); }
   if (U.form.program) { d.program = String(d.program || "").trim(); if (!d.program) { $("#progIn").classList.add("err"); $("#progIn").focus(); return err("เลือกหรือกรอก โปรแกรมที่ใช้ (ไม่มี PG ให้เลือก -)"); } }
   d.by = String(d.by || "").trim(); if (!d.by) { $("#signIn").classList.add("err"); return err("ลงนามผู้บันทึก"); }
   d.retort = String(d.retort).trim().toUpperCase(); if (d.plant === "PF2") d.retort = toRC(d.retort); d.shift = shiftOf(d.time);

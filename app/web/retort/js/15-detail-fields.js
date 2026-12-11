@@ -25,13 +25,19 @@ function detailFields() {
   return out;
 }
 /* นาทีรวม → "1 ชม. 30 นาที" (ค่าที่ไม่ใช่ตัวเลข แสดงตามเดิม) */
+/* Come up เกิน: ใช้ "ระยะเวลาที่เกิดปัญหา" (นาที) แยกเป็น > 3 นาที / ไม่เกิน 3 นาที */
+const CU_MIN = 3;
+const isCuCat = id => { const c = typeof id === "object" ? id : catById(id); return !!c && (c.id === "c12" || /^Come up เกิน/.test(c.name || "")); };
+const cuKind = x => { const n = num(x.duration); return n == null || n <= 0 ? "none" : n > CU_MIN ? "gt" : "le"; };
+const CU_LBL = { gt: `มากกว่า ${CU_MIN} นาที`, le: `ไม่เกิน ${CU_MIN} นาที`, none: "ไม่ระบุเวลา" };
 const fmtDur = v => { const n = num(v); if (n == null) return String(v || ""); const h = Math.floor(n / 60), m = Math.round((n - h * 60) * 100) / 100;
   return h ? `${h} ชม.${m ? ` ${m} นาที` : ""}` : `${m} นาที`; };
 const detailVal = (x, df) => df.builtin ? (x[df.key] ?? "") : (x.values || {})[df.key] ?? "";
 function detailInput(df, d) {
   const v = String(detailVal(d, df) || ""), attr = (df.builtin ? `data-k="${df.key}"` : `data-v="${df.key}"`) + (df.key === "batch" ? ` onfocus="const n=this.value.length;setTimeout(()=>this.setSelectionRange(n,n),0)"` : ""), lab = `<span class="lab">${esc(df.label)}</span>`;
   if (df.key === "duration") { const n = num(v), h = n == null ? "" : Math.floor(n / 60), m = n == null ? (v || "") : Math.round((n - Math.floor(n / 60) * 60) * 100) / 100;
-    return `<div class="f full">${lab}<div class="hm2"><label><input data-dur="h" inputmode="numeric" value="${h || ""}" placeholder="0" aria-label="ชั่วโมง"><span>ชม.</span></label><label><input data-dur="m" inputmode="decimal" value="${m === 0 && !h ? "" : m === 0 ? "0" : esc(m)}" placeholder="0" aria-label="นาที"><span>นาที</span></label></div></div>`; }
+    const cu = (d.cats || []).some(isCuCat), lab2 = cu ? `<span class="lab">${esc(df.label)} <span class="req">*</span> <small class="sub">(Come up เกิน: ใส่เวลาที่เกินเป็นนาที)</small></span>` : lab;
+    return `<div class="f full">${lab2}<div class="hm2"><label><input data-dur="h" inputmode="numeric" value="${h || ""}" placeholder="0" aria-label="ชั่วโมง"><span>ชม.</span></label><label><input data-dur="m" inputmode="decimal" value="${m === 0 && !h ? "" : m === 0 ? "0" : esc(m)}" placeholder="0" aria-label="นาที"><span>นาที</span></label></div></div>`; }
   if (df.type === "textarea") return `<label class="f full">${lab}<textarea ${attr} rows="2" placeholder="${esc(df.ph)}">${esc(v)}</textarea></label>`;
   if (df.type === "select") { const opts = v && !df.options.includes(v) ? [...df.options, v] : df.options;  // ค่าเดิมที่ไม่อยู่ในตัวเลือก ยังเลือกค้างไว้
     return `<label class="f">${lab}<select ${attr}><option value="">— เลือก —</option>${opts.map(o => `<option ${o === v ? "selected" : ""}>${esc(o)}</option>`).join("")}</select></label>`; }

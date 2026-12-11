@@ -270,3 +270,7 @@ body.op-on .bd-grid>.bd-card{z-index:auto!important}
 .bdr-pgn{color:#5b21b6}.bdr-pgs .bdr-b{max-height:none}
 .bdt-pg{margin-top:14px;min-height:0}.bdt-pg .bd-h{display:flex;gap:10px;align-items:center;margin-bottom:8px}.bdt-pgl{list-style:none;margin:0;padding:0;display:grid;gap:12px}
 .bdt-pgr{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 0}.bdt-pgr span{background:#f1f5f9;border-radius:99px;padding:2px 10px;font-size:12.5px;font-weight:600;color:#334155}.bdt-pgr b{margin-left:5px;color:#7c3aed}
+/* Come up เกิน: แยก > 3 นาที / ไม่เกิน 3 นาที */
+.bdp-cu{margin:8px 0 2px;display:grid;gap:4px}.bdp-cu .cu-bar{display:flex;height:9px;border-radius:6px;overflow:hidden;background:#e8edf5}
+.bdp-cu .cu-bar u{display:block;height:100%}.cu-gt{--cu:#dc2626}.cu-le{--cu:#f59e0b}.cu-none{--cu:#94a3b8}.bdp-cu .cu-bar u{background:var(--cu)}
+.bdp-cu span{font-size:12.5px;color:#334155;display:flex;align-items:center;gap:6px;flex-wrap:wrap}.bdp-cu span i{width:9px;height:9px;border-radius:3px;background:var(--cu);flex:none}.bdp-cu span b{color:#0f172a}

@@ -39,7 +39,7 @@ function render() {
 /* เล่นแอนิเมชันเข้าหน้าเฉพาะตอนเปลี่ยนหน้า/ขั้นตอน (ไม่เล่นซ้ำตอนซิงก์ข้อมูลหรือเปลี่ยนตัวกรอง) */
 let animKey = "";
 function markAnim(k) { $("#main").classList.toggle("anim", k !== animKey); animKey = k; }
-$("#nav").onclick = e => { const b = e.target.closest("[data-view]"); if (!b) return; BD.tcat = ""; S.navUsed = true; S.view = b.dataset.view; S.viewAuto = false; lsSet("rt_view", S.view); if (S.view === "log" && !S.editingId) S.draft = null; S.justSaved = null; render(); window.scrollTo(0, 0); };
+$("#nav").onclick = e => { const b = e.target.closest("[data-view]"); if (!b) return; BD.tcat = ""; BD.tcu = "all"; S.navUsed = true; S.view = b.dataset.view; S.viewAuto = false; lsSet("rt_view", S.view); if (S.view === "log" && !S.editingId) S.draft = null; S.justSaved = null; render(); window.scrollTo(0, 0); };
 $("#userBtn").onclick = () => myPanel();
 myLoad();
 document.addEventListener("pointerdown", () => { S.viewAuto = false; }, true);
