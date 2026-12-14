@@ -98,7 +98,7 @@ async function renderChecklist(){
       <div class="zbar"><i style="width:${z.total? z.done/z.total*100 : 0}%"></i></div>
       ${items.map(it => `<div class="crow ${it.checked || it.pilot?"":"pending"}" data-a="${it.id}"><span class="mark ${it.issue?"ng":it.checked?"ok":""}">${it.issue?"!":it.checked?"✓":""}</span>
         <span class="t">${it.extra?`<b style="color:var(--amber)">＋</b> หัวข้อเพิ่มเติม (${it.count} เรื่อง)`:`<span class="no">${it.no}</span> ${hl(it.name, ckQuery)}${procTag(it)}`}</span>
-        <span class="w">${it.checked?`${hl(it.last_inspector, ckQuery)}<br>${hm(it.last_time)} น.`:it.pilot?"ไม่บังคับ":"ยังไม่ตรวจ"}</span>${it.checked && it.fu_sid && !it.extra ? fuBtn(it.fu_sid) : ""}</div>`).join("")}</div>`).join("");
+        <span class="w">${it.checked?`${hl(it.last_inspector, ckQuery)}<br>${hm(it.last_time)} น.`:it.pilot?"ไม่บังคับ":"ยังไม่ตรวจ"}</span>${it.checked && it.fu_sid && !it.extra ? fuBtn(it.fu_sid) : ""}${it.extra ? "" : ccShBtn({k: "item", area: it.id, round: viewRound})}</div>`).join("")}</div>`).join("");
   const empty = ckQuery ? `ไม่พบหัวข้อที่ตรงกับ "${esc($("#ckSearch").value)}"` : filter==="issue" ? "ไม่มีรายการที่พบปัญหาในรอบนี้ ✓" : filter==="pending" ? "ตรวจครบทุกพื้นที่แล้ว ✓" : "ยังไม่มีพื้นที่ที่ตรวจ";
   $("#checkList").innerHTML = hold ? "" : `<div class="roundlbl">รอบ ${thDate(viewRound)}${viewRound===CFG.current_round?" (ปัจจุบัน)":""} · ${data.done}/${data.total} ตรวจแล้ว${data.issues?` · พบปัญหา ${data.issues}`:""}</div>` + (html || `<div class="empty">${empty}</div>`);
 }

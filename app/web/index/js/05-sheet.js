@@ -12,7 +12,7 @@ async function openSheet(areaId, round){
   const editable = canEdit(round), late = round !== CFG.current_round;
   $("#shZone").textContent = it.zone + (!late ? "" : editable ? ` · ส่งย้อนหลัง รอบ ${thDate(round)}` : ` · รอบ ${thDate(round)} (ดูอย่างเดียว เกิน ${CFG.backdate_days} วัน)`);
   $("#shTitle").innerHTML = esc(it.extra ? `${it.name}` : `${it.no}. ${it.name}`) + custTag(it);  // ลูกค้า (ถ้ามี)
-  $("#topicWrap").hidden = !it.free;
+  $("#topicWrap").hidden = !it.free; $("#shChat").hidden = !!it.extra;
   // วิธีตรวจของหัวข้อนี้ (ตั้งในหน้าแก้ไขหัวข้อ) · เปิดไว้ก่อนให้อ่าน
   { const g = String((CFG.zones.flatMap(z => z.items).find(x => x.id === areaId) || {}).guide || "").trim(); $("#shGuide").hidden = !g; $("#shGuide").open = true; $("#shGuideTx").textContent = g; }
   $("#inspector").value = getMyName();

@@ -1,5 +1,6 @@
 # ---------------------------------------------------------------- แชทชุมชน (Community chat): คุยกันในแอป · ทุกบัญชีที่เข้าสู่ระบบ
 # ห้อง: all = ห้องรวมทุกคน · d:<แผนก> = ห้องของแผนก (เห็นเฉพาะคนในแผนก) · ตอบกลับ / อีโมจิ / รูป / @ชื่อ · ลบได้เฉพาะข้อความตัวเอง (Admin ลบได้ทุกข้อความ)
+# การ์ดอ้างอิง (ref): แชร์ หัวข้อ Checklist / ผลตรวจ (ปัญหาที่พบ) / เรื่องที่ต้องติดตาม เข้าแชท → เซิร์ฟเวอร์สร้างการ์ดจากข้อมูลจริง (ไม่เชื่อข้อมูลจากหน้าเว็บ)
 # อัปเดตสด: ช่อง /api/live?ch=chat (เปิดเฉพาะตอนหน้าต่างแชทเปิดอยู่) · ปิดหน้าต่าง = ถาม /api/chat/state เป็นระยะเพื่อนับข้อความใหม่
 CHAT_REACTS = ("👍", "❤️", "😂", "😮", "🙏", "✅")
 _CHAT_PH_RE = re.compile(r"^chat/\d{4}-\d{2}/[0-9a-f]{12}\.jpg$")
@@ -34,6 +35,64 @@ def _chat_out(r, me: str) -> dict:
     x["at"] = r["created_at"]
     x["mine"] = r["emp_id"] == me
     return x
+
+
+def _chat_thumb(con, sid: str) -> str:
+    f = con.execute("SELECT filename FROM images WHERE submission_id=? ORDER BY page, seq LIMIT 1", (sid,)).fetchone()
+    return media_info(f["filename"])["thumb"] if f else ""
+
+
+def _chat_ref(con, ref) -> Optional[dict]:
+    """ref จากหน้าเว็บ {k:item,area,round} | {k:sub,sid} | {k:fu,id} → การ์ดที่เก็บไว้กับข้อความ (ภาพ ณ ตอนที่แชร์)"""
+    if not isinstance(ref, dict) or not ref.get("k"):
+        return None
+    k, nf = ref["k"], HTTPException(404, "ไม่พบรายการที่จะแชร์")
+    if k == "item":
+        aid = str(ref.get("area") or "")
+        it = ITEM_MAP.get(aid)
+        if not it or not item_in_fac(aid):
+            raise nf
+        try:
+            rd = date.fromisoformat(str(ref.get("round") or "")).isoformat()
+        except ValueError:
+            rd = round_of(now()).isoformat()
+        subs = [dict(r) for r in con.execute("SELECT id, status, inspector, created_at FROM submissions WHERE round_date=? AND area_id=? ORDER BY created_at DESC", (rd, aid))]
+        last = subs[0] if subs else {}
+        th = next((t for t in (_chat_thumb(con, x["id"]) for x in subs) if t), "")
+        return {"k": "item", "area": aid, "round": rd, "no": str(it.get("no", "")), "name": it.get("name", aid), "zone": it.get("zone", ""), "proc": it.get("proc") or "",
+                "n": len(subs), "ng": sum(x["status"] == "พบปัญหา" for x in subs), "st": last.get("status", ""), "by": last.get("inspector", ""), "at": last.get("created_at", ""), "thumb": th}
+    if k == "sub":
+        r = con.execute("SELECT * FROM submissions WHERE id=?", (str(ref.get("sid") or ""),)).fetchone()
+        if not r or not item_in_fac(r["area_id"]):
+            raise nf
+        r = dict(r)
+        it = ITEM_MAP.get(r["area_id"], {})
+        return {"k": "sub", "sid": r["id"], "area": r["area_id"], "round": r["round_date"], "no": str(it.get("no", "")), "name": it.get("name", r["area_id"]),
+                "zone": it.get("zone", ""), "topic": r.get("topic") or "", "st": r["status"], "by": r["inspector"], "at": r["created_at"],
+                "note": (r.get("note") or "")[:240], "case": str(r.get("case_code") or r.get("case_no") or ""), "thumb": _chat_thumb(con, r["id"])}
+    if k == "fu":
+        r = con.execute("SELECT data FROM followups WHERE id=?", (str(ref.get("id") or ""),)).fetchone()
+        x = json.loads(r["data"]) if r else None
+        if not x or not fu_in_fac(x):
+            raise nf
+        sid = (x.get("src") or {}).get("sid")
+        th = f"/t/{x['photos'][0]}" if x.get("photos") else (_chat_thumb(con, sid) if sid else "")
+        return {"k": "fu", "id": x["id"], "title": (x.get("title") or "")[:200], "zone": x.get("zone") or "", "owner": x.get("owner") or "",
+                "st": x.get("status") or "open", "due": x.get("due") or "", "urgent": bool(x.get("urgent")), "note": (x.get("detail") or "")[:240], "thumb": th}
+    raise HTTPException(400, "ชนิดรายการไม่ถูกต้อง")
+
+
+def _chat_ref_title(c: dict) -> str:
+    return c.get("title") or f'{c.get("no", "")} {c.get("name", "")}'.strip()
+
+
+@app.post("/api/chat/ref")
+async def api_chat_ref(request: Request):
+    """ตัวอย่างการ์ด (แสดงในช่องพิมพ์ก่อนกดส่ง)"""
+    _chat_user(request)
+    d = await request.json()
+    with db() as con:
+        return {"ok": True, "card": _chat_ref(con, d.get("ref"))}
 
 
 @app.get("/api/chat/state")
@@ -84,7 +143,7 @@ async def api_chat_send(request: Request):
     room = _chat_room_ok(u, str(d.get("room") or "all"))
     text = str(d.get("text") or "").replace("\r", "").strip()[:2000]
     photos = [f for f in (str(x) for x in (d.get("photos") or [])[:6]) if _CHAT_PH_RE.match(f) and (UPLOAD_DIR / f).is_file()]
-    if not text and not photos:
+    if not text and not photos and not d.get("ref"):
         raise HTTPException(400, "พิมพ์ข้อความหรือแนบรูปก่อน")
     t = _time.monotonic()
     if t - _CHAT_LAST.get(u["emp_id"], 0) < 0.6:
@@ -95,12 +154,15 @@ async def api_chat_send(request: Request):
     if photos:
         x["photos"] = photos
     with db() as con:
+        card = _chat_ref(con, d.get("ref"))
+        if card:
+            x["ref"] = card
         rep = int(d.get("reply") or 0)
         if rep:
             r = con.execute("SELECT id, data FROM chat_msgs WHERE id=? AND room=?", (rep, room)).fetchone()
             if r:
                 o = json.loads(r["data"])
-                x["reply"] = {"id": r["id"], "name": o.get("name", ""), "text": ("" if o.get("del") else (o.get("text") or ("📷 รูปภาพ" if o.get("photos") else "")))[:140]}
+                x["reply"] = {"id": r["id"], "name": o.get("name", ""), "text": ("" if o.get("del") else (o.get("text") or ("📋 " + _chat_ref_title(o["ref"]) if o.get("ref") else "📷 รูปภาพ" if o.get("photos") else "")))[:140]}
         cur = con.execute("INSERT INTO chat_msgs(room, emp_id, data, created_at) VALUES(?,?,?,?)", (room, u["emp_id"], json.dumps(x, ensure_ascii=False), ts))
         mid = cur.lastrowid
     live_bump("chat")
@@ -150,6 +212,7 @@ def api_chat_delete(mid: int, request: Request):
     def fn(x, u, r):
         if r["emp_id"] != u["emp_id"] and not adm:
             raise HTTPException(403, "ลบได้เฉพาะข้อความของตัวเอง")
+        x.pop("ref", None)
         x.update({"del": True, "text": "", "photos": [], "re": {}, "delBy": "admin" if r["emp_id"] != u["emp_id"] else ""})
         x.pop("reply", None)
     return _chat_edit(request, mid, fn)

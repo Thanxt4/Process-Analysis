@@ -4,7 +4,7 @@
 (() => {
   const LS = "cc_read", d = document;
   const C = { me: null, rooms: [], reacts: [], room: localStorage.getItem("cc_room") || "all", open: false, msgs: {}, more: {}, upd: {}, reply: null, photos: [],
-    people: [], es: null, poll: 0, busy: false, el: null, sending: false };
+    ref: null, people: [], es: null, poll: 0, busy: false, el: null, sending: false };
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const readMap = () => { try { return JSON.parse(localStorage.getItem(LS)) || {}; } catch { return {}; } };
   const setRead = (room, id) => { const m = readMap(); if (!(room in m) || m[room] < id) { m[room] = id; localStorage.setItem(LS, JSON.stringify(m)); } };
@@ -33,6 +33,23 @@
     C.people.forEach(p => { if (!p.name) return; const n = esc(p.name); h = h.split("@" + n).join(`<b class="cc-at ${C.me && p.name === C.me.name ? "me" : ""}">@${n}</b>`); });
     return h.replace(/\n/g, "<br>");
   }
+  /* การ์ดอ้างอิง: หัวข้อ Checklist / ผลตรวจ / เรื่องที่ต้องติดตาม */
+  const FU_ST = { open: "รอดำเนินการ", doing: "กำลังดำเนินการ", done: "เสร็จแล้ว" };
+  const dIso = iso => { const x = new Date(String(iso).slice(0, 10) + "T00:00:00"); return isNaN(x) ? "" : x.toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "2-digit" }); };
+  const refTitle = c => c.title || `${c.no ? c.no + ". " : ""}${c.name || ""}`;
+  const refKey = c => c.k === "item" ? { k: "item", area: c.area, round: c.round } : c.k === "sub" ? { k: "sub", sid: c.sid, area: c.area, round: c.round } : { k: "fu", id: c.id };
+  function refHtml(c, mini) {
+    const ng = c.k === "sub" && c.st === "พบปัญหา", kind = c.k === "fu" ? ["fu", "เรื่องที่ต้องติดตาม"] : c.k === "sub" ? (ng ? ["ng", "ปัญหาที่พบ"] : ["sub", "ผลตรวจ"]) : ["item", "หัวข้อ Checklist"];
+    const pill = c.k === "fu" ? `<i class="p st-${esc(c.st)}">${FU_ST[c.st] || esc(c.st)}</i>${c.urgent && c.st !== "done" ? `<i class="p u">ด่วน</i>` : ""}`
+      : c.k === "sub" ? `<i class="p ${ng ? "ng" : "ok"}">${esc(c.st)}</i>` : c.n ? `<i class="p ${c.ng ? "ng" : "ok"}">${c.ng ? `พบปัญหา ${c.ng}` : "ปกติ"}</i>` : `<i class="p na">ยังไม่ตรวจ</i>`;
+    const meta = c.k === "fu" ? [c.zone, c.owner && "ผู้รับผิดชอบ " + c.owner, c.due && "กำหนด " + dIso(c.due)]
+      : c.k === "sub" ? [c.zone, dIso(c.round) + (/T\d\d:\d\d/.test(c.at || "") ? " " + String(c.at).slice(11, 16) + " น." : ""), c.by, c.case && "เคส " + c.case]
+      : [c.zone + (c.proc ? " · " + c.proc : ""), "รอบ " + dIso(c.round), c.n ? `ตรวจ ${c.n} ครั้ง${c.by ? " · ล่าสุด " + c.by : ""}` : ""];
+    const note = c.k === "sub" && c.topic ? c.topic + (c.note ? " — " + c.note : "") : c.note;
+    return `<${mini ? "div" : "button type=\"button\""} class="cc-ref k-${kind[0]}" ${mini ? "" : `data-ref="${esc(JSON.stringify(refKey(c)))}"`}>
+      ${c.thumb ? `<img src="${esc(c.thumb)}" alt="" loading="lazy">` : `<span class="ri">${c.k === "fu" ? "📌" : ng ? "⚠️" : "📋"}</span>`}
+      <span class="rb"><small>${kind[1]}${pill}</small><b>${esc(refTitle(c))}</b><em>${esc(meta.filter(Boolean).join(" · "))}</em>${note && !mini ? `<q>${esc(note)}</q>` : ""}${mini ? "" : `<u>เปิดดู ›</u>`}</span></${mini ? "div" : "button"}>`;
+  }
   const mentionsMe = x => C.me && !x.mine && (x.text || "").includes("@" + C.me.name);
 
   /* ---------- โครงหน้า ---------- */
@@ -47,7 +64,7 @@
         <button class="cc-new" id="ccNew" type="button" hidden>ข้อความใหม่ ${ic("down")}</button>
         <div class="cc-ment" id="ccMent" hidden></div>
         <div class="cc-foot">
-          <div class="cc-rep" id="ccRep" hidden></div><div class="cc-phs" id="ccPhs" hidden></div>
+          <div class="cc-rep" id="ccRep" hidden></div><div class="cc-refpv" id="ccRefPv" hidden></div><div class="cc-phs" id="ccPhs" hidden></div>
           <div class="cc-comp"><label class="cc-att" title="แนบรูป">${ic("img")}<input type="file" id="ccFile" accept="image/*" multiple hidden></label>
             <textarea id="ccIn" rows="1" maxlength="2000" placeholder="พิมพ์ข้อความ… (@ เพื่อแท็กชื่อ)"></textarea>
             <button class="cc-send" id="ccSend" type="button" aria-label="ส่ง" disabled>${ic("send")}</button></div></div></div>
@@ -68,6 +85,7 @@
     $("#ccLb").onclick = () => { $("#ccLb").hidden = true; };
     $("#ccList").addEventListener("click", onListClick);
     $("#ccList").addEventListener("load", e => { if (e.target.tagName === "IMG" && C.stick) { const b = $("#ccBody"); b.scrollTop = b.scrollHeight; } }, true);  // รูปโหลดเสร็จทีหลัง: ยังอยู่ล่างสุด
+    $("#ccRefPv").onclick = e => { if (e.target.closest("button.rx")) { C.ref = null; drawRef(); canSend(); } };
     $("#ccRep").onclick = e => { if (e.target.closest("button")) { C.reply = null; drawReply(); } };
     $("#ccPhs").onclick = e => { const b = e.target.closest("[data-rm]"); if (b) { C.photos.splice(+b.dataset.rm, 1); drawPhotos(); canSend(); } };
     $("#ccMent").onclick = e => { const b = e.target.closest("[data-n]"); if (b) pickMention(b.dataset.n); };
@@ -79,7 +97,7 @@
   const nearBottom = () => { const b = q("#ccBody"); return b.scrollHeight - b.scrollTop - b.clientHeight < 80; };
   const toBottom = smooth => { C.stick = true; const b = q("#ccBody"); b.scrollTo({ top: b.scrollHeight, behavior: smooth ? "smooth" : "auto" }); q("#ccNew").hidden = true; markRead(); };
   function autosize() { const t = q("#ccIn"); t.style.height = "auto"; t.style.height = Math.min(140, t.scrollHeight) + "px"; }
-  function canSend() { q("#ccSend").disabled = C.sending || (!q("#ccIn").value.trim() && !C.photos.filter(p => p.file).length) || C.photos.some(p => !p.file); }
+  function canSend() { q("#ccSend").disabled = C.sending || (!q("#ccIn").value.trim() && !C.photos.filter(p => p.file).length && !C.ref) || C.photos.some(p => !p.file); }
 
   /* ---------- ห้อง / จำนวนที่ยังไม่อ่าน ---------- */
   function drawRooms() {
@@ -97,8 +115,8 @@
       C.me = s.me; C.rooms = s.rooms; C.reacts = s.reacts || [];
       s.rooms.forEach(r => { if (!(r.id in rm)) setRead(r.id, r.last); });
       if (!C.rooms.some(r => r.id === C.room)) C.room = "all";
-      C.el.hidden = false; drawRooms(); drawBadge(); return true;
-    } catch (e) { C.el.hidden = true; if (C.open) toggle(false); return false; }
+      C.el.hidden = false; d.documentElement.classList.add("cc-on"); drawRooms(); drawBadge(); return true;
+    } catch (e) { C.el.hidden = true; d.documentElement.classList.remove("cc-on"); if (C.open) toggle(false); return false; }
   }
 
   /* ---------- ข้อความ ---------- */
@@ -109,6 +127,7 @@
     const re = Object.entries(x.re || {}).filter(([, L]) => L.length).map(([e, L]) => `<button type="button" class="cc-re ${C.me && L.includes(C.me.name) ? "on" : ""}" data-re="${esc(e)}" title="${esc(L.join(", "))}">${e}<span>${L.length}</span></button>`).join("");
     const body = x.del ? `<div class="cc-bub del"><i>${x.delBy === "admin" ? "ข้อความถูกลบโดยผู้ดูแลระบบ" : "ข้อความนี้ถูกลบแล้ว"}</i></div>`
       : `<div class="cc-bub ${mentionsMe(x) ? "ment" : ""}">${x.reply ? `<button type="button" class="cc-q" data-jump="${x.reply.id}"><b>${esc(x.reply.name)}</b><span>${esc(x.reply.text || "ข้อความถูกลบ")}</span></button>` : ""}
+          ${x.ref ? refHtml(x.ref) : ""}
           ${(x.photos || []).length ? `<div class="cc-ph n${Math.min(4, x.photos.length)}">${x.photos.map(f => `<img src="/t/${esc(f)}" data-full="/uploads/${esc(f)}" alt="" loading="lazy">`).join("")}</div>` : ""}
           ${x.text ? `<div class="cc-tx">${fmtText(x.text)}</div>` : ""}<span class="cc-tm">${hm(x.at)}</span></div>`;
     return `${day}<div class="cc-m ${x.mine ? "mine" : ""} ${grp && !day ? "grp" : ""}" data-id="${x.id}">
@@ -164,16 +183,30 @@
   /* ---------- ส่ง / ตอบกลับ / รูป / แท็กชื่อ ---------- */
   async function send() {
     const t = q("#ccIn"), text = t.value.trim(), photos = C.photos.filter(p => p.file).map(p => p.file);
-    if (C.sending || (!text && !photos.length) || C.photos.some(p => !p.file)) return;
+    if (C.sending || (!text && !photos.length && !C.ref) || C.photos.some(p => !p.file)) return;
     C.sending = true; canSend();
-    try { const r = await post("/api/chat", { room: C.room, text, photos, reply: C.reply ? C.reply.id : 0 });
-      t.value = ""; autosize(); C.reply = null; drawReply(); C.photos = []; drawPhotos();
+    try { const r = await post("/api/chat", { room: C.room, text, photos, reply: C.reply ? C.reply.id : 0, ref: C.ref ? refKey(C.ref) : null });
+      t.value = ""; autosize(); C.reply = null; drawReply(); C.photos = []; drawPhotos(); C.ref = null; drawRef();
       const L = C.msgs[C.room] || (C.msgs[C.room] = []); if (!L.some(x => x.id === r.item.id)) L.push(r.item); draw("bottom"); setRead(C.room, r.item.id); }
     catch (e) { flash(e.message); }
     C.sending = false; canSend(); t.focus();
   }
   function flash(msg) { const f = d.createElement("div"); f.className = "cc-flash"; f.textContent = msg; q("#ccPanel").appendChild(f); setTimeout(() => f.remove(), 3200); }
   function drawReply() { const r = q("#ccRep"); r.hidden = !C.reply; if (C.reply) r.innerHTML = `${ic("reply")}<div><b>ตอบกลับ ${esc(C.reply.name)}</b><span>${esc(C.reply.text || "📷 รูปภาพ")}</span></div><button type="button" aria-label="ยกเลิก">${ic("x")}</button>`; }
+  function drawRef() { const p = q("#ccRefPv"); p.hidden = !C.ref; p.innerHTML = C.ref ? refHtml(C.ref, true) + `<button type="button" class="rx" aria-label="เอาออก">${ic("x")}</button>` : ""; }
+  /* แชร์จากหน้าอื่น: window.ccShare({k:"item",area,round} | {k:"sub",sid} | {k:"fu",id}) → เปิดแชท + แนบการ์ดในช่องพิมพ์ (พิมพ์ข้อความเพิ่ม/เลือกห้องได้ก่อนกดส่ง) */
+  window.ccShare = async ref => {
+    if (!C.el || C.el.hidden) { alert("ต้องเข้าสู่ระบบด้วยบัญชีก่อนจึงจะใช้แชทได้"); return; }
+    try { const r = await post("/api/chat/ref", { ref }); C.ref = r.card; }
+    catch (e) { if (!C.open) toggle(true); flash(e.message); return; }
+    if (!C.open) toggle(true);
+    drawRef(); canSend(); toBottom(false);
+    setTimeout(() => { const t = q("#ccIn"); t.focus(); }, 80);
+  };
+  function openRef(key) {
+    if (typeof window.ccOpenRef === "function") { toggle(false); window.ccOpenRef(key); return; }
+    location.href = "/#ccref=" + encodeURIComponent(JSON.stringify(key));  // หน้า Retort → ไปเปิดที่หน้าหลัก
+  }
   function drawPhotos() { const p = q("#ccPhs"); p.hidden = !C.photos.length; p.innerHTML = C.photos.map((x, i) => `<div class="${x.file ? "" : "up"}"><img src="${x.url}" alt=""><button type="button" data-rm="${i}" aria-label="เอาออก">×</button></div>`).join(""); }
   async function upload(f) {
     if (C.photos.length >= 6) { flash("แนบรูปได้สูงสุด 6 รูป"); return; }
@@ -205,11 +238,12 @@
   /* ---------- คลิกในรายการข้อความ ---------- */
   async function onListClick(e) {
     const img = e.target.closest("img[data-full]"); if (img) { const lb = q("#ccLb"); lb.querySelector("img").src = img.dataset.full; lb.hidden = false; return; }
+    const rf = e.target.closest(".cc-ref[data-ref]"); if (rf) { try { openRef(JSON.parse(rf.dataset.ref)); } catch {} return; }
     const b = e.target.closest("button"); if (!b) { const m = e.target.closest(".cc-m"); C.el.querySelectorAll(".cc-m.sel").forEach(x => x !== m && x.classList.remove("sel")); if (m && matchMedia("(hover:none)").matches) m.classList.toggle("sel"); return; }
     const m = b.closest(".cc-m"), id = m ? +m.dataset.id : 0, x = (C.msgs[C.room] || []).find(y => y.id === id);
     if (b.dataset.jump) { const t = q(`.cc-m[data-id="${b.dataset.jump}"]`); if (t) { t.scrollIntoView({ behavior: "smooth", block: "center" }); t.classList.add("flash"); setTimeout(() => t.classList.remove("flash"), 1400); } return; }
     if (!x) return;
-    if (b.dataset.act === "reply") { C.reply = { id: x.id, name: x.name, text: (x.text || "").slice(0, 140) }; drawReply(); q("#ccIn").focus(); }
+    if (b.dataset.act === "reply") { C.reply = { id: x.id, name: x.name, text: (x.text || (x.ref ? "📋 " + refTitle(x.ref) : "")).slice(0, 140) }; drawReply(); q("#ccIn").focus(); }
     else if (b.dataset.act === "del") { if (confirm("ลบข้อความนี้?")) try { const r = await api(`/api/chat/${id}`, { method: "DELETE" }); Object.assign(x, r.item); draw("stay"); } catch (er) { flash(er.message); } }
     else if (b.dataset.act === "react") { const old = q(".cc-pick"); if (old) old.remove();
       const p = d.createElement("div"); p.className = "cc-pick"; p.innerHTML = C.reacts.map(e2 => `<button type="button" data-re="${e2}">${e2}</button>`).join(""); b.closest(".cc-row").appendChild(p);

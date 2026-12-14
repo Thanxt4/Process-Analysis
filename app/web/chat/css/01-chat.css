@@ -117,3 +117,28 @@
 #ccRoot .cc-comp textarea:focus{box-shadow:0 0 0 3px rgba(37,99,235,.12)}
 #ccRoot button{min-height:0;margin:0;letter-spacing:normal;text-transform:none}
 #ccRoot .cc-q{margin:0 0 6px}
+/* ปุ่ม "มีเวอร์ชันใหม่ · แตะเพื่ออัปเดต" (js/00-app-update.js) */
+.app-upd{position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top));transform:translateX(-50%);z-index:1200;display:flex;align-items:center;gap:8px;border:0;border-radius:999px;
+  padding:10px 18px;font:inherit;font-weight:800;font-size:14px;color:#fff;background:linear-gradient(135deg,#2563eb,#38bdf8);box-shadow:0 14px 30px -10px rgba(37,99,235,.8),0 0 0 3px rgba(255,255,255,.9);
+  cursor:pointer;animation:appUpd .4s cubic-bezier(.2,.8,.2,1)}
+@keyframes appUpd{from{opacity:0;transform:translate(-50%,-14px)}}
+/* การ์ดอ้างอิง (หัวข้อ Checklist / ผลตรวจ / เรื่องที่ต้องติดตาม) */
+#ccRoot .cc-ref{display:flex;gap:10px;align-items:stretch;width:100%;min-width:220px;max-width:300px;margin:0 0 6px;padding:8px;border:1px solid #dbe5f5;border-left:4px solid var(--rc,#2563eb);border-radius:12px;background:#fff;color:#0f172a;text-align:left;font:inherit;cursor:pointer;box-shadow:0 4px 12px -8px rgba(15,23,42,.35)}
+#ccRoot button.cc-ref:hover{background:#f8fbff}
+#ccRoot .cc-ref.k-item{--rc:#2563eb}#ccRoot .cc-ref.k-ng{--rc:#dc2626}#ccRoot .cc-ref.k-sub{--rc:#059669}#ccRoot .cc-ref.k-fu{--rc:#f97316}
+#ccRoot .cc-ref img,#ccRoot .cc-ref .ri{flex:none;width:58px;height:58px;border-radius:9px;object-fit:cover;background:#eef4ff;display:grid;place-items:center;font-size:24px}
+#ccRoot .cc-ref .rb{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+#ccRoot .cc-ref small{display:flex;flex-wrap:wrap;align-items:center;gap:4px;font-size:11px!important;font-weight:800;color:var(--rc)!important;letter-spacing:.2px}
+#ccRoot .cc-ref .p{font-style:normal;font-size:10.5px;font-weight:800;padding:1px 7px;border-radius:99px;background:#e0f2fe;color:#0369a1}
+#ccRoot .cc-ref .p.ng,#ccRoot .cc-ref .p.u{background:#fee2e2;color:#b91c1c}#ccRoot .cc-ref .p.ok,#ccRoot .cc-ref .p.st-done{background:#dcfce7;color:#15803d}
+#ccRoot .cc-ref .p.na{background:#f1f5f9;color:#64748b}#ccRoot .cc-ref .p.st-open{background:#fef3c7;color:#b45309}#ccRoot .cc-ref .p.st-doing{background:#dbeafe;color:#1d4ed8}
+#ccRoot .cc-ref b{font-size:13.5px;line-height:1.35;color:#0f172a!important;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#ccRoot .cc-ref em{font-style:normal;font-size:11.5px;color:#64748b!important;line-height:1.35}
+#ccRoot .cc-ref q{quotes:none;font-size:12px;color:#334155!important;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:2px}
+#ccRoot .cc-ref u{text-decoration:none;font-size:11.5px;font-weight:800;color:var(--rc)!important;margin-top:3px}
+#ccRoot .cc-m.mine .cc-ref{margin-left:auto}
+.cc-refpv{display:flex;align-items:center;gap:6px;padding:8px 12px 0}
+#ccRoot .cc-refpv .cc-ref{max-width:none;margin:0;flex:1;cursor:default}
+#ccRoot .cc-refpv .cc-ref img,#ccRoot .cc-refpv .cc-ref .ri{width:44px;height:44px;font-size:20px}
+.cc-refpv .rx{flex:none;width:30px;height:30px;border:0;border-radius:50%;background:#f1f5f9;color:#475569;display:grid;place-items:center;cursor:pointer}
+.cc-refpv .rx .cc-i{width:16px;height:16px}
