@@ -111,7 +111,7 @@ function fuOpen(x, pre){
   if(!getMyName()){ toast("ตั้งชื่อผู้ใช้ก่อน แล้วกดอีกครั้ง", true); openNameBox(); return; }
   FU.cur = x ? JSON.parse(JSON.stringify(x)) : {id: "", title: "", detail: "", zone_id: "", owner: "", due: "", urgent: false, status: "open", photos: [], src: null, notes: [], ...(pre || {})};
   FU.ups = 0;
-  $("#fuH").textContent = x ? "รายละเอียดเรื่อง" : "เพิ่มเรื่องใหม่";
+  $("#fuH").textContent = x ? "รายละเอียดเรื่อง" : "เพิ่มเรื่องใหม่"; $("#fuChat").hidden = !x;
   fuRenderSheet();
   $("#fuBg").classList.add("on"); document.body.style.overflow = "hidden";
   if(!x) setTimeout(() => { const t = $("#fuT"); if(t && !t.value) t.focus(); }, 60);
