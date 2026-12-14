@@ -4,7 +4,7 @@
 # ชื่อไฟล์มีเลขเวอร์ชัน (?v=…) ตามเนื้อหา → เบราว์เซอร์จำไว้ได้ถาวร โหลดใหม่เฉพาะตอนโค้ดเปลี่ยน
 # sw.js ได้เลขเวอร์ชันอัตโนมัติจากเนื้อหาหน้าเว็บ → ไม่ต้องแก้เลขเองทุกครั้ง
 WEB_DIR = BASE_DIR / "web"
-WEB_PAGES = {"index", "retort", "users"}
+WEB_PAGES = {"index", "retort", "users", "chat"}  # chat = แชทชุมชน (ใช้ร่วมกันในหน้าหลักและหน้า Retort)
 _WEB_CACHE: dict = {}
 _WEB_LOCK = threading.Lock()
 _WEB_TAG_RE = re.compile(r"\{\{(css|js|inline-css):(\w+)\}\}")
@@ -90,7 +90,7 @@ _SW_VER_RE = re.compile(r'const CACHE = "pc-shell-[^"]*";')
 def web_sw():
     """Service worker: เลขเวอร์ชันแคชคำนวณจากเนื้อหาหน้าเว็บ + sw.js เอง → เปลี่ยนเองทุกครั้งที่โค้ดหน้าเว็บเปลี่ยน"""
     src = (BASE_DIR / "static" / "sw.js").read_text(encoding="utf-8")
-    h = hashlib.sha1((src + "".join(web_page(p)[1] for p in sorted(WEB_PAGES))).encode("utf-8")).hexdigest()[:12]
+    h = hashlib.sha1((src + "".join(web_page(p)[1] for p in sorted(WEB_PAGES) if (WEB_DIR / p / "page.html").exists())).encode("utf-8")).hexdigest()[:12]
     body = _SW_VER_RE.sub(f'const CACHE = "pc-shell-{h}";', src, count=1)
     return Response(body, media_type="text/javascript; charset=utf-8", headers={"Cache-Control": "no-cache"})
 
