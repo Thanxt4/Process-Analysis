@@ -64,9 +64,9 @@ def _fail_check(request: Request, emp: str):
 _USER_FREE = ("/api/auth/", "/api/retort", "/api/login", "/api/admin/check", "/api/uadmin/", "/api/live")
 
 # ---- อัปเดตสด (realtime): บันทึกสำเร็จ → เลขเวอร์ชันเพิ่ม → หน้าที่เปิดอยู่ได้รับสัญญาณทันที แล้วดึงเฉพาะส่วนที่เปลี่ยน
-LIVE_VER = {"rt": 0, "pc": 0}
+LIVE_VER = {"rt": 0, "pc": 0, "chat": 0}
 _LIVE_SKIP = ("/api/auth/", "/api/login", "/api/retort/login", "/api/retort/logout", "/api/retort/ai", "/api/retort/live",
-              "/api/admin/check", "/api/slides/check", "/api/uadmin/login", "/api/uadmin/logout", "/api/retort/tp/parse", "/api/live", "/api/me/")
+              "/api/admin/check", "/api/slides/check", "/api/uadmin/login", "/api/uadmin/logout", "/api/retort/tp/parse", "/api/live", "/api/me/", "/api/chat")
 
 
 def live_bump(ch: str):
@@ -95,7 +95,7 @@ async def user_gate(request: Request, call_next):
 async def api_live(request: Request, ch: str = "pc"):
     """ช่องอัปเดตสด (Server-Sent Events): ส่งเลขเวอร์ชันทุกครั้งที่ข้อมูลเปลี่ยน · rt = Retort · pc = หน้าหลัก"""
     ch = ch if ch in LIVE_VER else "pc"
-    ok = _rt_role(request) if ch == "rt" else await run_in_threadpool(_me, request)
+    ok = _rt_role(request) if ch == "rt" else await run_in_threadpool(_me, request)  # chat = แชทชุมชน (ต้องมีบัญชี)
     if not ok:
         raise HTTPException(401, "LOGIN_REQUIRED")
 

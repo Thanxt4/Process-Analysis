@@ -99,6 +99,14 @@ with db() as con:
             status TEXT NOT NULL,
             updated_at INTEGER NOT NULL
         );
+        CREATE TABLE IF NOT EXISTS chat_msgs(
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            room TEXT NOT NULL,
+            emp_id TEXT NOT NULL,
+            data TEXT NOT NULL,
+            created_at INTEGER NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS ix_chat_room ON chat_msgs(room, id);
         CREATE TABLE IF NOT EXISTS retort_hp(
             id TEXT PRIMARY KEY,
             data TEXT NOT NULL,
