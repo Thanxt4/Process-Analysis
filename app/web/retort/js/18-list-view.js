@@ -19,7 +19,7 @@ function sortItems(L, mode) {
   return K.map(k => k.x);
 }
 const GROUP_OF = { new: x => x.date, old: x => x.date, plant: x => `${x.plant || "ไม่ระบุพื้นที่"} / ${x.retort || "ไม่ระบุหม้อ"} / ${catName(x)}`, cat: catName };
-const itemText = x => { const c = catById(x.category); return [x.plant, x.retort, x.program && "p" + x.program, c && c.name, causeText(x), x.action, x.detail, x.product, x.batch, x.code, ...Object.values(x.values || {}), x.by, x.shift, dmy(x.date), x.time].filter(Boolean).join(" ").toLowerCase(); };
+const itemText = x => { const c = catById(x.category); return [x.plant, x.retort, x.program && "p" + x.program, x.programRaw, c && c.name, causeText(x), x.action, x.detail, x.product, x.batch, x.code, ...Object.values(x.values || {}), x.by, x.shift, dmy(x.date), x.time].filter(Boolean).join(" ").toLowerCase(); };
 /* ตัวกรองรายการ: ค่าตั้งต้น · ชื่อที่แสดง · หม้อของ Plant ที่เลือก */
 const LIST_DEF = { plant: "all", retort: "all", cat: "all", range: "30", sort: "plant" };
 const listPlants = () => [...new Set([...plantsList(), ...Object.values(S.items).map(x => x.plant).filter(Boolean)])];

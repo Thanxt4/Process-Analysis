@@ -29,7 +29,9 @@ const docOf = code => TP_DOCS.find(d => d.doc === code);
 const progsFor = rt => TP_PROGS.filter(p => p.retorts.includes(rt)).sort((a, b) => (+a.no - +b.no) || a.doc.localeCompare(b.doc));
 const progKey = p => p.doc + "#" + p.no;
 const PG_NONE = "-";  // ตัวเลือก "ไม่มี PG" ในช่องโปรแกรมที่ใช้ (ของทุกหม้อ)
-const pgTxt = p => !p ? "" : p === PG_NONE ? "ไม่มี PG" : "P" + p;
+// โปรแกรมที่ใช้ = เลขโปรแกรมอย่างเดียว (แสดง P + เลข) · ค่าเก่าที่พิมพ์เอง เช่น "38,122/18" / "PP.38" → "38"
+const pgNorm = v => { const s = String(v ?? "").trim(); if (!s || s === PG_NONE) return s; const m = s.match(/\d+/); return m ? String(+m[0]) : ""; };
+const pgTxt = p => { const n = pgNorm(p); return !n ? "" : n === PG_NONE ? "ไม่มี PG" : "P" + n; };
 const progByKey = k => TP_PROGS.find(p => progKey(p) === k);
 const DEFAULT_PLANT_RETORTS = { PF1: PF1_RETORTS };
 /* เรียงหม้อตามกลุ่ม (RP → RA → RS → RT → RC → อื่น ๆ) แล้วตามเลข */

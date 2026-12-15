@@ -102,7 +102,7 @@ const BD_TCOL = ["#ef4444", "#2563eb", "#16a34a", "#f59e0b", "#8b5cf6", "#0ea5e9
 /* กราฟ "โปรแกรม (PG) ที่ใช้ตอนเกิดปัญหา" ของปัญหาหนึ่งข้อ (หน้าเต็มแนวโน้ม) · ใต้แต่ละ PG = หม้อที่ใช้ PG นั้นตอนเกิดปัญหา */
 function bdPgCard(L, shownRets, tag) {
   if (!L.length) return "";
-  const PGU = "__unset", nameOf = k => k === PGU ? "ไม่ได้ระบุ PG" : pgTxt(k), key = x => x.program || PGU, rows = bdCount(L, key), mx = rows[0][1];
+  const PGU = "__unset", nameOf = k => k === PGU ? "ไม่ได้ระบุ PG" : pgTxt(k), key = x => pgNorm(x.program) || PGU, rows = bdCount(L, key), mx = rows[0][1];
   const lastOf = a => a.reduce((m, x) => `${x.date || ""} ${x.time || ""}` > m ? `${x.date || ""} ${x.time || ""}` : m, "").split(" ")[0];
   return `<div class="card bdt-card bdt-pg"><div class="bd-h"><span class="bd-ic" style="--c:#7c3aed">${I("target")}</span><div><b>โปรแกรม (PG) ที่ใช้ตอนเกิดปัญหา${tag ? " · " + esc(tag) : ""}</b><small>${L.length} ครั้ง · ${rows.length} โปรแกรม · มาจากช่อง "โปรแกรมที่ใช้" · ตามกลุ่มหม้อที่เลือก</small></div></div>
     <ul class="bdr-b bdt-pgl">${rows.map(([k, v]) => { const its = L.filter(x => key(x) === k), h = its.filter(x => x.impact === "hold").length, rr = bdCount(its, x => x.retort || BD_NORET);
@@ -284,7 +284,7 @@ function bdHoldTop(L, q, fmt, PV) {
     const pn = pvm.get(ret) || 0, chg = pn ? Math.round((n - pn) / pn * 100) : null, nc = A.filter(x => !causeText(x)).length;
     const days = new Array(nd).fill(0); A.forEach(x => { const k = Math.round((new Date(x.date) - d0) / DAY); if (k >= 0 && k < nd) days[k]++; });
     const dm = Math.max(1, ...days), sp = days.map((v, k) => `${(k / Math.max(1, nd - 1) * 100).toFixed(1)},${(28 - v / dm * 26).toFixed(1)}`).join(" ");
-    const pg = bdCount(A.filter(x => x.program), x => x.program).slice(0, 2), worst = days.indexOf(dm);
+    const pg = bdCount(A.filter(x => pgNorm(x.program)), x => pgNorm(x.program)).slice(0, 2), worst = days.indexOf(dm);
     const prob = ([c, v]) => { const C = bdCount(A.filter(x => x.category === c), x => causeText(x) || BD_NOCAUSE).slice(0, 1);
       return `<li><div><b>${esc(catById(c)?.name || "หัวข้อที่ถูกลบ")}</b><em>${v}<s> ครั้ง · ${bdPct(v, n)}%</s></em></div><i><u style="width:${v / n * 100}%"></u></i>
         <small>${C.map(([k, m]) => `<span><t>${esc(k)}</t><s>${m}</s></span>`).join("")}</small></li>`; };
@@ -297,7 +297,7 @@ function bdHoldTop(L, q, fmt, PV) {
       <svg class="bht-sp" viewBox="0 0 100 30" preserveAspectRatio="none"><polyline points="0,30 ${sp} 100,30" class="a"/><polyline points="${sp}" class="l"/></svg>
       <small class="bht-pk">วันที่พบมากสุด <b>${dmy(addDays(RG.from, worst))}</b> (${dm} ครั้ง)${nc ? ` · ไม่ระบุสาเหตุ <b>${nc}</b>` : ""}</small>
       <ul>${P.map(prob).join("")}</ul>
-      ${pg.length ? `<div class="bht-pg"><small>โปรแกรมที่พบบ่อย</small>${pg.map(([k, v]) => `<span>${esc(k)} <s>×${v}</s></span>`).join("")}</div>` : ""}
+      ${pg.length ? `<div class="bht-pg"><small>โปรแกรมที่พบบ่อย</small>${pg.map(([k, v]) => `<span>${esc(pgTxt(k))} <s>×${v}</s></span>`).join("")}</div>` : ""}
       ${rec.length ? `<div class="bht-rc"><small>พบล่าสุด</small>${rec.map(x => `<span><b>${dmy(x.date)} ${esc(x.time || "")}</b> ${esc(catById(x.category)?.name || "")}${x.impact === "hold" ? ' <em>Hold</em>' : ""}<i>${esc([causeText(x) || BD_NOCAUSE, x.action ? "แก้ไข: " + x.action : ""].filter(Boolean).join(" · "))}</i></span>`).join("")}</div>` : ""}</button>`; };
   return `<div class="bht-w"><div class="bht-t"><b>${I("target")}5 หม้อที่พบปัญหามากที่สุด</b><small>ปัญหาหลัก · สาเหตุ · % = สัดส่วนของปัญหาทั้งหมด · แตะเพื่อดูรายละเอียดหม้อ</small><button type="button" class="bht-x" data-bhtx="1">${I("expand")}ขยาย</button></div>
     <div class="bht-g5">${R.map(card).join("")}</div>${bhtSearch(L, RA)}</div>`;
@@ -415,7 +415,7 @@ function bdValChart(A, cat, fkey) {
   [[mxv, "สูงสุด", "#dc2626", ""], [avg, "เฉลี่ย", "#2563eb", "6 5"], [mn, "ต่ำสุด", "#16a34a", ""]].forEach(([v, t, col, da]) => {
     g += `<line x1="${PL}" x2="${W - PR}" y1="${Y(v)}" y2="${Y(v)}" stroke="${col}" stroke-width="1.6"${da ? ` stroke-dasharray="${da}"` : ""}/><text x="${W - PR + 6}" y="${Y(v) + 4}" class="ax" style="fill:${col}" font-weight="700">${t} ${fm(v)}</text>`; });
   g += `<polyline fill="none" stroke="#475569" stroke-width="2" stroke-linejoin="round" points="${pts.map((p, i) => `${X(i).toFixed(1)},${Y(p.y).toFixed(1)}`).join(" ")}"/>`;
-  pts.forEach((p, i) => { const x = p.x, px = X(i), py = Y(p.y), pgl = [...new Set((p.xs || [x]).map(z => z.program).filter(Boolean))].map(pgTxt), pg0 = pgl.length > 1 ? pgl[0] + " +" + (pgl.length - 1) : pgl[0] || "", pg = pg0.length > 13 ? pg0.slice(0, 12) + "…" : pg0, hold = (p.xs || [x]).some(z => z.impact === "hold");
+  pts.forEach((p, i) => { const x = p.x, px = X(i), py = Y(p.y), pgl = [...new Set((p.xs || [x]).map(z => pgNorm(z.program)).filter(Boolean))].map(pgTxt), pg0 = pgl.length > 1 ? pgl[0] + " +" + (pgl.length - 1) : pgl[0] || "", pg = pg0.length > 13 ? pg0.slice(0, 12) + "…" : pg0, hold = (p.xs || [x]).some(z => z.impact === "hold");
     const ttl = `${dmy(x.date)} ${x.time || ""}${x.shift ? " · กะ " + x.shift : ""} · ${what}: ${fm(p.y)} ${unit}${pgl.length ? " · PG: " + pgl.join(", ") : ""}${p.xs ? "" : causeText(x) ? " · " + causeText(x) : ""}`;
     g += `<g><title>${esc(ttl)}</title><line x1="${px}" x2="${px}" y1="${py}" y2="${H - PB}" stroke="#cbd5e1" stroke-dasharray="2 3"/><circle cx="${px}" cy="${py}" r="6" fill="${hold ? "#ef4444" : "#fff"}" stroke="${hold ? "#b91c1c" : "#2563eb"}" stroke-width="2.5"/>
       <text x="${px}" y="${py - 12}" text-anchor="middle" class="ax" font-weight="700" style="fill:#0f172a">${fm(p.y)}</text>
@@ -432,7 +432,7 @@ function bdRetDetail(ret, cat, rank, host) {
   const causes = bdCount(A, x => causeText(x) || BD_NOCAUSE), others = bdCount(L, x => catById(x.category)?.name || "หัวข้อที่ถูกลบ");
   const shifts = bdCount(A, x => x.shift || "-").sort((p, q) => String(p[0]).localeCompare(String(q[0]))), holds = A.filter(x => x.impact === "hold"), hq = holds.reduce((s, x) => s + (+x.holdQty || 0), 0);
   const R = bdRange(), H = srt(A), last = H[0], DAY = 864e5, ago = last ? Math.round((new Date(todayISO()) - new Date(last.date)) / DAY) : 0;
-  const PGU = "__unset", pgName = k => k === PGU ? "ไม่ได้ระบุ PG" : pgTxt(k), pgs = bdCount(A, x => x.program || PGU), SH = ["#3b82f6", "#8b5cf6", "#14b8a6", "#f59e0b"];
+  const PGU = "__unset", pgName = k => k === PGU ? "ไม่ได้ระบุ PG" : pgTxt(k), pgs = bdCount(A, x => pgNorm(x.program) || PGU), SH = ["#3b82f6", "#8b5cf6", "#14b8a6", "#f59e0b"];
   const bar = (k, v, tot, max, cls = "", ttl = "") => `<li class="${cls}" title="${esc(ttl || k)}"><div><span>${esc(k)}</span><em><b>${v}</b> · ${bdPct(v, tot)}%</em></div><i><u style="width:${Math.max(4, v / max * 100)}%"></u></i></li>`;
   const list = (rows, tot, n, cur) => rows.map(([k, v], i) => bar(k, v, tot, rows[0][1], (i >= n ? "more " : "") + (k === cur ? "cur" : ""))).join("");
   const more = (rows, n, what) => rows.length > n ? `<button type="button" class="bdr-more" data-bdmore>${I("plus")}ดูอีก ${rows.length - n} ${what}</button>` : "";
@@ -462,7 +462,7 @@ function bdRetDetail(ret, cat, rank, host) {
         <div><span class="kl">${I("calendar")}เกิดล่าสุด</span><b class="sm">${last ? dmy(last.date) : "-"}</b><span class="ks">${last ? (ago <= 0 ? "วันนี้" : ago === 1 ? "เมื่อวาน" : `${ago} วันก่อน`) + (last.time ? ` · ${esc(last.time)} น.` : "") : ""}</span></div></div>
       <section class="bdr-sec bdr-tr" style="--a:${ca};--b:${cb}"><h3>${I("chart")}กราฟรายละเอียด <small>ทุกครั้งที่เกิด ${A.length} ครั้ง · วันที่ทุกจุดอยู่ใต้แกน · PG ที่ใช้อยู่เหนือวันที่ · เลื่อนซ้าย-ขวาได้</small></h3><div id="bdrChart">${bdValChart(A, cat)}</div></section>
       <section class="bdr-sec bdr-pgs"><h3>${I("target")}โปรแกรม (PG) ที่ใช้ตอนเกิดปัญหา <small>${A.length} ครั้ง · ${pgs.length} โปรแกรม · มาจากช่อง "โปรแกรมที่ใช้"</small></h3>
-        <ul class="bdr-b">${pgs.map(([k, v], i) => { const its = A.filter(x => (x.program || PGU) === k), h = its.filter(x => x.impact === "hold").length, lt = srt(its)[0];
+        <ul class="bdr-b">${pgs.map(([k, v], i) => { const its = A.filter(x => (pgNorm(x.program) || PGU) === k), h = its.filter(x => x.impact === "hold").length, lt = srt(its)[0];
           return `<li title="${esc(pgName(k))}"><div><span><b class="bdr-pgn">${esc(pgName(k))}</b>${its[0]?.programDoc ? ` <small>(${esc(its[0].programDoc)})</small>` : ""}</span><em><b>${v}</b> ครั้ง · ${bdPct(v, A.length)}%${h ? ` · Hold ${h}` : ""} · ล่าสุด ${lt ? dmy(lt.date) : "-"}</em></div><i><u style="width:${Math.max(4, v / pgs[0][1] * 100)}%;background:${k !== PGU ? "#7c3aed" : "#94a3b8"}"></u></i></li>`; }).join("")}</ul></section>
       <div class="bdr-g">
         <section class="bdr-sec c1"><h3>${I("target")}รายละเอียดในแต่ละรอบ <small>แตะเพื่อดูแต่ละครั้ง</small></h3><ul class="bdr-b bdr-cg">${cgHtml}</ul></section>
