@@ -1,0 +1,32 @@
+/* Present โหมดสไลด์: หน้าสรุปรายพื้นที่ (js/28-present-overview.js) · ใช้ตารางแบบ Dashboard "จุดที่พบปัญหาบ่อย" ขยายให้อ่านง่ายบนจอนำเสนอ */
+.pov{max-width:1600px;margin:0 auto;animation:povIn .35s ease-out}
+@keyframes povIn{from{opacity:0;transform:translateY(10px)}}
+.pov-top{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;margin:2px 0 10px;color:#1e3a8a;font-weight:700;font-size:15px}
+.pov-top .pov-d{padding:4px 12px;border-radius:99px;background:linear-gradient(135deg,#f97316,#fb923c);color:#fff;font-size:13px;font-weight:800;letter-spacing:.3px;box-shadow:0 6px 14px -8px rgba(249,115,22,.9)}
+.pov-top small{color:#64748b;font-weight:500;font-size:12.5px}
+.pov .hot-grp{margin:0;padding-bottom:14px;border-radius:18px;box-shadow:0 18px 40px -26px rgba(30,58,138,.45)}
+.pov .hot-zh{padding:14px 18px 14px 22px;margin-bottom:10px;background:linear-gradient(90deg,color-mix(in srgb,var(--ac) 10%,#fff),#fff 70%)}
+.pov .hot-zh .zi{width:36px;height:36px;border-radius:10px;font-size:17px}
+.pov .hot-zh b{font-size:24px}
+.pov .hot-zh .zs span{font-size:14.5px;padding:5px 14px}
+.pov .pov-pt{font-style:normal;font-size:13px;font-weight:700;color:#64748b;padding:3px 10px;border-radius:99px;background:#f1f5f9}
+.pov .hot-grp>.hm-wrap{margin-left:18px;margin-right:14px}
+.pov table.hm{width:100%}
+.pov table.hm.hot .rh{min-width:340px;max-width:none;width:100%;font-size:15.5px;white-space:normal}
+.pov table.hm.hot .rn{max-width:none}
+.pov table.hm thead th{font-size:13px;min-width:44px}
+.pov table.hm td.cell{width:44px;height:36px;font-size:16px;cursor:default}
+.pov table.hm td.cell:hover{outline:none}
+.pov table.hm td.num,.pov table.hm td.tot{font-size:15.5px;min-width:56px}
+.pov table.hm td.tot{font-weight:800}
+.pov table.hm td.trd{font-size:14.5px;min-width:86px}
+.pov-ok{display:flex;flex-direction:column;align-items:center;gap:4px;margin:24px 18px 10px;padding:46px 20px;border-radius:16px;background:linear-gradient(135deg,#f0fdf4,#ecfeff);color:#166534;text-align:center}
+.pov-ok b{display:grid;place-items:center;width:64px;height:64px;border-radius:50%;background:#22c55e;color:#fff;font-size:34px;box-shadow:0 12px 26px -12px rgba(22,163,74,.9)}
+.pov-ok span{font-size:22px;font-weight:800}.pov-ok small{font-size:14px;color:#15803d}
+.pov-ft{display:flex;flex-wrap:wrap;gap:8px;margin:12px 18px 0}
+.pov-ft span{font-size:13px;font-weight:700;padding:5px 12px;border-radius:99px;background:#f1f5f9;color:#475569}
+.pov-ft span.ok{background:#dcfce7;color:#166534}
+.pf-dots i.ov{background:#fdba74}
+@media(max-width:820px){.pov .hot-zh b{font-size:19px}.pov .hot-grp>.hm-wrap{margin-left:10px;margin-right:8px}.pov table.hm.hot .rh{width:auto;min-width:150px;max-width:170px;font-size:12.5px;line-height:1.35}.pov table.hm.hot .rh .ptag,.pov table.hm.hot .rh .ctag{font-size:10px}.pov table.hm td.cell{width:28px;height:28px;font-size:13px}.pov table.hm thead th{min-width:28px;font-size:11px}}
+/* ระหว่าง Present: ซ่อนปุ่มแชทลอย (ไม่ทับสไลด์) */
+body:has(#prFull:not([hidden])) #ccRoot .cc-fab{display:none}

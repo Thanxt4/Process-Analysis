@@ -179,8 +179,12 @@ function prSlideSort(L){
 }
 const prSel = () => PR.view === "slide" && PR.pick ? prSlideSort(PR.rows.filter(x => isNG(x) && PR.pick.has(x.round))) : PR.rows;
 /* ----- เต็มจอ: แบบดูรายแถว (case) และแบบสไลด์ (มีหน้าปก) ----- */
-const PF = { list: [], i: 0, cover: false, ph: 0 };
-function prOpen(list, i, cover){ PF.list = list; PF.cover = !!cover; PF.i = cover ? -1 : i; PF.ph = 0; $("#prFull").hidden = false; document.body.style.overflow = "hidden"; prFullDraw(); }
+/* ลำดับหน้า (โหมดสไลด์): หน้าปก (PF.i = prLo()) → สรุปรายพื้นที่ (PF.i < 0 · PF.ov) → ทีละเรื่อง (PF.i = 0..n-1) */
+const PF = { list: [], i: 0, cover: false, ph: 0, ov: [], tok: 0 };
+const prLo = () => PF.cover ? -(1 + PF.ov.length) : 0;
+function prOpen(list, i, cover){ PF.list = list; PF.cover = !!cover; PF.ov = []; PF.i = cover ? -1 : i; PF.ph = 0; $("#prFull").hidden = false; document.body.style.overflow = "hidden"; prFullDraw();
+  if(cover){ const tok = ++PF.tok; prOvLoad(list).then(pages => { if(tok !== PF.tok || $("#prFull").hidden || !pages.length) return;
+    const onCover = PF.i < 0; PF.ov = pages; if(onCover) PF.i = prLo(); prFullDraw(); }); } }
 function prClose(){ $("#prFull").hidden = true; $("#prFull").innerHTML = ""; if(!document.querySelector(".sheet-bg.on")) document.body.style.overflow = ""; if(document.fullscreenElement) document.exitFullscreen().catch(() => {}); }
 // ประวัติการแก้ไขผลตรวจของ QC: แก้เมื่อไร โดยใคร แก้ช่องไหน จากอะไรเป็นอะไร
 function editSummary(s){
@@ -246,24 +250,24 @@ function prCoverHtml(L, start, end, days){
     </div></div>`;
 }
 function prFullDraw(){
-  const L = PF.list, cov = PF.i < 0, x = cov ? null : L[PF.i], n = L.length;
+  const L = PF.list, lo = prLo(), cov = PF.cover && PF.i === lo, ov = PF.i < 0 && !cov ? PF.ov[PF.i + PF.ov.length] : null, x = cov || ov ? null : L[PF.i], n = L.length;
   const {start, end} = prRangeOf(), days = [...new Set(L.map(y => y.round))].sort();
-  const head = `<div class="pf-bar"><span class="pf-n">${cov ? "หน้าปก" : `${PF.i + 1} / ${n}`}</span>${!cov && PF.cover ? `<span class="pf-g">${x.deck === "gmp" ? "GMP" : x.deck === "retort" ? "Retort" : "Process Control"} · ${esc(x.extra || (x.topic && !x.no) ? "หัวข้อเพิ่มเติม" : x.proc || "ไม่ระบุกระบวนการ")}</span>` : ""}<b class="pf-t">${cov ? "Present ปัญหา" : esc(prTitle(x))}</b>
+  const head = `<div class="pf-bar"><span class="pf-n">${cov ? "หน้าปก" : ov ? `พื้นที่ ${ov.k} / ${PF.ov.length}` : `${PF.i + 1} / ${n}`}</span>${ov ? `<span class="pf-g">${esc(ov.deckName)} · สรุปรายพื้นที่</span>` : ""}${!cov && !ov && PF.cover ? `<span class="pf-g">${x.deck === "gmp" ? "GMP" : x.deck === "retort" ? "Retort" : "Process Control"} · ${esc(x.extra || (x.topic && !x.no) ? "หัวข้อเพิ่มเติม" : x.proc || "ไม่ระบุกระบวนการ")}</span>` : ""}<b class="pf-t">${cov ? "Present ปัญหา" : ov ? esc(ov.title) : esc(prTitle(x))}</b>
     <button type="button" data-pf="pdf" title="ส่งออก PDF ทั้งชุด ${n} เรื่อง (ข้อมูลครบเหมือนหน้านี้ · 1 เรื่องต่อหน้า)">⬇ PDF</button><button type="button" data-pf="xlsx" title="ส่งออก Excel ทั้งชุด ${n} เรื่อง (รูปใหญ่ในแถวเดียวกับข้อมูล)">⬇ Excel</button>
     <button type="button" data-pf="fs" title="เต็มจอ (F)">⛶</button><button type="button" data-pf="x" class="x" title="ปิด (Esc)">✕</button></div>`;
-  const body = cov ? prCoverHtml(L, start, end, days)
-    : prCaseBody(x, true);
+  const body = cov ? prCoverHtml(L, start, end, days) : ov ? prOvHtml(ov) : prCaseBody(x, true);
   $("#prFull").innerHTML = `<div class="pf ${PF.cover ? "slide" : "case"}">${head}<div class="pf-body">${body}</div>
-    <button type="button" class="pf-nav l" data-pf="prev" ${PF.i <= (PF.cover ? -1 : 0) ? "disabled" : ""} aria-label="ก่อนหน้า">‹</button>
+    <button type="button" class="pf-nav l" data-pf="prev" ${PF.i <= lo ? "disabled" : ""} aria-label="ก่อนหน้า">‹</button>
     <button type="button" class="pf-nav r" data-pf="next" ${PF.i >= n - 1 ? "disabled" : ""} aria-label="ถัดไป">›</button>
-    <div class="pf-dots">${PF.cover ? `<i class="${cov ? "on" : ""}"></i>` : ""}${L.length <= 40 ? L.map((_, k) => `<i class="${k === PF.i ? "on" : ""}"></i>`).join("") : ""}</div></div>`;
+    <div class="pf-dots">${PF.cover ? `<i class="${cov ? "on" : ""}"></i>` + PF.ov.map((_, k) => `<i class="ov ${PF.i === k - PF.ov.length ? "on" : ""}"></i>`).join("") : ""}${L.length <= 40 ? L.map((_, k) => `<i class="${k === PF.i ? "on" : ""}"></i>`).join("") : ""}</div></div>`;
+  if(ov) $("#prFull").querySelectorAll(".pov .hm-wrap").forEach(w => w.scrollLeft = w.scrollWidth);  // จอแคบ: เห็นวันล่าสุดก่อน
 }
-function prStep(d){ const lo = PF.cover ? -1 : 0, j = Math.max(lo, Math.min(PF.list.length - 1, PF.i + d)); if(j !== PF.i){ PF.i = j; PF.ph = 0; prFullDraw(); } }
+function prStep(d){ const lo = prLo(), j = Math.max(lo, Math.min(PF.list.length - 1, PF.i + d)); if(j !== PF.i){ PF.i = j; PF.ph = 0; prFullDraw(); } }
 $("#prFull").addEventListener("click", e => {
   const b = e.target.closest("[data-pf],[data-pfgo],[data-pcph],[data-pcbig]"); if(!b) return; const k = b.dataset.pf;
   if(b.dataset.pfgo != null){ PF.i = +b.dataset.pfgo; PF.ph = 0; prFullDraw(); return; }
   if(b.dataset.pcph != null){ PF.ph = +b.dataset.pcph; prFullDraw(); return; }
-  if(b.dataset.pcbig != null){ const im = prMedia(PF.list[PF.i]); LB.list = im.map(m => ({src: m.kind === "video" ? m.poster : m.url, video: m.kind === "video" ? m.url : ""})); $("#lb").classList.add("on"); lbShow(+b.dataset.pcbig || 0); return; }
+  if(b.dataset.pcbig != null && PF.i >= 0){ const im = prMedia(PF.list[PF.i]); LB.list = im.map(m => ({src: m.kind === "video" ? m.poster : m.url, video: m.kind === "video" ? m.url : ""})); $("#lb").classList.add("on"); lbShow(+b.dataset.pcbig || 0); return; }
   if(k === "x") prClose(); else if(k === "prev") prStep(-1); else if(k === "next") prStep(1);
   else if(k === "fs"){ const el = $("#prFull"); document.fullscreenElement ? document.exitFullscreen().catch(() => {}) : (el.requestFullscreen ? el.requestFullscreen().catch(() => {}) : 0); }
   else if(k === "pdf") prPdf(PF.list, "slide");   // ทั้งชุดที่กำลัง Present (เรียงตามสไลด์)
@@ -277,7 +281,7 @@ addEventListener("keydown", e => {
   else if(e.key === "f" || e.key === "F"){ const el = $("#prFull"); document.fullscreenElement ? document.exitFullscreen().catch(() => {}) : (el.requestFullscreen && el.requestFullscreen().catch(() => {})); }
 });
 { let sx = 0; $("#prFull").addEventListener("touchstart", e => { sx = e.touches[0].clientX; }, {passive: true});
-  $("#prFull").addEventListener("touchend", e => { const dx = e.changedTouches[0].clientX - sx; if(Math.abs(dx) > 60 && !e.target.closest(".pc-strip")) prStep(dx < 0 ? 1 : -1); }, {passive: true}); }
+  $("#prFull").addEventListener("touchend", e => { const dx = e.changedTouches[0].clientX - sx; if(Math.abs(dx) > 60 && !e.target.closest(".pc-strip,.pov .hm-wrap")) prStep(dx < 0 ? 1 : -1); }, {passive: true}); }
 /* ----- ส่งออก ----- */
 async function prXlsx(list){ const {start, end} = prRangeOf(), L = list || (PR.view === "slide" ? prSel() : PR.rows);
   if(!L.length){ toast("ไม่มีรายการให้ส่งออก", true); return; } toast("กำลังสร้างไฟล์ Excel…");
