@@ -26,7 +26,7 @@ function fuThumbs(fns, cls) {
 const fuStSel = x => `<select class="fu-st ${fuIsDone(x) ? "done" : "wait"}" data-fust="${x.id}" aria-label="สถานะ" ${isRO() ? "disabled" : ""}>${FU_ST.map(s => `<option ${x.status === s ? "selected" : ""}>${s}</option>`).join("")}</select>`;
 const fuAgeTag = x => { const a = fuAge(x); return a == null ? (x.doneDate ? `<small class="fu-age ok">เสร็จ ${dmy(x.doneDate)}</small>` : "") : `<small class="fu-age ${a > 30 ? "bad" : a > 14 ? "warn" : ""}">ค้าง ${a} วัน</small>`; };
 function fuTable(L) {
-  return `<div class="fu-tw"><table class="fu-t"><thead><tr><th>#</th><th>วันที่เปิด</th><th>รายละเอียดงาน</th><th>เลข Noti</th><th>ผู้แจ้ง</th><th>หัวหน้าแผนก</th><th>รหัสช่าง</th><th>สถานะ</th><th>ภาพ</th><th>ภาพหลังแก้ไข</th><th>หมายเหตุ</th><th></th></tr></thead><tbody>
+  return `<div class="fu-tw"><table class="fu-t"><thead><tr><th>#</th><th>วันที่ตรวจ</th><th>รายละเอียดงาน</th><th>เลข Noti</th><th>ผู้แจ้ง</th><th>หัวหน้าแผนก</th><th>รหัสช่าง</th><th>สถานะ</th><th>ภาพ</th><th>ภาพหลังแก้ไข</th><th>หมายเหตุ</th><th></th></tr></thead><tbody>
     ${L.map((x, i) => `<tr class="${fuIsDone(x) ? "done" : ""}"><td class="n">${i + 1}</td><td class="nw">${dmy(x.date)}</td><td class="dt"><b>${esc(x.detail)}</b></td><td class="nw">${esc(x.noti)}</td><td class="pp1">${esc(x.reporter)}</td><td class="pp1">${esc(x.head)}</td><td class="nw">${esc(x.tech)}</td>
       <td class="nw">${fuStSel(x)}${fuAgeTag(x)}</td><td>${fuThumbs(x.photosBefore)}</td><td>${fuThumbs(x.photosAfter)}</td><td class="nt">${esc(x.note)}</td>
       <td class="nw ac"><button class="ghost sm" data-fuedit="${x.id}" title="แก้ไข">${I("pen")}</button>${isRO() ? "" : `<button class="ghost sm bad" data-fudel="${x.id}" title="ลบ">${I("trash")}</button>`}</td></tr>`).join("")}</tbody></table></div>`;
@@ -99,7 +99,7 @@ async function fuUploadPhoto(f, fromCamera) {
   if (!r.ok) { let m = r.statusText; try { m = (await r.json()).detail || m; } catch {} throw new Error(m); }
   return (await r.json()).file;
 }
-const FU_FIELDS = [["date", "วันที่เปิด", "date"], ["dept", "แผนก", "text"], ["noti", "เลข Noti", "text"], ["reporter", "ผู้แจ้งเปิด", "text"], ["head", "หัวหน้าแผนก", "text"], ["tech", "รหัสช่าง", "text"]];
+const FU_FIELDS = [["date", "วันที่ตรวจ", "date"], ["dept", "แผนก", "text"], ["noti", "เลข Noti", "text"], ["reporter", "ผู้แจ้งเปิด", "text"], ["head", "หัวหน้าแผนก", "text"], ["tech", "รหัสช่าง", "text"]];
 function fuEdit(id) {
   const old = id ? FU.items.find(x => x.id === id) : null;
   if (id && !old) return;
@@ -149,7 +149,7 @@ function fuDelete(id) {
 /* นำเข้าจากไฟล์ Excel (.xlsx): เอารายการ + รูปที่อยู่ในไฟล์เข้าระบบ · เลข Noti ซ้ำกับที่มีอยู่แล้ว = ข้าม */
 function fuImport() {
   needEditPin("นำเข้า Follow Up จาก Excel", () => {
-    modal(`<h2>นำเข้าจาก Excel</h2><p class="sub" style="margin:4px 0 12px">เลือกไฟล์ .xlsx ที่มีคอลัมน์ วันที่เปิด · รายละเอียดงาน · เลข Noti · ผู้แจ้งเปิด · หัวหน้าแผนก · รหัสช่าง · สถานะ · ภาพ · ภาพหลังแก้ไข · หมายเหตุ — รูปที่ฝังในไฟล์จะถูกดึงเข้าระบบด้วย · รายการที่เลข Noti ซ้ำจะข้าม</p>
+    modal(`<h2>นำเข้าจาก Excel</h2><p class="sub" style="margin:4px 0 12px">เลือกไฟล์ .xlsx ที่มีคอลัมน์ วันที่ตรวจ · รายละเอียดงาน · เลข Noti · ผู้แจ้งเปิด · หัวหน้าแผนก · รหัสช่าง · สถานะ · ภาพ · ภาพหลังแก้ไข · หมายเหตุ — รูปที่ฝังในไฟล์จะถูกดึงเข้าระบบด้วย · รายการที่เลข Noti ซ้ำจะข้าม</p>
       <label class="blk pri" style="display:flex;justify-content:center;gap:8px">${I("download")}เลือกไฟล์ Excel<input type="file" id="fuFile" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden></label>
       <p class="sub" id="fuImpSt" style="min-height:22px;margin:10px 0 0"></p><div class="row" style="margin-top:6px"><button class="blk" id="fuImpX">ปิด</button></div>`, box => {
       box.querySelector("#fuImpX").onclick = () => { closeModal(); if (S.view === "followup") viewFollowup(true); };
