@@ -26,7 +26,7 @@ function fuThumbs(fns, cls) {
 const fuStSel = x => `<select class="fu-st ${fuIsDone(x) ? "done" : "wait"}" data-fust="${x.id}" aria-label="สถานะ" ${isRO() ? "disabled" : ""}>${FU_ST.map(s => `<option ${x.status === s ? "selected" : ""}>${s}</option>`).join("")}</select>`;
 const fuAgeTag = x => { const a = fuAge(x); return a == null ? (x.doneDate ? `<small class="fu-age ok">เสร็จ ${dmy(x.doneDate)}</small>` : "") : `<small class="fu-age ${a > 30 ? "bad" : a > 14 ? "warn" : ""}">ค้าง ${a} วัน</small>`; };
 function fuTable(L) {
-  return `<div class="fu-tw"><table class="fu-t"><thead><tr><th>#</th><th>วันที่ตรวจ</th><th>รายละเอียดงาน</th><th>เลข Noti</th><th>ผู้แจ้ง</th><th>หัวหน้าแผนก</th><th>รหัสช่าง</th><th>สถานะ</th><th>ภาพ</th><th>ภาพหลังแก้ไข</th><th>หมายเหตุ</th><th></th></tr></thead><tbody>
+  return `<div class="fu-tw"><table class="fu-t"><thead><tr><th>#</th><th>วันที่ตรวจ</th><th>รายละเอียดงาน</th><th>เลข Noti</th><th>ผู้แจ้ง</th><th>หัวหน้าแผนก</th><th>รหัสช่าง</th><th>สถานะ</th><th>ภาพปัญหา</th><th>ภาพหลังแก้ไข</th><th>หมายเหตุ</th><th></th></tr></thead><tbody>
     ${L.map((x, i) => `<tr class="${fuIsDone(x) ? "done" : ""}"><td class="n">${i + 1}</td><td class="nw">${dmy(x.date)}</td><td class="dt"><b>${esc(x.detail)}</b></td><td class="nw">${esc(x.noti)}</td><td class="pp1">${esc(x.reporter)}</td><td class="pp1">${esc(x.head)}</td><td class="nw">${esc(x.tech)}</td>
       <td class="nw">${fuStSel(x)}${fuAgeTag(x)}</td><td>${fuThumbs(x.photosBefore)}</td><td>${fuThumbs(x.photosAfter)}</td><td class="nt">${esc(x.note)}</td>
       <td class="nw ac"><button class="ghost sm" data-fuedit="${x.id}" title="แก้ไข">${I("pen")}</button>${isRO() ? "" : `<button class="ghost sm bad" data-fudel="${x.id}" title="ลบ">${I("trash")}</button>`}</td></tr>`).join("")}</tbody></table></div>`;
@@ -37,7 +37,7 @@ function fuCards(L) {
     <b class="fu-dt">${esc(x.detail)}</b>
     <div class="fu-meta">${x.reporter ? `<span>${I("user")}ผู้แจ้ง ${esc(x.reporter)}</span>` : ""}${x.head ? `<span>หัวหน้า ${esc(x.head)}</span>` : ""}${x.tech ? `<span>${I("tool")}ช่าง ${esc(x.tech)}</span>` : ""}</div>
     ${x.note ? `<p class="fu-note">${esc(x.note)}</p>` : ""}
-    ${(x.photosBefore || []).length || (x.photosAfter || []).length ? `<div class="fu-ph">${(x.photosBefore || []).length ? `<div><small>ภาพ</small>${fuThumbs(x.photosBefore, "lg")}</div>` : ""}${(x.photosAfter || []).length ? `<div><small>หลังแก้ไข</small>${fuThumbs(x.photosAfter, "lg")}</div>` : ""}</div>` : ""}
+    ${(x.photosBefore || []).length || (x.photosAfter || []).length ? `<div class="fu-ph">${(x.photosBefore || []).length ? `<div><small>ภาพปัญหา</small>${fuThumbs(x.photosBefore, "lg")}</div>` : ""}${(x.photosAfter || []).length ? `<div><small>หลังแก้ไข</small>${fuThumbs(x.photosAfter, "lg")}</div>` : ""}</div>` : ""}
     <div class="fu-cf">${fuStSel(x)}<span class="sp"></span><button class="ghost sm" data-fuedit="${x.id}">${I("pen")}แก้ไข</button>${isRO() ? "" : `<button class="ghost sm bad" data-fudel="${x.id}">${I("trash")}</button>`}</div></article>`).join("")}</div>`;
 }
 function viewFollowup(silent) {
@@ -113,7 +113,7 @@ function fuEdit(id) {
       <div class="f full"><span class="lab">สถานะ</span><div class="seg" id="fuSeg">${FU_ST.map(s => `<button type="button" data-fuseg="${s}" class="${d.status === s ? "on" : ""}">${s}</button>`).join("")}</div></div>
       <label class="f full" id="fuDoneW" ${fuIsDone(d) ? "" : "hidden"}><span class="lab">วันที่ดำเนินการแล้ว</span><input data-fuk="doneDate" type="date" value="${esc(d.doneDate || "")}"></label>
       <label class="f full"><span class="lab">หมายเหตุ</span><textarea data-fuk="note" rows="2" placeholder="เช่น PR รอ PO / รอสีมาถึง">${esc(d.note)}</textarea></label>
-      ${phBlock("photosBefore", "ภาพ (ก่อนแก้ไข)")}${phBlock("photosAfter", "ภาพหลังแก้ไข")}
+      ${phBlock("photosBefore", "ภาพปัญหา")}${phBlock("photosAfter", "ภาพหลังแก้ไข")}
     </div><p class="sub" id="fuErr" style="color:var(--bad);min-height:20px;margin:8px 0 0"></p>
     <div class="row" style="margin-top:6px"><button class="blk" data-close>ยกเลิก</button><button class="blk pri" id="fuSave">${I("check")}บันทึก</button></div>`, box => {
     const draw = () => ["photosBefore", "photosAfter"].forEach(k => { box.querySelector("#fuP_" + k).innerHTML = d[k].length ? d[k].map((f, i) => `<div class="pp"><img src="${thumbUrl(f)}" data-fuz="${k}|${i}" alt=""><button type="button" data-fud="${k}|${i}" aria-label="ลบรูป">×</button></div>`).join("") : `<small class="sub">ยังไม่มีรูป</small>`; });
@@ -149,7 +149,7 @@ function fuDelete(id) {
 /* นำเข้าจากไฟล์ Excel (.xlsx): เอารายการ + รูปที่อยู่ในไฟล์เข้าระบบ · เลข Noti ซ้ำกับที่มีอยู่แล้ว = ข้าม */
 function fuImport() {
   needEditPin("นำเข้า Follow Up จาก Excel", () => {
-    modal(`<h2>นำเข้าจาก Excel</h2><p class="sub" style="margin:4px 0 12px">เลือกไฟล์ .xlsx ที่มีคอลัมน์ วันที่ตรวจ · รายละเอียดงาน · เลข Noti · ผู้แจ้งเปิด · หัวหน้าแผนก · รหัสช่าง · สถานะ · ภาพ · ภาพหลังแก้ไข · หมายเหตุ — รูปที่ฝังในไฟล์จะถูกดึงเข้าระบบด้วย · รายการที่เลข Noti ซ้ำจะข้าม</p>
+    modal(`<h2>นำเข้าจาก Excel</h2><p class="sub" style="margin:4px 0 12px">เลือกไฟล์ .xlsx ที่มีคอลัมน์ วันที่ตรวจ · รายละเอียดงาน · เลข Noti · ผู้แจ้งเปิด · หัวหน้าแผนก · รหัสช่าง · สถานะ · ภาพปัญหา · ภาพหลังแก้ไข · หมายเหตุ — รูปที่ฝังในไฟล์จะถูกดึงเข้าระบบด้วย · รายการที่เลข Noti ซ้ำจะข้าม</p>
       <label class="blk pri" style="display:flex;justify-content:center;gap:8px">${I("download")}เลือกไฟล์ Excel<input type="file" id="fuFile" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden></label>
       <p class="sub" id="fuImpSt" style="min-height:22px;margin:10px 0 0"></p><div class="row" style="margin-top:6px"><button class="blk" id="fuImpX">ปิด</button></div>`, box => {
       box.querySelector("#fuImpX").onclick = () => { closeModal(); if (S.view === "followup") viewFollowup(true); };
