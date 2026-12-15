@@ -252,7 +252,7 @@ function prCoverHtml(L, start, end, days){
 function prFullDraw(){
   const L = PF.list, lo = prLo(), cov = PF.cover && PF.i === lo, ov = PF.i < 0 && !cov ? PF.ov[PF.i + PF.ov.length] : null, x = cov || ov ? null : L[PF.i], n = L.length;
   const {start, end} = prRangeOf(), days = [...new Set(L.map(y => y.round))].sort();
-  const head = `<div class="pf-bar"><span class="pf-n">${cov ? "หน้าปก" : ov ? `พื้นที่ ${ov.k} / ${PF.ov.length}` : `${PF.i + 1} / ${n}`}</span>${ov ? `<span class="pf-g">${esc(ov.deckName)} · สรุปรายพื้นที่</span>` : ""}${!cov && !ov && PF.cover ? `<span class="pf-g">${x.deck === "gmp" ? "GMP" : x.deck === "retort" ? "Retort" : "Process Control"} · ${esc(x.extra || (x.topic && !x.no) ? "หัวข้อเพิ่มเติม" : x.proc || "ไม่ระบุกระบวนการ")}</span>` : ""}<b class="pf-t">${cov ? "Present ปัญหา" : ov ? esc(ov.title) : esc(prTitle(x))}</b>
+  const head = `<div class="pf-bar"><span class="pf-n">${cov ? "หน้าปก" : ov ? "สรุป" : `${PF.i + 1} / ${n}`}</span>${!cov && !ov && PF.cover ? `<span class="pf-g">${x.deck === "gmp" ? "GMP" : x.deck === "retort" ? "Retort" : "Process Control"} · ${esc(x.extra || (x.topic && !x.no) ? "หัวข้อเพิ่มเติม" : x.proc || "ไม่ระบุกระบวนการ")}</span>` : ""}<b class="pf-t">${cov ? "Present ปัญหา" : ov ? esc(ov.title) : esc(prTitle(x))}</b>
     <button type="button" data-pf="pdf" title="ส่งออก PDF ทั้งชุด ${n} เรื่อง (ข้อมูลครบเหมือนหน้านี้ · 1 เรื่องต่อหน้า)">⬇ PDF</button><button type="button" data-pf="xlsx" title="ส่งออก Excel ทั้งชุด ${n} เรื่อง (รูปใหญ่ในแถวเดียวกับข้อมูล)">⬇ Excel</button>
     <button type="button" data-pf="fs" title="เต็มจอ (F)">⛶</button><button type="button" data-pf="x" class="x" title="ปิด (Esc)">✕</button></div>`;
   const body = cov ? prCoverHtml(L, start, end, days) : ov ? prOvHtml(ov) : prCaseBody(x, true);
@@ -264,6 +264,8 @@ function prFullDraw(){
 }
 function prStep(d){ const lo = prLo(), j = Math.max(lo, Math.min(PF.list.length - 1, PF.i + d)); if(j !== PF.i){ PF.i = j; PF.ph = 0; prFullDraw(); } }
 $("#prFull").addEventListener("click", e => {
+  const g = e.target.closest("[data-povgo]"); if(g){ const t = $("#pov-" + g.dataset.povgo), bd = $("#prFull .pf-body"), nv = $("#prFull .pov-nav");
+    if(t && bd) bd.scrollTo({top: t.getBoundingClientRect().top - bd.getBoundingClientRect().top + bd.scrollTop - (nv ? nv.offsetHeight : 0) - 8, behavior: "smooth"}); return; }
   const b = e.target.closest("[data-pf],[data-pfgo],[data-pcph],[data-pcbig]"); if(!b) return; const k = b.dataset.pf;
   if(b.dataset.pfgo != null){ PF.i = +b.dataset.pfgo; PF.ph = 0; prFullDraw(); return; }
   if(b.dataset.pcph != null){ PF.ph = +b.dataset.pcph; prFullDraw(); return; }
