@@ -29,7 +29,7 @@ function fuTable(L) {
   return `<div class="fu-tw"><table class="fu-t"><thead><tr><th>#</th><th>วันที่ตรวจ</th><th>รายละเอียดงาน</th><th>เลข Noti</th><th>ผู้แจ้ง</th><th>หัวหน้าแผนก</th><th>รหัสช่าง</th><th>สถานะ</th><th>ภาพปัญหา</th><th>ภาพหลังแก้ไข</th><th>หมายเหตุ</th><th></th></tr></thead><tbody>
     ${L.map((x, i) => `<tr class="${fuIsDone(x) ? "done" : ""}"><td class="n">${i + 1}</td><td class="nw">${dmy(x.date)}</td><td class="dt"><b>${esc(x.detail)}</b></td><td class="nw">${esc(x.noti)}</td><td class="pp1">${esc(x.reporter)}</td><td class="pp1">${esc(x.head)}</td><td class="nw">${esc(x.tech)}</td>
       <td class="nw">${fuStSel(x)}${fuAgeTag(x)}</td><td>${fuThumbs(x.photosBefore)}</td><td>${fuThumbs(x.photosAfter)}</td><td class="nt">${esc(x.note)}</td>
-      <td class="nw ac"><button class="ghost sm" data-fuedit="${x.id}" title="แก้ไข">${I("pen")}</button>${isRO() ? "" : `<button class="ghost sm bad" data-fudel="${x.id}" title="ลบ">${I("trash")}</button>`}</td></tr>`).join("")}</tbody></table></div>`;
+      <td class="nw ac"><button class="ghost sm" data-fuedit="${x.id}" title="แก้ไข">${I("pen")}</button>${isRO() ? "" : `<button class="ghost sm bad" data-fudel="${x.id}" title="ลบแถวนี้">${I("trash")}ลบ</button>`}</td></tr>`).join("")}</tbody></table></div>`;
 }
 function fuCards(L) {
   return `<div class="fu-cards">${L.map(x => `<article class="fu-card ${fuIsDone(x) ? "done" : ""}">
