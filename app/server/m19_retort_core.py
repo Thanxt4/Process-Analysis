@@ -149,6 +149,36 @@ def _migrate_rp_bizdate():
         print(f"[retort] ปรับวันที่ {n} รายการเป็นแบบ i-Tail (วันใหม่เริ่ม {CUTOFF.strftime('%H:%M')})", flush=True)
 
 
+def _pg_norm(v) -> str:
+    """โปรแกรมที่ใช้: เก็บเฉพาะเลขโปรแกรม (หน้าเว็บแสดงเป็น P + เลข) · "-" = ไม่มี PG
+    ค่าเดิมที่พิมพ์เอง เช่น "38,122/18", "P38 122/18นาที", "PP.38,122/18" → "38" (เลขชุดแรก)"""
+    s = str(v or "").strip()
+    if s == "-":
+        return s
+    m = re.search(r"\d+", s)
+    return str(int(m.group(0))) if m else ""
+
+
+def _migrate_rp_program():
+    """ครั้งเดียวต่อรายการ: ช่องโปรแกรมที่ใช้ → เหลือเฉพาะเลขโปรแกรม · เก็บค่าที่พิมพ์ไว้เดิมใน programRaw (ไม่หาย)"""
+    ts = int(now().timestamp() * 1000)
+    n = 0
+    with db() as con:
+        for r in con.execute("SELECT id, data FROM retort_problems").fetchall():
+            x = json.loads(r["data"])
+            raw = str(x.get("program") or "").strip()
+            pg = _pg_norm(raw)
+            if pg == raw:
+                continue
+            x["program"] = pg
+            x["programRaw"] = raw
+            x["updatedAt"] = ts  # ให้ทุกเครื่องโหลดรายการนี้ใหม่
+            con.execute("UPDATE retort_problems SET data=?, updated_at=? WHERE id=?", (json.dumps(x, ensure_ascii=False), ts, r["id"]))
+            n += 1
+    if n:
+        print(f"[retort] ปรับช่องโปรแกรมที่ใช้ {n} รายการ ให้เหลือเฉพาะเลขโปรแกรม (P + เลข)", flush=True)
+
+
 def _clean_rp(d: dict) -> dict:
     """ตรวจ/ตัดข้อมูลปัญหา Retort ที่ส่งมาจากหน้าเว็บ"""
     if not isinstance(d, dict):
@@ -163,6 +193,9 @@ def _clean_rp(d: dict) -> dict:
     out = {"id": rid, "date": dt.isoformat()}
     for k, n in _RP_TEXT.items():
         out[k] = str(d.get(k) if d.get(k) is not None else "").strip()[:n]
+    out["program"] = _pg_norm(out["program"])
+    if d.get("programRaw"):
+        out["programRaw"] = str(d["programRaw"])[:40]  # ค่าที่พิมพ์ไว้ก่อนเปลี่ยนเป็นเลขโปรแกรมอย่างเดียว
     if not out["category"]:
         raise HTTPException(400, "กรุณาเลือกหัวข้อปัญหา")
     vals = d.get("values") if isinstance(d.get("values"), dict) else {}

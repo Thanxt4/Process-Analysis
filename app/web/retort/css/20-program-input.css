@@ -1,0 +1,10 @@
+/* ช่อง โปรแกรมที่ใช้: ตัว P ล็อกไว้หน้าช่อง พิมพ์ได้เฉพาะเลขโปรแกรม · ปุ่ม ไม่มี PG */
+.pgrow{align-items:stretch;gap:8px}
+.pgbox{flex:1 1 180px;min-width:0;display:flex;align-items:stretch;border:1.5px solid var(--line,#d6dee9);border-radius:12px;background:#fff;overflow:hidden;transition:border-color .15s,box-shadow .15s}
+.pgbox:focus-within{border-color:#7c3aed;box-shadow:0 0 0 3px rgba(124,58,237,.15)}
+.pgbox>b{display:grid;place-items:center;min-width:46px;padding:0 12px;background:linear-gradient(135deg,#7c3aed,#6366f1);color:#fff;font-size:20px;font-weight:800;letter-spacing:.5px;user-select:none}
+.pgbox>input{flex:1;min-width:0;border:0!important;box-shadow:none!important;border-radius:0!important;font-size:20px;font-weight:800;letter-spacing:1px;color:#4c1d95;background:transparent}
+.pgbox>input::placeholder{font-size:14px;font-weight:500;letter-spacing:0;color:#94a3b8}
+.pgbox:has(input.err){border-color:var(--bad,#dc2626)}
+.pgbox.off{background:#f1f5f9}.pgbox.off>b{background:#94a3b8}
+.pgnone.on{background:#ede9fe!important;color:#5b21b6!important;border-color:#c4b5fd!important;font-weight:800}

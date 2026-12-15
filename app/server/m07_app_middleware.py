@@ -41,6 +41,10 @@ def _start():
         _migrate_rp_bizdate()
     except Exception as e:  # noqa
         print("[retort] date migrate error:", e, flush=True)
+    try:
+        _migrate_rp_program()
+    except Exception as e:  # noqa
+        print("[retort] program migrate error:", e, flush=True)
     threading.Thread(target=scheduler_loop, daemon=True).start()
     print(f"[slides] รูปแบบสไลด์เวอร์ชัน {SLIDES_VERSION}", flush=True)
 

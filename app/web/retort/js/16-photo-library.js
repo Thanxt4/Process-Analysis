@@ -111,7 +111,9 @@ function wireLog() {
     const nb = $("#catNext"); if (nb) { nb.disabled = !d.cats.length; nb.innerHTML = catNextLabel(d); } };
   const stay = () => { const y = window.scrollY; viewLog(); window.scrollTo(0, y); };
   const setTime = () => { d.shift = shiftOf(d.time); const sb = $("#shiftBig"); if (sb) { sb.className = "shiftbig " + d.shift; sb.querySelector("b").textContent = d.shift; } const tt = $("#tcTime"); if (tt) tt.textContent = d.time + " น."; const td = $(".tc-date"); if (td) td.textContent = thDate(d.date); };
-  m.oninput = e => { const t = e.target; if (t.dataset.k) d[t.dataset.k] = t.value; if (t.id === "holdQty") t.classList.remove("err"); if (t.dataset.v) d.values[t.dataset.v] = t.value; pirOnInput(d, t, m);
+  m.oninput = e => { const t = e.target; if (t.id === "progIn") { const v = t.value.replace(/\D/g, "").slice(0, 3); if (v !== t.value) t.value = v; t.classList.remove("err");
+      const mm = progsFor(d.retort).filter(p => String(p.no) === pgNorm(v)); d.program = pgNorm(v); d.programDoc = mm.length ? mm[0].doc : ""; return; }  // โปรแกรม: ตัวเลขอย่างเดียว (P ล็อกไว้หน้าช่อง)
+    if (t.dataset.k) d[t.dataset.k] = t.value; if (t.id === "holdQty") t.classList.remove("err"); if (t.dataset.v) d.values[t.dataset.v] = t.value; pirOnInput(d, t, m);
     if (t.dataset.k === "time" || t.dataset.k === "date") setTime();
     if (t.id === "signIn") { const s = m.querySelector(".signline span"); if (s) s.textContent = `(${t.value || "................"})`; }
     if (t.classList.contains("pickIn")) pickFilter(t);
@@ -128,8 +130,11 @@ function wireLog() {
     else if (e.target.value.trim()) toast("กด เพิ่ม ถ้าต้องการเพิ่มเป็นสาเหตุถาวรในรายการ"); } };  // สาเหตุ: Enter ไม่เพิ่มเข้ารายการ (กันพิมพ์ผิด/ข้อความยาวหลุดเข้ารายการ)
   m.onchange = e => { const t = e.target; if (pirOnChange(d, t)) return;
     if (t.id === "camIn" || t.id === "galIn") { const fs = [...t.files]; t.value = ""; if (fs.length) addPhotos(fs, t.id === "camIn"); }
-    else if (t.id === "progIn") { const v = t.value.trim(), m = progsFor(d.retort).filter(p => String(p.no) === v); d.program = v; d.programDoc = m.length ? m[0].doc : "";
-      const y = window.scrollY; viewLog(); window.scrollTo(0, y); } };
+    else if (t.id === "progIn") { const v = pgNorm(t.value.replace(/\D/g, "")), m = progsFor(d.retort).filter(p => String(p.no) === v); d.program = v; d.programDoc = m.length ? m[0].doc : "";
+      // ไม่วาดหน้าใหม่ (กันปุ่ม "ไม่มี PG" ที่แตะต่อทันทีหาย) · แค่เพิ่ม/ซ่อนปุ่ม "ดูค่าควบคุม" ตามเลขที่พิมพ์
+      const sp = $("#progSpec"), has = !!(d.programDoc && progByKey(d.programDoc + "#" + d.program));
+      if (has && !sp) $("#pgNone").insertAdjacentHTML("afterend", `<button class="soft sm" id="progSpec" style="flex:0 0 auto">ดูค่าควบคุม</button>`);
+      else if (!has && sp) sp.remove(); } };
   m.onclick = e => {
     const im = e.target.closest("[data-zoom]"); if (im) { zoomPhoto(im.dataset.zoom); return; }
     const b = e.target.closest("button"); if (!b) return; const ds = b.dataset; if (pirOnClick(d, b)) return;
@@ -159,6 +164,8 @@ function wireLog() {
     else if (b.id === "usePt") { const at = new Date(+ds.t); d.date = bizISO(at); d.time = `${pad(at.getHours())}:${pad(at.getMinutes())}`; d.shift = shiftOf(d.time); toast(`ใช้เวลา ${dmy(d.date)} ${d.time} น. กะ ${d.shift}`); stay(); }
     else if (ds.sug) { const card = b.closest(".pcard"), ci = card.querySelector(".causeIn"); ci.value = ds.sug; ci.classList.remove("err"); d.pc[card.dataset.cid].cause = ds.sug;
       card.querySelectorAll("[data-sug]").forEach(x => x.classList.toggle("on", x === b)); $("#formErr").innerHTML = ""; }
+    else if (b.id === "pgNone") { if (d.program === PG_NONE) { d.program = ""; d.programDoc = ""; } else { d.program = PG_NONE; d.programDoc = ""; }
+      const y = window.scrollY; viewLog(); window.scrollTo(0, y); if (d.program !== PG_NONE) setTimeout(() => { const i = $("#progIn"); if (i) i.focus(); }, 30); }
     else if (b.id === "progSpec") { if (d.programDoc) showSpec(d.programDoc + "#" + d.program); }
     else if (ds.impact) { d.impact = ds.impact; m.querySelectorAll("[data-impact]").forEach(x => { x.classList.toggle("on", x === b); x.classList.toggle("warnc", x === b && ds.impact === "hold"); });
       const hq = $("#holdQ"); if (hq) { hq.hidden = ds.impact !== "hold"; if (ds.impact === "hold") setTimeout(() => $("#holdQty").focus(), 30); } }
@@ -178,7 +185,7 @@ async function submitLog() {
     d.holdQty = String(q); d.holdUnit = "";
   } else { d.holdQty = ""; d.holdUnit = ""; }
   if (cs.some(isCuCat) && !(num(d.duration) > 0)) { const w = $('[data-dur="m"]'); if (w) { w.classList.add("err"); w.focus(); } return err("Come up เกิน: ใส่ ระยะเวลาที่เกิดปัญหา (นาที) เพื่อแยก มากกว่า / ไม่เกิน 3 นาที"); }
-  if (U.form.program) { d.program = String(d.program || "").trim(); if (!d.program) { $("#progIn").classList.add("err"); $("#progIn").focus(); return err("เลือกหรือกรอก โปรแกรมที่ใช้ (ไม่มี PG ให้เลือก -)"); } }
+  if (U.form.program) { d.program = pgNorm(d.program); if (!d.program) { $("#progIn").classList.add("err"); $("#progIn").focus(); return err("กรอกเลขโปรแกรมที่ใช้ (ตัวเลขหลัง P) · ถ้าไม่มี PG กดปุ่ม ไม่มี PG"); } }
   d.by = String(d.by || "").trim(); if (!d.by) { $("#signIn").classList.add("err"); return err("ลงนามผู้บันทึก"); }
   d.retort = String(d.retort).trim().toUpperCase(); if (d.plant === "PF2") d.retort = toRC(d.retort); d.shift = shiftOf(d.time);
   if (/^[A-Za-z]+\d+\/$/.test(String(d.batch || "").trim())) d.batch = "";  // มีแค่ "หม้อ/" ไม่ได้ใส่เลขรอบ = ไม่บันทึก

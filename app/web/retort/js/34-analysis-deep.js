@@ -123,7 +123,7 @@ function moreSection(L, total) {
   const hb = (rows) => rows.map(([n, v]) => `<div class="hb"><span class="n">${esc(n)}</span><span class="v">${S.d.metric === "minutes" ? Math.round(v) : v}<small>${total ? Math.round(v / total * 100) : 0}%</small></span><span class="track"><span class="fill" style="width:${total ? v / total * 100 : 0}%"></span></span></div>`).join("");
   return `<div style="margin-top:4px">
     <div class="card">${sec("factory", "แยกตามพื้นที่ / โปรแกรม")}${hb(g(x => x.plant || "ไม่ระบุพื้นที่"))}
-      <span class="lab" style="margin:16px 0 4px 2px">โปรแกรมที่ใช้ตอนเกิดปัญหา</span>${(() => { const P = g(x => x.program ? "โปรแกรม " + x.program : "").filter(r => r[0]); const none = L.filter(x => !x.program).length;
+      <span class="lab" style="margin:16px 0 4px 2px">โปรแกรมที่ใช้ตอนเกิดปัญหา</span>${(() => { const P = g(x => pgNorm(x.program) ? (pgNorm(x.program) === PG_NONE ? "ไม่มี PG" : "โปรแกรม P" + pgNorm(x.program)) : "").filter(r => r[0]); const none = L.filter(x => !x.program).length;
         return (P.length ? hb(P.slice(0, 8)) : `<p class="sub" style="margin:4px 2px">ยังไม่มีรายการที่ระบุโปรแกรม</p>`) + (none && P.length ? `<div class="sub" style="margin-top:6px">ไม่ระบุโปรแกรม ${none} รายการ</div>` : ""); })()}</div>
   </div>`;
 }
