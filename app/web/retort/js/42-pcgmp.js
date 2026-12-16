@@ -34,7 +34,7 @@ function viewPcgmp() {
     if (e.target.closest("[data-ssall]")) { PCV.ssel = null; PCV.sselKey = ""; pcvDraw(); return; }
     if (e.target.closest("[data-ssnone]")) { PCV.ssel = new Set(); pcvDraw(); return; }
     if (e.target.closest("[data-sgrp]")) { PCV.sgrp = !pcsGrpOn(); lsSet("rt_pcsgrp", PCV.sgrp); pcvDraw(); return; }
-    if (e.target.closest("[data-sgo]")) { pcsOpen(0); return; }
+    if (e.target.closest("[data-sgo]")) { pcsOpen(); return; }
     const more = e.target.closest("[data-hmore]"); if (more) { PCV.all[more.dataset.hmore] = !PCV.all[more.dataset.hmore]; pcvDraw(); } };
   m.onchange = e => { if (e.target.id === "pcvDay") { const d = e.target.value; if (!d) return; Object.assign(PCV, { range: "custom", from: d, to: d }); viewPcgmp(); pcvLoad(); } };  // เลือกวันเดียวจากปฏิทิน
   $("#pcvQ").oninput = e => { clearTimeout(PCV.t); PCV.t = setTimeout(() => { PCV.q = e.target.value.trim(); pcvDraw(); }, 200); };
