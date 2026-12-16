@@ -27,7 +27,7 @@ const fuStSel = x => `<select class="fu-st ${fuIsDone(x) ? "done" : "wait"}" dat
 const fuAgeTag = x => { const a = fuAge(x); return a == null ? (x.doneDate ? `<small class="fu-age ok">เสร็จ ${dmy(x.doneDate)}</small>` : "") : `<small class="fu-age ${a > 30 ? "bad" : a > 14 ? "warn" : ""}">ค้าง ${a} วัน</small>`; };
 function fuTable(L) {
   return `<div class="fu-tw"><table class="fu-t"><thead><tr><th>#</th><th>วันที่ตรวจ</th><th>รายละเอียดงาน</th><th>เลข Noti</th><th>ผู้แจ้ง</th><th>หัวหน้าแผนก</th><th>รหัสช่าง</th><th>ผู้ดำเนินการ (EN)</th><th>สถานะ</th><th>ภาพปัญหา</th><th>ภาพหลังแก้ไข</th><th>หมายเหตุ</th><th></th></tr></thead><tbody>
-    ${L.map((x, i) => `<tr class="${fuIsDone(x) ? "done" : ""}"><td class="n">${i + 1}</td><td class="nw">${dmy(x.date)}</td><td class="dt"><b>${esc(x.detail)}</b></td><td class="nw">${esc(x.noti)}</td><td class="pp1">${esc(x.reporter)}</td><td class="pp1">${esc(x.head)}</td><td class="nw">${esc(x.tech)}</td><td class="pp1">${esc(x.doer || "")}</td>
+    ${L.map((x, i) => `<tr class="${fuIsDone(x) ? "done" : ""}"><td class="n">${i + 1}</td><td class="nw">${dmy(x.date)}</td><td class="dt"><b>${esc(x.detail)}</b></td><td class="nw">${esc(x.noti)}</td><td class="pp1">${esc(x.reporter)}</td><td class="pp1">${esc(x.head)}</td><td class="nw">${esc(x.tech)}</td><td class="pp1">${fuDoerCell(x)}</td>
       <td class="nw">${fuStSel(x)}${fuAgeTag(x)}</td><td>${fuThumbs(x.photosBefore)}</td><td>${fuThumbs(x.photosAfter)}</td><td class="nt">${esc(x.note)}</td>
       <td class="nw ac"><button class="ghost sm" data-fuedit="${x.id}" title="แก้ไข">${I("pen")}</button>${isRO() ? "" : `<button class="ghost sm bad" data-fudel="${x.id}" title="ลบแถวนี้">${I("trash")}ลบ</button>`}</td></tr>`).join("")}</tbody></table></div>`;
 }
@@ -35,7 +35,7 @@ function fuCards(L) {
   return `<div class="fu-cards">${L.map(x => `<article class="fu-card ${fuIsDone(x) ? "done" : ""}">
     <div class="fu-ch"><span class="fu-d">${dmy(x.date)}</span>${x.noti ? `<span class="fu-no">Noti ${esc(x.noti)}</span>` : ""}${fuAgeTag(x)}</div>
     <b class="fu-dt">${esc(x.detail)}</b>
-    <div class="fu-meta">${x.reporter ? `<span>${I("user")}ผู้แจ้ง ${esc(x.reporter)}</span>` : ""}${x.head ? `<span>หัวหน้า ${esc(x.head)}</span>` : ""}${x.tech ? `<span>${I("tool")}ช่าง ${esc(x.tech)}</span>` : ""}${x.doer ? `<span>ผู้ดำเนินการ (EN) ${esc(x.doer)}</span>` : ""}</div>
+    <div class="fu-meta">${x.reporter ? `<span>${I("user")}ผู้แจ้ง ${esc(x.reporter)}</span>` : ""}${x.head ? `<span>หัวหน้า ${esc(x.head)}</span>` : ""}${x.tech ? `<span>${I("tool")}ช่าง ${esc(x.tech)}</span>` : ""}${x.doer || isRO() ? `<span>ผู้ดำเนินการ (EN) ${fuDoerCell(x)}</span>` : ""}</div>
     ${x.note ? `<p class="fu-note">${esc(x.note)}</p>` : ""}
     ${(x.photosBefore || []).length || (x.photosAfter || []).length ? `<div class="fu-ph">${(x.photosBefore || []).length ? `<div><small>ภาพปัญหา</small>${fuThumbs(x.photosBefore, "lg")}</div>` : ""}${(x.photosAfter || []).length ? `<div><small>หลังแก้ไข</small>${fuThumbs(x.photosAfter, "lg")}</div>` : ""}</div>` : ""}
     <div class="fu-cf">${fuStSel(x)}<span class="sp"></span><button class="ghost sm" data-fuedit="${x.id}">${I("pen")}แก้ไข</button>${isRO() ? "" : `<button class="ghost sm bad" data-fudel="${x.id}">${I("trash")}</button>`}</div></article>`).join("")}</div>`;
@@ -74,6 +74,7 @@ function viewFollowup(silent) {
     else if (b.id === "fuNew") fuEdit(null);
     else if (b.id === "fuImp") fuImport();
     else if (b.id === "fuRef") { toast("กำลังโหลด…"); fuLoad(true); }
+    else if (d.fudoer) fuDoerEdit(d.fudoer);
     else if (d.fuedit) fuEdit(d.fuedit);
     else if (d.fudel) fuDelete(d.fudel); };
 }
@@ -100,7 +101,26 @@ async function fuUploadPhoto(f, fromCamera) {
   return (await r.json()).file;
 }
 const FU_FIELDS = [["date", "วันที่ตรวจ", "date"], ["dept", "แผนก", "text"], ["noti", "เลข Noti", "text"], ["reporter", "ผู้แจ้งเปิด", "text"], ["head", "หัวหน้าแผนก", "text"], ["tech", "รหัสช่าง", "text"], ["doer", "ผู้ดำเนินการ (EN)", "text"]];
+/* ช่อง ผู้ดำเนินการ (EN): บัญชี EN กรอก/แก้เองได้ (ส่วนอื่นดูอย่างเดียว) */
+const fuDoerCell = x => isRO() ? `<button class="fu-doer ${x.doer ? "" : "add"}" data-fudoer="${x.id}" title="ใส่ชื่อผู้ดำเนินการ">${x.doer ? esc(x.doer) + " " + I("pen") : I("plus") + "ใส่ชื่อ"}</button>` : esc(x.doer || "");
+function fuDoerEdit(id) {
+  const x = FU.items.find(y => y.id === id); if (!x) return;
+  const me = (MY.acct && MY.acct.name) || "", names = [...new Set([me, ...FU.items.map(y => y.doer)].filter(Boolean))].sort();
+  modal(`<h2>ผู้ดำเนินการ (EN)</h2><p class="sub" style="margin:4px 0 12px">${esc(x.detail.slice(0, 80))}${x.noti ? ` · Noti ${esc(x.noti)}` : ""}</p>
+    <label class="f"><span class="lab">ชื่อผู้ดำเนินการ</span><input id="fuDoerIn" list="fuDoerL2" value="${esc(x.doer || me)}" placeholder="ชื่อผู้ดำเนินการฝั่ง EN" autocomplete="off" maxlength="60"></label>
+    <datalist id="fuDoerL2">${names.map(n => `<option value="${esc(n)}">`).join("")}</datalist>
+    <p class="sub" id="fuDErr" style="color:var(--bad);min-height:20px;margin:8px 0 0"></p>
+    <div class="row" style="margin-top:6px"><button class="blk" data-close>ยกเลิก</button><button class="blk pri" id="fuDSave">${I("check")}บันทึก</button></div>`, box => {
+    const inp = box.querySelector("#fuDoerIn"); setTimeout(() => { inp.focus(); inp.select(); }, 50);
+    const save = async btn => { btn.disabled = true;
+      try { const r = await jpost(`/api/retort/followups/${id}/doer`, { doer: inp.value.trim(), by: S.user }); fuPut(r.item); closeModal(); toast("บันทึกผู้ดำเนินการแล้ว"); viewFollowup(true); }
+      catch (e) { btn.disabled = false; if (e.status === 401) { closeModal(); showLock(true); } else box.querySelector("#fuDErr").textContent = "บันทึกไม่สำเร็จ: " + e.message; } };
+    box.querySelector("#fuDSave").onclick = e => save(e.currentTarget);
+    inp.onkeydown = e => { if (e.key === "Enter") save(box.querySelector("#fuDSave")); };
+  });
+}
 function fuEdit(id) {
+  if (isRO()) return fuDoerEdit(id);  // บัญชี EN: แก้ได้เฉพาะช่อง ผู้ดำเนินการ (EN)
   const old = id ? FU.items.find(x => x.id === id) : null;
   if (id && !old) return;
   const d = old ? JSON.parse(JSON.stringify(old)) : { id: "", date: todayISO(), dept: "RETORT", detail: "", noti: "", reporter: "", head: "", tech: "", doer: "", status: FU_ST[0], doneDate: "", note: "", photosBefore: [], photosAfter: [] };

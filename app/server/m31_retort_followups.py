@@ -1,5 +1,5 @@
 # ---------------------------------------------------------------- Follow Up (Retort): ติดตามประเด็นปัญหา/งานซ่อมที่เปิด Noti ไว้
-# เพิ่ม/แก้ไข/เปลี่ยนสถานะ (รอดำเนินการ ↔ ดำเนินการแล้ว) ได้ทุกบัญชีที่เข้าหน้า Retort (ยกเว้น EN ดูอย่างเดียว)
+# เพิ่ม/แก้ไข/เปลี่ยนสถานะ (รอดำเนินการ ↔ ดำเนินการแล้ว) ได้ทุกบัญชีที่เข้าหน้า Retort (EN ดูอย่างเดียว ยกเว้นช่อง ผู้ดำเนินการ (EN) กรอกเองได้)
 # ลบ + นำเข้าจาก Excel = หัวหน้า หรือใส่รหัสแก้ไข · รูปเก็บรวมกับรูปปัญหา Retort (RT_PHOTO_DIR) ใช้ /api/retort/photo เดิม
 import zipfile
 import xml.etree.ElementTree as _ET
@@ -96,6 +96,26 @@ async def api_rt_followup_status(fid: str, request: Request):
         x["doneDate"] = (x.get("doneDate") or now().date().isoformat()) if st == FU_STATUS[1] else ""
         x["by"] = by
         con.execute("UPDATE retort_followups SET data=?, status=?, updated_at=? WHERE id=?", (json.dumps(x, ensure_ascii=False), st, ts, fid))
+    x["updatedAt"] = ts
+    return {"ok": True, "item": x}
+
+
+@app.post("/api/retort/followups/{fid}/doer")
+async def api_rt_followup_doer(fid: str, request: Request):
+    """ช่อง ผู้ดำเนินการ (EN): ทุกบัญชีที่เข้าหน้า Retort แก้ได้ รวมบัญชี EN (ที่เหลือดูอย่างเดียว)"""
+    _rt_auth(request)
+    d = await request.json()
+    if not _FU_ID_RE.match(fid):
+        raise HTTPException(404, "ไม่พบรายการ")
+    ts = int(now().timestamp() * 1000)
+    with db() as con:
+        r = con.execute("SELECT data FROM retort_followups WHERE id=?", (fid,)).fetchone()
+        if not r:
+            raise HTTPException(404, "ไม่พบรายการ")
+        x = json.loads(r["data"])
+        x["doer"] = _fu_txt(d.get("doer"), FU_TEXT["doer"])
+        x["by"] = _me_name(request, _fu_txt(d.get("by"), 60))
+        con.execute("UPDATE retort_followups SET data=?, updated_at=? WHERE id=?", (json.dumps(x, ensure_ascii=False), ts, fid))
     x["updatedAt"] = ts
     return {"ok": True, "item": x}
 
