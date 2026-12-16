@@ -33,6 +33,9 @@ def _rt_role(request: Request) -> str:
     return ""
 
 
+_RT_EN_OK = re.compile(r"^/api/retort/followups/fu[a-f0-9]{10}/doer$")
+
+
 @app.middleware("http")
 async def rt_readonly_gate(request: Request, call_next):
     """บัญชี EN: ดูหน้า Retort ได้อย่างเดียว — ห้ามบันทึก / แก้ไข / ลบ / อนุมัติ"""
@@ -40,7 +43,7 @@ async def rt_readonly_gate(request: Request, call_next):
     if request.method not in ("GET", "HEAD", "OPTIONS") and p.startswith("/api/retort") and p not in ("/api/retort/login", "/api/retort/logout") \
             and request.cookies.get(USER_COOKIE):
         role = await run_in_threadpool(_rt_role, request)
-        if role == "en":
+        if role == "en" and not _RT_EN_OK.match(p):  # EN: แก้ได้เฉพาะช่อง ผู้ดำเนินการ (EN) ใน Follow Up
             return JSONResponse({"detail": "บัญชี EN ดูได้อย่างเดียว"}, status_code=403)
         if role == "hp" and not p.startswith("/api/retort/hp"):
             return JSONResponse({"detail": "บัญชี RD / TP: ใช้ได้เฉพาะฟอร์ม HP"}, status_code=403)

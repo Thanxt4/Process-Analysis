@@ -49,3 +49,8 @@
 .fu-fm [hidden]{display:none!important}
 .fu-t th,.fu-t td{padding-left:8px;padding-right:8px}.fu-t td.dt{min-width:200px;max-width:340px}.fu-t td.nt{min-width:130px;max-width:230px}.fu-th img{width:46px;height:46px}
 @media (max-width:760px){.fu-bar{display:grid;grid-template-columns:1fr 1fr}.fu-bar .fu-s{grid-column:1/-1}.fu-bar .fu-mode{grid-column:1/-1}.fu-bar #fuRef{grid-column:1/-1}.fu .fu-bar select{width:100%}}
+
+/* ช่อง ผู้ดำเนินการ (EN): ปุ่มให้บัญชี EN กรอกเอง */
+.fu-doer{display:inline-flex;align-items:center;gap:5px;border:1px solid #c7d2fe;background:#eef2ff;color:#3730a3;border-radius:999px;padding:4px 11px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
+.fu-doer svg{width:13px;height:13px}.fu-doer:hover{background:#e0e7ff}
+.fu-doer.add{border-style:dashed;background:#fff;color:#4f46e5}
