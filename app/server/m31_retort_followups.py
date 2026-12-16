@@ -5,7 +5,7 @@ import zipfile
 import xml.etree.ElementTree as _ET
 
 FU_STATUS = ("รอดำเนินการ", "ดำเนินการแล้ว")
-FU_TEXT = {"dept": 40, "detail": 600, "noti": 40, "reporter": 60, "head": 60, "tech": 40, "note": 600}
+FU_TEXT = {"dept": 40, "detail": 600, "noti": 40, "reporter": 60, "head": 60, "tech": 40, "doer": 60, "note": 600}
 _FU_ID_RE = re.compile(r"^fu[a-f0-9]{10}$")
 _FU_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 FU_MAX_PHOTOS = 12
@@ -120,6 +120,7 @@ _XL_EMB = "{%s}embed" % _XL["r"]
 FU_HEAD = {  # หัวคอลัมน์ (ตัดช่องว่าง/ตัวพิมพ์เล็ก) → ช่อง
     "date": ("วันที่ตรวจ", "วันที่เปิด", "วันที่เปิดnoti", "วันที่", "date"), "dept": ("แผนก",), "detail": ("รายละเอียดงาน", "รายละเอียด", "detail"),
     "noti": ("เลขnoti", "เบอร์noti", "noti"), "reporter": ("ผู้แจ้งเปิด", "ผู้แจ้ง"), "head": ("หัวหน้าแผนก", "หัวหน้า"), "tech": ("รหัสช่าง", "ช่าง"),
+    "doer": ("ผู้ดำเนินการ(en)", "ผู้ดำเนินการ", "ผู้ดำเนินการแก้ไข", "ผู้แก้ไข"),
     "status": ("สถานะ", "ผลการดำเนินการ"), "before": ("ภาพปัญหา", "ภาพ", "รูป", "ภาพก่อนแก้ไข"), "after": ("ภาพหลังแก้ไข", "รูปหลังแก้ไข"), "note": ("หมายเหตุ",)}
 
 
