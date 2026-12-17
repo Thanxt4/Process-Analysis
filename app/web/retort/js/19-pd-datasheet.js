@@ -25,6 +25,9 @@ function pdDefaults(g) {
 }
 const PD_SIGS = [["ddm", "QC DDM/DM"], ["pa", "Process authority"], ["coo", "COO./Sr. QA Department Manager"]];
 const pdSigned = sh => PD_SIGS.filter(([k]) => (sh[k + "_sig"] || "").trim()).length;
+/* ป้ายผู้อนุมัติ: ชื่อคนที่ลงนามใน Data Sheet (Section Manager · QC DDM · Process authority · COO) → "สุนันทา อนุมัติ" · ยังไม่มีใครลงนาม → รอ QC/TP อนุมัติ */
+const pdApprTags = sh => { const ns = [...new Set(["sm", "ddm", "pa", "coo"].map(k => String((sh || {})[k + "_sig"] || "").trim()).filter(Boolean))];
+  return ns.length ? ns.map(n => `<span class="tag pdok">${I("check")} ${esc(n)} อนุมัติ</span>`).join("") : `<span class="tag pdno">${pdWaitTxt()}</span>`; };
 function openPDSheet(g) {
   const x = g[0], sh = pdSheetOf(g); setTimeout(() => orientSync(g.flatMap(pdPhotoFns)), 300);
   const f = (k, type, ph) => type === "ta" ? `<textarea data-ps="${k}" rows="5" placeholder="${esc(ph || "")}">${esc(sh[k] || "")}</textarea>`

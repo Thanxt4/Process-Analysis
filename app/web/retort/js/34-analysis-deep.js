@@ -131,7 +131,7 @@ function pdDashSection(PDG) {
   const rows = PDG.slice(0, 12).map(g => { const x = g[0], v = x.values || {}, tags = (typeof pdTagsOf === "function" ? pdTagsOf(irRowsOf(x)) : []).join(", ");
     return `<tr><td class="l"><b>${esc(v.ir_pdno || "—")}</b></td><td>${esc(dmy(pdDayOf(x)))}</td><td class="l">${esc([x.plant, x.retort].filter(Boolean).join(" · "))}${tags || x.batch ? `<small>${esc(tags || x.batch)}</small>` : ""}</td>
       <td class="l">${esc(g.map(y => catById(y.category)?.name || "หัวข้อที่ถูกลบ").join(" · "))}${causeText(x) ? `<small>สาเหตุ: ${esc(causeText(x))}</small>` : ""}</td>
-      <td>${x.pdSheet ? `<span class="pdd-st ok">Data Sheet · ลงนาม ${pdSigned(x.pdSheet)}/3</span>` : `<span class="pdd-st">${pdWaitTxt()}</span>`}</td></tr>`; }).join("");
+      <td>${(n => n ? `<span class="pdd-st ok">${esc(n)} อนุมัติ</span>` : `<span class="pdd-st">${pdWaitTxt()}</span>`)([...new Set(["sm", "ddm", "pa", "coo"].map(k => String((x.pdSheet || {})[k + "_sig"] || "").trim()).filter(Boolean))].join(", "))}</td></tr>`; }).join("");
   return `<div class="card dcard pdd">${sec("alert", "ปัญหาที่ออก Process Deviation", `${PDG.length} ฉบับในช่วงนี้ · เรียงจากวันที่ออก PD ล่าสุด`, S.role === "sup" ? `<button class="ghost sm" data-pdgo="1">ดูในหน้า Process Deviation ›</button>` : "")}
     <div class="tscroll"><table class="pdd-t"><thead><tr><th class="l">เลขที่ PD</th><th>วันที่ออก</th><th class="l">พื้นที่ · หม้อ / รอบ</th><th class="l">ปัญหา</th><th>สถานะ</th></tr></thead><tbody>${rows}</tbody></table></div>
     ${PDG.length > 12 ? `<p class="sub" style="margin:8px 2px 0">แสดง 12 ฉบับล่าสุด จากทั้งหมด ${PDG.length} ฉบับ</p>` : ""}</div>`;
