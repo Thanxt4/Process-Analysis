@@ -141,7 +141,7 @@ REPORT_DEPTS = ("QC",)  # แผนกที่ส่ง/แก้ผลตร�
 
 
 EDIT_FIELDS = (("status", "ผลการตรวจ"), ("topic", "เรื่อง"), ("note", "รายละเอียดที่พบ"), ("cause", "สาเหตุ"), ("action", "การแก้ไข"),
-               ("remark", "หมายเหตุ"), ("qty", "จำนวน"), ("notify_to", "ผู้รับแจ้ง"), ("supervisor", "PD Supervisor"), ("noti_no", "Noti No"))
+               ("remark", "หมายเหตุ"), ("qty", "จำนวน"), ("notify_to", "ผู้รับแจ้ง"), ("supervisor", "PD Supervisor"), ("noti_no", "Noti No"), ("due_date", "Due date"))
 SUP_LABEL = "PD Supervisor"
 
 
@@ -222,6 +222,7 @@ async def api_create(request: Request):
         raise HTTPException(400, "กรุณาใส่ผู้รับแจ้ง (แจ้งปัญหานี้ให้ใคร)")
     if status == "พบปัญหา" and not supervisor:
         raise HTTPException(400, f"กรุณาใส่ {SUP_LABEL} (ผู้ดูแลพื้นที่ฝ่ายผลิต)")
+    due_date = _due_of(form.get("due_date"), status)
     resp = "QC" if status == "พบปัญหา" else ""  # ผู้ตรวจตอบเอง · ฝ่ายผลิต (PD) ตอบเพิ่มได้ตามสมัครใจ (ไม่มีสถานะรอ)
     if status != "พบปัญหา":
         action = cause = ""
@@ -259,11 +260,11 @@ async def api_create(request: Request):
         case_no = _next_case_no(con) if status == "พบปัญหา" else None
         case_code = _next_case_code(con, area_id, rd.isoformat()) if status == "พบปัญหา" else None
         con.execute(
-            "INSERT INTO submissions(id, round_date, area_id, inspector, status, note, created_at, pages, topic, remark, action, late, cause, qty, resp, notify_to, supervisor, noti_no, case_no, case_code) "
-            "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            "INSERT INTO submissions(id, round_date, area_id, inspector, status, note, created_at, pages, topic, remark, action, late, cause, qty, resp, notify_to, supervisor, noti_no, case_no, case_code, due_date) "
+            "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (sid, rd.isoformat(), area_id, inspector, status, "\n\n".join(x for x in pages if x),
              n.isoformat(timespec="seconds"), json.dumps(pages, ensure_ascii=False), topic, remark, action, late, cause,
-             json.dumps(qty, ensure_ascii=False) if qty else None, resp, notify_to, supervisor, noti_no, case_no, case_code),
+             json.dumps(qty, ensure_ascii=False) if qty else None, resp, notify_to, supervisor, noti_no, case_no, case_code, due_date),
         )
         con.executemany(
             "INSERT INTO images(submission_id, filename, seq, page) VALUES(?,?,?,?)",
@@ -272,7 +273,7 @@ async def api_create(request: Request):
         fid = _fu_for_resp(con, sid) if resp and resp != "QC" else None
     regen_if_closed(rd)
     return {"ok": True, "id": sid, "round": rd.isoformat(), "pages": len(pages), "late": bool(late), "resp": resp, "fu": fid,
-            "case_no": case_no, "case_code": case_code, "noti_no": noti_no}
+            "case_no": case_no, "case_code": case_code, "noti_no": noti_no, "due_date": due_date}
 
 
 @app.put("/api/submissions/{sid}")
@@ -304,6 +305,7 @@ async def api_update(sid: str, request: Request):
     remark = _clean(str(form.get("remark") if form.get("remark") is not None else (row["remark"] or "")))[:1000]
     action = _clean(str(form.get("action") if form.get("action") is not None else (row["action"] or "")))[:2000]
     cause = _clean(str(form.get("cause") if form.get("cause") is not None else (row["cause"] or "")))[:2000]
+    due_date = _due_of(form.get("due_date") if form.get("due_date") is not None else row["due_date"], status)
     resp = "QC" if status == "พบปัญหา" else ""
     notify_to = _clean(str(form.get("notify_to") if form.get("notify_to") is not None else (row["notify_to"] or "")))[:120] if status == "พบปัญหา" else ""
     supervisor = _clean(str(form.get("supervisor") if form.get("supervisor") is not None else (row["supervisor"] or "")))[:120]
@@ -349,15 +351,15 @@ async def api_update(sid: str, request: Request):
     note_new = "\n\n".join(x for x in pages if x)
     elog, _ = edit_log_add(row["edit_log"] if "edit_log" in row.keys() else None, _me_name(request, inspector), dict(row),
                            {"status": status, "topic": topic, "note": note_new, "cause": cause, "action": action, "remark": remark,
-                            "qty": qty_s, "notify_to": notify_to, "supervisor": supervisor, "noti_no": noti_no}, media)
+                            "qty": qty_s, "notify_to": notify_to, "supervisor": supervisor, "noti_no": noti_no, "due_date": due_date}, media)
     with db() as con:
         con.execute("BEGIN IMMEDIATE")  # ล็อกการเขียนก่อนออกเลขเคส
         new_case = status == "พบปัญหา" and not row["case_code"]  # เพิ่งออกเลขเคสใหม่ในการแก้ไขครั้งนี้ (หน้าเว็บเปิดหน้าต่างแสดงเลขเคส)
         case_no = row["case_no"] or (_next_case_no(con) if status == "พบปัญหา" else None)  # เพิ่งเปลี่ยนเป็นพบปัญหา → ออกเลขเคส
         case_code = row["case_code"] or (_next_case_code(con, row["area_id"], row["round_date"]) if status == "พบปัญหา" else None)
-        con.execute("UPDATE submissions SET status=?, topic=?, inspector=?, note=?, pages=?, edited_at=?, remark=?, action=?, cause=?, qty=?, resp=?, notify_to=?, supervisor=?, noti_no=?, case_no=?, case_code=?, edit_log=? WHERE id=?",
+        con.execute("UPDATE submissions SET status=?, topic=?, inspector=?, note=?, pages=?, edited_at=?, remark=?, action=?, cause=?, qty=?, resp=?, notify_to=?, supervisor=?, noti_no=?, case_no=?, case_code=?, edit_log=?, due_date=? WHERE id=?",
                     (status, topic, inspector, note_new,
-                     json.dumps(pages, ensure_ascii=False), now().isoformat(timespec="seconds"), remark, action, cause, qty_s, resp, notify_to, supervisor, noti_no, case_no, case_code, elog, sid))
+                     json.dumps(pages, ensure_ascii=False), now().isoformat(timespec="seconds"), remark, action, cause, qty_s, resp, notify_to, supervisor, noti_no, case_no, case_code, elog, due_date, sid))
         con.execute("DELETE FROM images WHERE submission_id=?", (sid,))
         con.executemany("INSERT INTO images(submission_id, filename, seq, page) VALUES(?,?,?,?)",
                         [(sid, fn, seq, pg) for pg, seq, fn in saved])
@@ -365,7 +367,7 @@ async def api_update(sid: str, request: Request):
     for fn in old_files - kept:  # ลบไฟล์ที่เอาออก
         _remove_media(fn)
     regen_if_closed(rd)
-    return {"ok": True, "id": sid, "round": rd.isoformat(), "new_case": bool(new_case), "case_no": case_no, "case_code": case_code, "noti_no": noti_no}
+    return {"ok": True, "id": sid, "round": rd.isoformat(), "new_case": bool(new_case), "case_no": case_no, "case_code": case_code, "noti_no": noti_no, "due_date": due_date}
 
 
 RESP_DEPTS = ("QC", "PD")  # ฝ่ายที่ตอบสาเหตุ/การแก้ไขเมื่อพบปัญหา
@@ -437,6 +439,42 @@ def pdr_of(r) -> dict:
     if r.get("pd_cause") or r.get("pd_action"):
         return {"rca": r.get("pd_cause") or "", "corrective": r.get("pd_action") or "", "extra": [], "by": r.get("pd_by") or "", "at": r.get("pd_at") or "", "closed": True, "legacy": True}
     return {}
+
+
+DUE_STATUSES = ("พบปัญหา", PENDING)  # ผลตรวจที่ใส่ Due date ได้
+
+
+def _due_of(v, status) -> str:
+    """Due date (YYYY-MM-DD) · ว่าง = ไม่กำหนด · เฉพาะผลตรวจที่พบปัญหา / รอแก้ไข"""
+    v = str(v or "").strip()[:10]
+    if status not in DUE_STATUSES or not v:
+        return ""
+    try:
+        return date.fromisoformat(v).isoformat()
+    except ValueError:
+        raise HTTPException(400, "Due date ไม่ถูกต้อง")
+
+
+@app.post("/api/submissions/{sid}/due")
+async def api_sub_due(sid: str, request: Request):
+    """ใส่ / แก้ / ลบ Due date ของผลตรวจที่พบปัญหา / รอแก้ไข ย้อนหลังได้ทุกวัน (ไม่จำกัดรอบ) · เฉพาะ QC"""
+    _qc_only(request)
+    d = await request.json()
+    with db() as con:
+        row = con.execute("SELECT status, area_id, round_date, due_date, edit_log FROM submissions WHERE id=?", (sid,)).fetchone()
+        if not row:
+            raise HTTPException(404, "ไม่พบผลตรวจนี้")
+        if row["status"] not in DUE_STATUSES:
+            raise HTTPException(400, "ใส่ Due date ได้เฉพาะผลตรวจที่พบปัญหา / รอแก้ไข")
+        if not item_in_fac(row["area_id"]):
+            raise HTTPException(403, "ผลตรวจนี้อยู่คนละโรงงาน")
+        due = _due_of(d.get("due_date"), row["status"])
+        elog, ch = edit_log_add(row["edit_log"], _me_name(request, _clean(str(d.get("by") or ""))[:60]), dict(row), {"due_date": due})
+        if ch:
+            con.execute("UPDATE submissions SET due_date=?, edit_log=?, edited_at=? WHERE id=?",
+                        (due, elog, now().isoformat(timespec="seconds"), sid))
+    regen_if_closed(date.fromisoformat(row["round_date"]))
+    return {"ok": True, "due_date": due}
 
 
 @app.post("/api/submissions/{sid}/who")

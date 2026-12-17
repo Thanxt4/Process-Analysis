@@ -68,6 +68,7 @@ function prCardHtml(x, i){
         <label class="pcd-l">PD Supervisor <b class="req">*</b> <small>ผู้ดูแลพื้นที่ฝ่ายผลิต · ต้องกรอก</small><input type="text" list="pdList" data-pcdw="supervisor" maxlength="120" value="${esc(x.supervisor || "")}" placeholder="พิมพ์ชื่อ หรือเลือก"></label>
         <button type="button" class="btn pcd-save" data-pcdwho="${i}">บันทึก</button></div>`
       : `<div class="pcd-who"><span>ผู้รับแจ้ง: <b>${esc(x.notify_to || "–")}</b></span><span>PD Supervisor: <b>${esc(x.supervisor || "–")}</b></span></div>`) : ""}
+    ${DUE_ST.includes(x.status || "พบปัญหา") ? (isQC ? `<div class="due-c"><label>Due date <input type="date" data-prdue="${i}" value="${esc(x.due_date || "")}"></label>${dueTag(x)}</div>` : x.due_date ? `<div class="due-c">${dueTag(x)}</div>` : "") : ""}
     ${ng ? `<div class="pcd-pdr"><div class="pcd-ft">สถานะเคส (PD) ${prStateTag(x, 1)}</div>${pdrEmpty(d) ? (cbxCan() ? closeBox(x.sid) : `<p class="muted-s">ยังไม่ปิดเคส</p>`) : pdrReadHtml(d, true) + cbxReopen(x.sid)}</div>` : ""}
   </div>`;
 }
@@ -86,6 +87,13 @@ $("#prBody").addEventListener("click", async e => {
     x.notify_to = r.notify_to; x.supervisor = r.supervisor;
     toast("บันทึกแล้ว ✓"); card.outerHTML = prCardHtml(x, i); setTimeout(loadNotif, 300);
   }catch(err){ console.error("who save error:", err); toast(err.message, true); b.disabled = false; b.textContent = t0; }
+});
+$("#prBody").addEventListener("change", async e => {  // QC ใส่ / แก้ Due date ย้อนหลัง (การ์ดบนมือถือ)
+  const inp = e.target.closest("[data-prdue]"); if(!inp) return;
+  const i = +inp.dataset.prdue, x = PR.rows[i], card = inp.closest(".pcd"); if(!x) return;
+  try{ const r = await api(`/api/submissions/${x.sid}/due`, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({due_date: inp.value, by: getMyName()})});
+    x.due_date = r.due_date; toast(r.due_date ? "บันทึก Due date แล้ว ✓" : "ลบ Due date แล้ว"); card.outerHTML = prCardHtml(x, i); }
+  catch(err){ toast(err.message, true); inp.value = x.due_date || ""; }
 });
 { let wasCard = null; addEventListener("resize", () => { const m = prCardMode(); if(wasCard !== null && m !== wasCard && PR.data && $("#tab-check").dataset.pg === "present") prDraw(); wasCard = m; }); }
 

@@ -144,6 +144,8 @@ with db() as con:
         con.execute("ALTER TABLE submissions ADD COLUMN case_no INTEGER")
         for n, r in enumerate(con.execute("SELECT rowid FROM submissions WHERE status='พบปัญหา' ORDER BY created_at, rowid").fetchall(), 1):
             con.execute("UPDATE submissions SET case_no=? WHERE rowid=?", (n, r[0]))
+    if "due_date" not in cols:  # Due date (กำหนดแก้ไขเสร็จ) ของผลตรวจที่พบปัญหา / รอแก้ไข · ใส่ตอนบันทึกหรือย้อนหลังได้
+        con.execute("ALTER TABLE submissions ADD COLUMN due_date TEXT")
     if "case_code" not in cols:  # เลขเคสแบบมีหมวด: GMP-yymmdd-nnn / PCC-yymmdd-nnn (ออกตอนบันทึก · เคสเก่าออกย้อนหลังตอนเปิดเซิร์ฟเวอร์ — _backfill_case_codes)
         con.execute("ALTER TABLE submissions ADD COLUMN case_code TEXT")
     con.execute("CREATE UNIQUE INDEX IF NOT EXISTS ux_sub_case_code ON submissions(case_code)")

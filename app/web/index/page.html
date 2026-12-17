@@ -333,6 +333,8 @@
         <label class="f" for="notiNo" style="margin-top:12px">Noti No <span class="note">(ถ้ามี · PD ใช้เลขนี้ค้นเคส)</span></label>
         <input type="text" id="notiNo" maxlength="60" autocomplete="off" autocapitalize="characters" placeholder="เช่น N-69-123">
       </div>
+      <div id="dueWrap" class="duebox" hidden><label class="f" for="dueDate">Due date <span class="note">(กำหนดแก้ไขเสร็จ · ไม่บังคับ · ใส่ย้อนหลังได้ที่ผลตรวจ)</span></label>
+        <input type="date" id="dueDate"></div>
       <div class="status nastat" id="naSeg"><button type="button" class="na" data-s="ไม่มีกิจกรรม">– ไม่มีกิจกรรม</button><button type="button" class="pend" data-s="รอแก้ไข">⏳ สถานะรอแก้ไข</button></div>
       <small class="nahint">ไม่มีกิจกรรม: ไปตรวจแล้วแต่จุดนั้นไม่มีกิจกรรม · ไม่นำไปคิดในกราฟและการวิเคราะห์<br>สถานะรอแก้ไข: ปัญหาเดิมยังไม่ได้แก้ · นับว่าตรวจแล้ว แต่ไม่ออกเลขเคสใหม่</small>
       <label class="f" for="remark">หมายเหตุ <span class="note">(ไม่บังคับ)</span></label>

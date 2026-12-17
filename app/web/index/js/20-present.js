@@ -44,6 +44,7 @@ function prCols(){
     {k: "supervisor", l: "PD Supervisor", v: x => x.supervisor || "", show: x => who(x.supervisor)},
     {k: "case_no", l: "เลขเคส", v: x => caseLbl(x)},
     {k: "noti_no", l: "Noti No", v: x => x.noti_no || ""},
+    {k: "due_date", l: "Due date", v: x => x.due_date || "", show: dueTag},
     {k: "photos", l: "รูป / วิดีโอที่พบปัญหา", v: x => String(prMedia(x).length), photo: 1, media: prMedia},  // รูปที่ QC แนบ → อยู่ต่อจากส่วนของ QC (ก่อนส่วนของ PD)
     {k: "pd_at", l: "ปิดเคสเมื่อ", v: x => (P(x).at || "").slice(0, 16).replace("T", " "), pd: 1},
     {k: "pd_remark", l: "Remark (PD)", v: x => x.pd_remark || "", pd: 1, long: 1},

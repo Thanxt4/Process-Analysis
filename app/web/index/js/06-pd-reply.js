@@ -38,7 +38,7 @@ async function renderPrev(){
         ${p.note?`<p>${esc(p.note)}</p>`:""}
         ${(p.media||[]).length?`<div class="thumbs">${p.media.map(m=>`<div><img src="${m.thumb||m.poster}" data-full="${m.poster}" loading="lazy" decoding="async" alt="" ${m.kind==="video"?`data-video="${m.url}"`:""}>${m.kind==="video"?`<span class="vbadge"><svg class="ic" width="10" height="10" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4l15 8-15 8z"/></svg> วิดีโอ</span>`:""}</div>`).join("")}</div>`:""}`).join("")}
       ${qtyLine(s)}
-      ${respBlock(s)}${s.status === "พบปัญหา" ? whoChips(s) : ""}
+      ${respBlock(s)}${s.status === "พบปัญหา" ? whoChips(s) : ""}${dueBox(s)}
       ${s.remark?`<p class="extra-l"><b>หมายเหตุ:</b> ${esc(s.remark)}</p>`:""}${pdPanel(s)}</div>`).join("")
     : (editable ? "" : `<div class="empty">ไม่มีการตรวจพื้นที่นี้ในรอบนั้น</div>`);
 }
@@ -50,7 +50,7 @@ function startEdit(id){
   $("#topic").value = sb.topic || "";
   $("#inspector").value = sb.inspector;
   pages = sb.pages.map(p => ({note: p.note || "", files: (p.media || []).map(m => ({existing: m.file, url: m.thumb||m.poster, full: m.poster, kind: m.kind, vurl: m.url}))}));
-  $("#remark").value = sb.remark || ""; $("#action").value = sb.action || ""; $("#cause").value = sb.cause || ""; $("#notifyTo").value = sb.notify_to || ""; $("#supervisorIn").value = sb.supervisor || ""; $("#notiNo").value = sb.noti_no || ""; setResp(sb.resp || "QC");
+  $("#remark").value = sb.remark || ""; $("#action").value = sb.action || ""; $("#cause").value = sb.cause || ""; $("#notifyTo").value = sb.notify_to || ""; $("#supervisorIn").value = sb.supervisor || ""; $("#notiNo").value = sb.noti_no || ""; $("#dueDate").value = sb.due_date || ""; setResp(sb.resp || "QC");
   renderQty(sb.qty);
   if(!pages.length) pages = [{note:"", files:[]}];
   renderPages();
@@ -98,6 +98,14 @@ function closeSubFull(){ $("#subFull").classList.remove("on"); $("#subFullBody")
 $("#subFullX").onclick = closeSubFull;
 $("#subFull").addEventListener("click", e => { if(e.target.id === "subFull") closeSubFull(); });
 document.addEventListener("keydown", e => { if(e.key === "Escape" && $("#subFull").classList.contains("on") && !$("#lb").classList.contains("on")) closeSubFull(); });
+$("#prevWrap").addEventListener("change", async e => {  // QC ใส่ / แก้ Due date ของผลตรวจ (ย้อนหลังได้ ไม่จำกัดรอบ)
+  const inp = e.target.closest("[data-due]"); if(!inp) return;
+  const s = prevSubs[inp.dataset.due]; if(!s) return;
+  try{ const r = await api(`/api/submissions/${s.id}/due`, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({due_date: inp.value, by: getMyName()})});
+    s.due_date = r.due_date; toast(r.due_date ? "บันทึก Due date แล้ว ✓" : "ลบ Due date แล้ว");
+    const t = inp.closest(".due-c").querySelector(".due-t"); if(t) t.remove(); inp.closest(".due-c").insertAdjacentHTML("beforeend", dueTag(s)); }
+  catch(err){ toast(err.message, true); inp.value = s.due_date || ""; }
+});
 $("#prevWrap").addEventListener("click", async e => {
   const zb = e.target.closest(".zoom"); if(zb){ openSubFull(zb.dataset.id); return; }
   const fm = e.target.closest(".fumk");
@@ -107,7 +115,7 @@ $("#prevWrap").addEventListener("click", async e => {
     if(had){ toast("หัวข้อนี้อยู่ในเรื่องที่ต้องติดตามแล้ว"); return; }
     const it = (sheetItem && sheetItem.id === s.area_id ? sheetItem : findItem(s.area_id)) || {};
     fm.disabled = true; fm.textContent = "กำลังเพิ่ม…";
-    try{ await fuAddSub(fuFromSub({sid: s.id, no: it.no || "", name: s.area_name, zone: s.zone, zone_id: s.zone_id, round: s.round_date, inspector: s.inspector,
+    try{ await fuAddSub(fuFromSub({sid: s.id, no: it.no || "", name: s.area_name, zone: s.zone, zone_id: s.zone_id, round: s.round_date, inspector: s.inspector, due_date: s.due_date || "",
       note: s.pages.map(p => p.note).filter(Boolean).join("\n") || s.note || "", cause: s.cause, action: s.action, media: s.pages.flatMap(p => p.media || [])})); }
     catch(err){ toast(err.message, true); }
     fm.disabled = false; fm.textContent = FU.items.some(x => (x.src || {}).sid === s.id) ? "✓ ติดตามแล้ว" : "＋ ติดตาม";
@@ -127,7 +135,7 @@ $("#prevWrap").addEventListener("click", async e => {
 
 function resetForm(){
   pages.forEach(p => p.files.forEach(f => { if(!f.existing){ URL.revokeObjectURL(f.url); if(f.vurl) URL.revokeObjectURL(f.vurl); } }));
-  pages = [{note:"", files:[]}]; setStatus("ปกติ"); renderPages(); renderQty(null); $("#topic").value = ""; $("#remark").value = ""; $("#action").value = ""; $("#cause").value = ""; $("#notifyTo").value = ""; $("#supervisorIn").value = ""; $("#notiNo").value = ""; setResp("QC");
+  pages = [{note:"", files:[]}]; setStatus("ปกติ"); renderPages(); renderQty(null); $("#topic").value = ""; $("#remark").value = ""; $("#action").value = ""; $("#cause").value = ""; $("#notifyTo").value = ""; $("#supervisorIn").value = ""; $("#notiNo").value = ""; $("#dueDate").value = ""; setResp("QC");
   if(editingId){ editingId = null; $("#inspector").value = getMyName(); }
   $("#editingBar").hidden = true; $("#submitBtn").textContent = "บันทึกผลการตรวจ";
 }
@@ -162,12 +170,22 @@ const qtyLine = s => { if(!s.qty || s.qty.total == null) return ""; const u = (s
   return `<p class="qty-l"><b>${esc((s.qty_cfg && s.qty_cfg.label) || "จำนวน")}:</b> ${parts.length ? parts.join(" · ") + " · " : ""}รวม <b>${s.qty.total}</b> ${esc(u)}</p>`; };
 const NO_ACT = "ไม่มีกิจกรรม";  // ไม่มีกิจกรรม: ไม่ต้องนับจำนวน และไม่นับในกราฟ/การวิเคราะห์
 const PENDING = "รอแก้ไข";  // สถานะรอแก้ไข: ปัญหาเดิมยังไม่ได้แก้ · นับว่าตรวจแล้ว ไม่ออกเลขเคสใหม่
+const DUE_ST = ["พบปัญหา", PENDING];  // ผลตรวจที่ใส่ Due date ได้
+// Due date: "20 ธ.ค. 69 · เกินกำหนด 2 วัน" · เคสที่ PD ปิดแล้วไม่ขึ้นเกินกำหนด
+function dueTag(x){ if(!x || !x.due_date) return "";
+  const closed = x.status === "พบปัญหา" && !pdrEmpty(x.pdr), n = Math.round((new Date(x.due_date + "T00:00:00") - new Date(CFG.current_round + "T00:00:00")) / 864e5);
+  const t = closed ? "" : n < 0 ? ` · เกินกำหนด ${-n} วัน` : n === 0 ? " · ครบกำหนดวันนี้" : ` · อีก ${n} วัน`;
+  return `<span class="due-t ${closed ? "" : n < 0 ? "over" : n <= 2 ? "soon" : ""}">Due ${thDate(x.due_date)}${t}</span>`; }
+// ใต้ผลตรวจ: แสดง Due date · QC ใส่ / แก้ได้ทุกวัน (ย้อนหลังได้)
+const dueBox = s => !DUE_ST.includes(s.status) ? "" : canReport()
+  ? `<div class="due-c"><label>Due date <input type="date" data-due="${s.id}" value="${esc(s.due_date || "")}"></label>${dueTag(s)}</div>`
+  : (s.due_date ? `<div class="due-c">${dueTag(s)}</div>` : "");
 const stCls = st => st === "พบปัญหา" ? "ng" : st === NO_ACT ? "na" : st === PENDING ? "pend" : "ok";  // สีของป้ายผลตรวจ
 let sheetResp = "QC";
 // ผู้ตรวจกรอกสาเหตุ/การแก้ไขเองเสมอ (เลิกใช้ตัวเลือก "ให้ PD ตอบ" แล้ว · ผลตรวจเก่าที่เคยส่งให้ PD ยังแสดงตามเดิม)
 function setResp(){ sheetResp = "QC"; }
 function setStatus(s){ sheetStatus=s; document.querySelectorAll("#statusSeg button, #naSeg button").forEach(b=>b.classList.toggle("on", b.dataset.s===s));
-  $("#actionWrap").hidden = s !== "พบปัญหา";
+  $("#actionWrap").hidden = s !== "พบปัญหา"; $("#dueWrap").hidden = !DUE_ST.includes(s);
   $("#qtyWrap").hidden = s === NO_ACT || !(sheetItem && sheetItem.qty); }
 $("#statusSeg").addEventListener("click", e => { const b=e.target.closest("button"); if(b) setStatus(b.dataset.s); });
 $("#naSeg").addEventListener("click", e => { const b=e.target.closest("button"); if(b) setStatus(sheetStatus === b.dataset.s ? "ปกติ" : b.dataset.s); });
@@ -334,6 +352,7 @@ $("#entryForm").addEventListener("submit", async e => {
     fd.append("cause", sheetStatus === "พบปัญหา" ? $("#cause").value : ""); }
   fd.append("notify_to", sheetStatus === "พบปัญหา" ? $("#notifyTo").value.trim() : ""); fd.append("supervisor", $("#supervisorIn").value.trim());
   fd.append("noti_no", sheetStatus === "พบปัญหา" ? $("#notiNo").value.trim() : "");
+  fd.append("due_date", DUE_ST.includes(sheetStatus) ? $("#dueDate").value : "");
   const qv = sheetStatus === NO_ACT ? null : readQty();
   if(qv === false){ toast(`กรุณากรอกจำนวน${(sheetItem.qty.rooms || []).length ? "ให้ครบทุกห้อง (ไม่มีใส่ 0)" : ""}`, true); $("#qtyWrap").scrollIntoView({behavior:"smooth", block:"center"}); return; }
   if(qv) fd.append("qty", JSON.stringify(qv));

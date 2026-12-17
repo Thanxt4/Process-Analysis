@@ -105,7 +105,7 @@ function renderFollow(){
 // เปิดเรื่องจากผลตรวจที่พบปัญหา: ใส่หัวข้อ/รายละเอียด/พื้นที่ให้อัตโนมัติ
 function fuFromSub(i){
   const detail = [i.note, i.cause && "สาเหตุ: " + i.cause, i.action && "การแก้ไข: " + i.action].filter(Boolean).join("\n");
-  return {title: `${i.no || ""} ${i.name || ""}`.trim(), detail, zone_id: i.zone_id || "", src: {sid: i.sid}, src_info: i};
+  return {title: `${i.no || ""} ${i.name || ""}`.trim(), detail, zone_id: i.zone_id || "", due: i.due_date || "", src: {sid: i.sid}, src_info: i};  // Due date ของผลตรวจ → กำหนดเสร็จ
 }
 function fuOpen(x, pre){
   if(!getMyName()){ toast("ตั้งชื่อผู้ใช้ก่อน แล้วกดอีกครั้ง", true); openNameBox(); return; }
