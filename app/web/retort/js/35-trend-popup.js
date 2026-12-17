@@ -99,9 +99,9 @@ function svgChart(el, B, series, fmt, area) {
   B.list.forEach((b, i) => { if (!((n - 1 - i) % every)) g += `<text class="ax" x="${x(i)}" y="${H - 8}" text-anchor="middle">${esc(b.label)}</text>`; });
   const hasDash = series.some(s => s.dash);  // เส้นประ = เส้นอ้างอิง (เช่น ค่าเฉลี่ยช่วงก่อน) ไม่นำไปรวม
   series.forEach(s => {
-    const pts = s.data.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`);
-    if (area && !s.dash) g += `<path d="M${x(0)},${y(0)} L${pts.join(" L")} L${x(n - 1)},${y(0)} Z" fill="${s.color}" opacity=".12"/>`;
-    g += `<polyline fill="none" stroke="${s.color}" stroke-width="${area ? 2.5 : 2}" stroke-linejoin="round" stroke-linecap="round"${s.dash ? ' stroke-dasharray="6 5"' : ""} points="${pts.join(" ")}"/>`;
+    const cd = smoothPath(s.data.map((v, i) => [x(i), y(v)]));
+    if (area && !s.dash) g += `<path d="${cd} L${x(n - 1)},${y(0)} L${x(0)},${y(0)} Z" fill="${s.color}" opacity=".12"/>`;
+    g += `<path fill="none" stroke="${s.color}" stroke-width="${area ? 2.5 : 2}" stroke-linejoin="round" stroke-linecap="round"${s.dash ? ' stroke-dasharray="6 5"' : ""} d="${cd}"/>`;
     if (n <= 40 && !s.dash) g += s.data.map((v, i) => `<circle cx="${x(i)}" cy="${y(v)}" r="3.2" fill="#fff" stroke="${s.color}" stroke-width="2"/>`).join("");
   });
   g += `<line class="xh" y1="${T}" y2="${H - Bt}" stroke="#94a3b8" stroke-dasharray="3 3" visibility="hidden"/>`;

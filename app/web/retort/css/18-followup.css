@@ -67,3 +67,5 @@
 .fu-dueline{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink2)}.fu-dueline .fu-due{flex-direction:row;gap:8px;align-items:baseline}
 .fu-more{display:block;width:100%;margin:12px 0;min-height:46px;font-weight:700}
 @media (max-width:760px){.fu-kpis{grid-template-columns:repeat(2,1fr)}.fu-bar select{flex:1 1 45%;min-width:0}}
+/* ดูรูป: กลางจอทั้งมือถือ/PC */
+.modal.center .box:has(#fvImg){border-radius:22px;max-width:min(880px,96vw);max-height:94vh}.modal.center .box:has(#fvImg)::before{display:none}
