@@ -24,6 +24,8 @@ function pdDefaults(g) {
   return dflt;
 }
 const PD_SIGS = [["ddm", "QC DDM/DM"], ["pa", "Process authority"], ["coo", "COO./Sr. QA Department Manager"]];
+/* ช่อง QC DDM/DM: คนที่ลงนามแทน → มีคำว่า "for" ที่มุมล่างขวาของลายเซ็น · บัญชี Piyawat R. (เจ้าของตำแหน่ง) ไม่ต้องมี */
+const pdNoFor = () => [MY.acct && MY.acct.name, MY.p && MY.p.fullname, S.user].some(n => /^\s*piyawat\s*r\b/i.test(String(n || "")));
 const pdSigned = sh => PD_SIGS.filter(([k]) => (sh[k + "_sig"] || "").trim()).length;
 /* ป้ายผู้อนุมัติ: ชื่อคนที่ลงนามใน Data Sheet (Section Manager · QC DDM · Process authority · COO) → "สุนันทา อนุมัติ" · ยังไม่มีใครลงนาม → รอ QC/TP อนุมัติ */
 const pdApprTags = sh => { const ns = [...new Set(["sm", "ddm", "pa", "coo"].map(k => String((sh || {})[k + "_sig"] || "").trim()).filter(Boolean))];
@@ -38,7 +40,7 @@ function openPDSheet(g) {
   const ord = S.view === "pd" && typeof PDV !== "undefined" ? (PDV.order || []).filter(id => S.items[id]) : [], oi = ord.findIndex(id => g.some(y => y.id === id));
   const nav = oi < 0 || ord.length < 2 ? "" : `<div class="ps-nav"><button type="button" class="ghost sm" data-psgo="-1" ${oi ? "" : "disabled"}>‹ ก่อนหน้า</button><span>${oi + 1} / ${ord.length}</span><button type="button" class="ghost sm" data-psgo="1" ${oi < ord.length - 1 ? "" : "disabled"}>ถัดไป ›</button></div>`;
   const sigCell = (k, ph) => `<div class="ps-sigrow">${f(k, "text", ph)}<button type="button" class="ps-sigbtn" data-sigfor="${k}">${I("pen")}แนบลายเซ็น</button></div>
-    <input type="hidden" data-ps="${k}_img" value="${esc(sh[k + "_img"] || "")}"><div class="ps-sigimg" data-sigimg="${k}"></div>`;
+    <input type="hidden" data-ps="${k}_img" value="${esc(sh[k + "_img"] || "")}"><input type="hidden" data-ps="${k}_for" value="${esc(sh[k + "_for"] || "")}"><div class="ps-sigimg" data-sigimg="${k}"></div>`;
   modal(`<div class="ps">
     <div class="ps-top"><div><small>${PD_FORM_NO}</small><b>${PD_TITLE}</b><span>${PD_CO}</span></div>${nav}
       <label class="ps-att">${I("camera")}รูปอื่น ๆ<em id="psPhN"></em><input type="file" id="psPhIn" accept="image/*" multiple hidden></label>
@@ -127,7 +129,8 @@ function openPDSheet(g) {
         up--; drawPh(); } };
     // ลายเซ็นในช่องลงนาม
     let sigShow = k => { const fn = box.querySelector(`[data-ps="${k}_img"]`).value, el = box.querySelector(`[data-sigimg="${k}"]`);
-      el.innerHTML = fn ? `<img src="/api/retort/sign/${encodeURIComponent(fn)}" alt="ลายเซ็น"><button type="button" data-sigdel="${k}" aria-label="เอาลายเซ็นออก">${I("x")}</button>` : "";
+      const fo = (box.querySelector(`[data-ps="${k}_for"]`) || {}).value;
+      el.innerHTML = fn ? `<img src="/api/retort/sign/${encodeURIComponent(fn)}" alt="ลายเซ็น">${fo ? `<i class="sgf">for</i>` : ""}<button type="button" data-sigdel="${k}" aria-label="เอาลายเซ็นออก">${I("x")}</button>` : "";
       const bt = box.querySelector(`[data-sigfor="${k}"]`); if (bt) bt.innerHTML = `${I("pen")}${fn ? "เปลี่ยนลายเซ็น" : "แนบลายเซ็น"}`; };
     // ลำดับการลงนาม: Section Manager + QC DDM/DM = แผนก QC → Process authority = แผนก TP (หลัง QC ลงครบ 2 ช่อง) → COO (หลัง QC + TP ลงครบ)
     const done = k => !!(box.querySelector(`[data-ps="${k}_img"]`).value || box.querySelector(`[data-ps="${k}"]`).value.trim());
@@ -146,7 +149,7 @@ function openPDSheet(g) {
     const sigShow0 = sigShow; sigShow = k => { sigShow0(k); gateAll(); };
     ["rep_by", "sm_sig", "ddm_sig", "pa_sig", "coo_sig"].forEach(sigShow);
     box.addEventListener("click", async e => {
-      const d = e.target.closest("[data-sigdel]"); if (d) { e.preventDefault(); if (SG.includes(d.dataset.sigdel) && gate(d.dataset.sigdel)) { toast("🔒 " + gate(d.dataset.sigdel)); return; } box.querySelector(`[data-ps="${d.dataset.sigdel}_img"]`).value = ""; sigShow(d.dataset.sigdel); return; }
+      const d = e.target.closest("[data-sigdel]"); if (d) { e.preventDefault(); if (SG.includes(d.dataset.sigdel) && gate(d.dataset.sigdel)) { toast("🔒 " + gate(d.dataset.sigdel)); return; } box.querySelector(`[data-ps="${d.dataset.sigdel}_img"]`).value = ""; const fo = box.querySelector(`[data-ps="${d.dataset.sigdel}_for"]`); if (fo) fo.value = ""; sigShow(d.dataset.sigdel); return; }
       const pk = e.target.closest("[data-sigpick]");
       const b = pk || e.target.closest("[data-sigfor]"); if (!b) return; e.preventDefault(); const k = pk ? pk.dataset.k : b.dataset.sigfor; if (gate(k)) { toast("🔒 " + gate(k)); return; }
       box.querySelectorAll(".sig-pick").forEach(x => x.remove());
@@ -159,6 +162,7 @@ function openPDSheet(g) {
       b.disabled = true;
       try { const r = await jpost("/api/retort/sign", { png });
         box.querySelector(`[data-ps="${k}_img"]`).value = r.file;
+        const fo = box.querySelector(`[data-ps="${k}_for"]`); if (fo) fo.value = k === "ddm_sig" && !pdNoFor() ? "1" : "";  // QC DDM/DM: เซ็นแทน → "for" (ยกเว้น Piyawat R.)
         const nm = box.querySelector(`[data-ps="${k}"]`); if (nm) nm.value = MY.p.fullname || nm.value.trim() || S.user || "";  // ลายเซ็นของฉัน → ชื่อจริงของฉัน
         if (!MY.p.fullname) toast("ยังไม่ได้ตั้งชื่อ-นามสกุลจริง · ตั้งได้ที่ ของฉัน → ลายเซ็นของฉัน");
         const dt = box.querySelector(`[data-ps="${k.replace(/_sig$/, "_date")}"]`); if (dt && k !== "rep_by" && !dt.value) dt.value = todayISO();
@@ -196,7 +200,7 @@ function openPDSheet(g) {
 function printPDSheet(o) {
   const v = k => esc(o[k] || ""), d = k => esc(o[k] ? dmy(o[k]) : ""), ml = k => esc(o[k] || "").replace(/\n/g, "<br>");
   const brk = t => !t ? "" : /^\s*[\[(]/.test(t) ? esc(t) : `[ ${esc(t)} ]`;
-  const sg = k => o[k + "_img"] ? `<span class="sgw"><img class="sg" src="/api/retort/sign/${encodeURIComponent(o[k + "_img"])}" alt=""><span class="sgn">${brk(o[k])}</span></span>` : v(k);
+  const sg = k => o[k + "_img"] ? `<span class="sgw"><span class="sgb"><img class="sg" src="/api/retort/sign/${encodeURIComponent(o[k + "_img"])}" alt="">${o[k + "_for"] ? `<i class="sgf">for</i>` : ""}</span><span class="sgn">${brk(o[k])}</span></span>` : v(k);
   // ช่องข้อความหลายบรรทัด = ตารางจริง (เส้นขอบข้างพิมพ์ติดเหมือนตารางด้านบน · เดิมเป็น div เส้นข้างหายในบางเครื่องพิมพ์)
   const lines = (k, n) => `<table class="lt"><tr><td class="lm">${ml(k)}</td></tr>${Array.from({ length: Math.max(0, n - Math.ceil((o[k] || "").length / 95) - (o[k] || "").split("\n").length + 1) }, () => '<tr><td class="ld"></td></tr>').join("")}</table>`;
   const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Process Deviation ${v("no")}</title><style>
@@ -205,7 +209,7 @@ function printPDSheet(o) {
     table{width:100%;border-collapse:collapse;table-layout:fixed}td,th{border:1px solid #000;padding:1px 4px;height:5.6mm;vertical-align:middle;word-break:break-word}
     .bd{background:#d9d9d9;text-align:center;font-weight:bold;border:1px solid #000;padding:2px;margin-top:-1px}.b{font-weight:bold}.c{text-align:center}
     .sec{margin-top:-1px}.ml{padding:2px 4px;min-height:5mm;border-bottom:1px dotted #000;line-height:1.5}.dl{border-bottom:1px dotted #000;height:5.4mm}.fit1>.ml,.fit1>.dl{border-left:1px solid #000;border-right:1px solid #000}.fit1 .bd+.ml,.fit1 .dl+.bd,.fit1 .ml+.bd{margin-top:0}.fit1 .dl:has(+.bd),.fit1 .dl:has(+table),.fit1 .ml:has(+.bd),.fit1 .ml:has(+table){border-bottom-style:solid}.fit1 .bd{border-top:1px solid #000}
-    .nw{white-space:nowrap;letter-spacing:-.1px}.tbl2 td{height:5.8mm}.sgn{white-space:nowrap}.sgw{display:flex;flex-wrap:wrap;align-items:center;column-gap:2mm;row-gap:0;line-height:1.1}.sgw .sgn{font-size:9pt}img.sg{height:8mm;max-width:30mm;object-fit:contain;vertical-align:middle;margin-right:4px}.g{background:#d9d9d9}.th{font-size:9.5pt}.rb{display:grid;grid-template-columns:66% 34%;border:1px solid #000;border-top:0}.rb span{padding:2px 4px;min-height:5.4mm}.rb span+span{border-left:1px solid #000}
+    .nw{white-space:nowrap;letter-spacing:-.1px}.tbl2 td{height:5.8mm}.sgn{white-space:nowrap}.sgw{display:flex;flex-wrap:wrap;align-items:center;column-gap:2mm;row-gap:0;line-height:1.1}.sgw .sgn{font-size:9pt}.sgb{position:relative;display:inline-block}.sgb .sgf{position:absolute;right:-1.5mm;bottom:-1mm;font-style:italic;font-weight:700;font-size:8pt;line-height:1}img.sg{height:8mm;max-width:30mm;object-fit:contain;vertical-align:middle;margin-right:4px}.g{background:#d9d9d9}.th{font-size:9.5pt}.rb{display:grid;grid-template-columns:66% 34%;border:1px solid #000;border-top:0}.rb span{padding:2px 4px;min-height:5.4mm}.rb span+span{border-left:1px solid #000}
     td.pa{padding:0;vertical-align:top}td.pa .ml0{padding:2px 4px;line-height:1.5;border-bottom:1px dotted #000;min-height:5mm}td.pa .dl:last-child{border-bottom:0}
     .dc{width:72%;margin:8mm auto 0;font-weight:bold;font-size:9.5pt;border:1.5px solid #000}.dc td{height:6mm;white-space:nowrap}.pg{page-break-before:always}.ph{display:grid;grid-template-columns:1fr 1fr;gap:4mm;margin-top:4mm}
     .ph figure{margin:0;break-inside:avoid;border:1px solid #000;padding:2mm;text-align:center}.ph img{max-width:100%;max-height:100mm;object-fit:contain}.ph figcaption{font-size:9.5pt;margin-top:1mm}table.lt{margin-top:-1px}table.lt td{border:1px solid #000;border-top:0;border-bottom:1px dotted #000;height:5.4mm;padding:1px 4px}table.lt td.lm{line-height:1.5;height:5.6mm}table.lt tr:last-child td,table.rbt td{border-bottom-style:solid}table.rbt td{height:5.8mm}table.pgt{table-layout:auto}table.pgt>*>tr>td{border:0;padding:0;height:auto}@media print{body{padding:0 10mm}.fit1{margin-top:10mm}table.pgt>thead td,table.pgt>tfoot td{height:10mm}}</style></head><body>
