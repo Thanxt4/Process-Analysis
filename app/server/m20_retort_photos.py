@@ -190,7 +190,7 @@ def api_retort_photo_get(fn: str, request: Request, w: int = 0):
     if not _RT_PHOTO_RE.match(fn) or not (RT_PHOTO_DIR / fn).exists():
         raise HTTPException(404, "ไม่พบรูป")
     src = RT_PHOTO_DIR / fn
-    return FileResponse(_rt_thumb(src) if w else src, media_type="image/jpeg",
+    return FileResponse(_rt_thumb(src, w) if w else src, media_type="image/jpeg",
                         headers={"Cache-Control": "private, max-age=31536000, immutable"})
 
 

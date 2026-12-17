@@ -7,7 +7,9 @@ class _GZipExceptLive:
         self.app, self.gz = app_, GZipMiddleware(app_, minimum_size=800)
 
     async def __call__(self, scope, receive, send):
-        if scope["type"] == "http" and scope.get("path", "").startswith("/api/live"):
+        path = scope.get("path", "") if scope["type"] == "http" else ""
+        # /api/live = ต้องส่งทันที · รูป (JPEG บีบซ้ำไม่เล็กลง แค่เปลือง CPU และทำให้ไม่รู้ขนาดไฟล์ → โหลดช้า) = ส่งตรง ๆ
+        if scope["type"] == "http" and path.startswith(("/api/live", "/api/retort/photo/", "/api/retort/sign/", "/uploads/", "/t/")):
             return await self.app(scope, receive, send)
         return await self.gz(scope, receive, send)
 

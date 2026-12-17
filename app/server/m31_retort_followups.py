@@ -5,7 +5,7 @@ import zipfile
 import xml.etree.ElementTree as _ET
 
 FU_STATUS = ("รอดำเนินการ", "ดำเนินการแล้ว")
-FU_TEXT = {"dept": 40, "detail": 600, "noti": 40, "reporter": 60, "head": 60, "tech": 40, "doer": 60, "note": 600}
+FU_TEXT = {"plant": 20, "ptype": 80, "dept": 40, "detail": 600, "noti": 40, "reporter": 60, "head": 60, "tech": 40, "doer": 60, "note": 600}
 _FU_ID_RE = re.compile(r"^fu[a-f0-9]{10}$")
 _FU_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 FU_MAX_PHOTOS = 12
@@ -28,6 +28,8 @@ def _fu_clean(x: dict, old: dict = None) -> dict:
     out = {k: _fu_txt(x.get(k), n) for k, n in FU_TEXT.items()}
     d = str(x.get("date") or "").strip()[:10]
     out["date"] = d if _FU_DATE_RE.match(d) else ""
+    du = str(x.get("due") or "").strip()[:10]
+    out["due"] = du if _FU_DATE_RE.match(du) else ""  # Due date (กำหนดเสร็จ)
     dd = str(x.get("doneDate") or "").strip()[:10]
     out["status"] = _fu_status(x.get("status"))
     # วันที่ทำเสร็จ: ดำเนินการแล้ว → ใช้ค่าที่ส่งมา/ค่าเดิม/วันนี้ · กลับเป็นรอดำเนินการ → ล้าง
@@ -43,12 +45,35 @@ def _fu_row(r) -> dict:
     return x
 
 
+_FU_WARM = {"on": False}
+
+
+def _fu_warm_thumbs(fns: list):
+    """สร้างรูปจิ๋ว (w=2) ของรูปใน Follow Up ที่ยังไม่มี เบื้องหลัง · รูปเก่า/ที่นำเข้ามาก่อนหน้านี้จะเปิดเร็วตั้งแต่ครั้งแรกที่ผู้ใช้เปิดหน้า"""
+    todo = [f for f in dict.fromkeys(fns) if _RT_PHOTO_RE.match(f) and (RT_PHOTO_DIR / f).exists() and not (RT_PHOTO_DIR / "t2" / f).exists()]
+    if not todo or _FU_WARM["on"]:
+        return
+    _FU_WARM["on"] = True
+
+    def work():
+        try:
+            for f in todo:
+                _rt_thumb(RT_PHOTO_DIR / f, 2)
+        except Exception:  # noqa
+            pass
+        finally:
+            _FU_WARM["on"] = False
+    threading.Thread(target=work, daemon=True).start()
+
+
 @app.get("/api/retort/followups")
 def api_rt_followups(request: Request):
     _rt_auth(request)
     with db() as con:
         rows = con.execute("SELECT data, updated_at FROM retort_followups").fetchall()
-    return {"items": [_fu_row(r) for r in rows]}
+    items = [_fu_row(r) for r in rows]
+    _fu_warm_thumbs([f for x in items for f in (x.get("photosBefore") or []) + (x.get("photosAfter") or [])])
+    return {"items": items}
 
 
 @app.post("/api/retort/followups")
@@ -138,6 +163,8 @@ _XL = {"m": "http://schemas.openxmlformats.org/spreadsheetml/2006/main", "r": "h
 _XL_RID = "{%s}id" % _XL["r"]
 _XL_EMB = "{%s}embed" % _XL["r"]
 FU_HEAD = {  # หัวคอลัมน์ (ตัดช่องว่าง/ตัวพิมพ์เล็ก) → ช่อง
+    "plant": ("plant", "พื้นที่", "โรงงาน"), "ptype": ("typeปัญหา", "ประเภทปัญหา", "ชนิดปัญหา", "หัวข้อปัญหา", "type"),
+    "due": ("duedate", "due", "กำหนดเสร็จ", "กำหนดแล้วเสร็จ", "วันที่กำหนดเสร็จ", "กำหนดวันเสร็จ", "วันครบกำหนด"),
     "date": ("วันที่ตรวจ", "วันที่เปิด", "วันที่เปิดnoti", "วันที่", "date"), "dept": ("แผนก",), "detail": ("รายละเอียดงาน", "รายละเอียด", "detail"),
     "noti": ("เลขnoti", "เบอร์noti", "noti"), "reporter": ("ผู้แจ้งเปิด", "ผู้แจ้ง"), "head": ("หัวหน้าแผนก", "หัวหน้า"), "tech": ("รหัสช่าง", "ช่าง"),
     "doer": ("ผู้ดำเนินการ(en)", "ผู้ดำเนินการ", "ผู้ดำเนินการแก้ไข", "ผู้แก้ไข"),
@@ -329,7 +356,8 @@ def _fu_save_image(data: bytes) -> str:
             RT_PHOTO_DIR.mkdir(parents=True, exist_ok=True)
             fn = f"{now().strftime('%Y%m%d')}_{secrets.token_hex(8)}.jpg"
             im.save(RT_PHOTO_DIR / fn, "JPEG", quality=85, optimize=True)
-            return fn
+        _rt_thumb(RT_PHOTO_DIR / fn, 2)
+        return fn
     except Exception:
         return ""
 
@@ -362,6 +390,7 @@ def _fu_import(raw: bytes, by: str) -> dict:
         for n, rec in enumerate(rows[:2000]):
             item = {k: _xl_txt(rec.get(k)) for k in FU_TEXT}
             item["date"] = _xl_date(rec.get("date")) or now().date().isoformat()
+            item["due"] = _xl_date(rec.get("due"))
             item["dept"] = item["dept"] or "RETORT"
             key = ("n", item["noti"]) if item["noti"] else ("d", item["date"], item["detail"])
             if key in have:

@@ -333,22 +333,27 @@ async def api_retort_photo(request: Request, file: UploadFile = File(...)):
     RT_PHOTO_DIR.mkdir(parents=True, exist_ok=True)
     fn = f"{now().strftime('%Y%m%d')}_{secrets.token_hex(8)}.jpg"
     (RT_PHOTO_DIR / fn).write_bytes(data)
+    await run_in_threadpool(_rt_thumb, RT_PHOTO_DIR / fn, 2)  # ทำรูปจิ๋วไว้ล่วงหน้า หน้ารายการจะไม่ต้องรอสร้างตอนเปิด
     return {"ok": True, "file": fn}
 
 
 RT_THUMB_W = 480  # รูปย่อสำหรับตาราง/รายการ (รูปเต็ม 1600px ใช้ตอนกดดูรูปใหญ่เท่านั้น)
+# w=1 รูปย่อกลาง 480px (เดิม) · w=2 รูปจิ๋ว 200px (ช่องรูปในตาราง Follow Up) · w=3 รูปกลาง 1000px (ดูรูปใหญ่ในหน้าจอ โหลดเร็วกว่ารูปเต็ม)
+RT_THUMB_SIZES = {1: (RT_THUMB_W, "t", 78), 2: (200, "t2", 72), 3: (1000, "t3", 82)}
 
 
-def _rt_thumb(src: Path) -> Path:
-    tp = RT_PHOTO_DIR / "t" / src.name
+def _rt_thumb(src: Path, w: int = 1) -> Path:
+    size, sub, q = RT_THUMB_SIZES.get(w, RT_THUMB_SIZES[1])
+    tp = RT_PHOTO_DIR / sub / src.name
     if not tp.exists():
         tp.parent.mkdir(exist_ok=True)
         try:
             with Image.open(src) as im:
+                im.draft("RGB", (size * 2, size * 2))  # JPEG: ถอดรหัสแบบย่อส่วนตั้งแต่ต้น (เร็วกว่าอ่านเต็มภาพหลายเท่า)
                 im = ImageOps.exif_transpose(im).convert("RGB")
-                im.thumbnail((RT_THUMB_W, RT_THUMB_W))
+                im.thumbnail((size, size))
                 tmp = tp.with_suffix(f".{secrets.token_hex(4)}.tmp")
-                im.save(tmp, "JPEG", quality=78, optimize=True)
+                im.save(tmp, "JPEG", quality=q, optimize=True)
                 tmp.replace(tp)
         except Exception:  # รูปเสีย/อ่านไม่ได้ → ส่งรูปเต็มแทน
             return src
