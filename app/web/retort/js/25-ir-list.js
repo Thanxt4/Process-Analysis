@@ -1,12 +1,12 @@
 /* ---------- หน้า "รายการ IR" (แยกจากรายการปัญหา): ค้นหา · กรอง · เลือกหลายรายการ · อนุมัติ · คัดลอก/ส่งออก ---------- */
 const IRL = { sel: new Set(), q: "", st: "all", ap: "all", pl: "all", ln: "all", flash: "", form: false };
-const irApprTag = x => x.approvedAt ? `<span class="tag ok" title="อนุมัติเมื่อ ${esc(fmtTs(x.approvedAt))}">${I("check")} อนุมัติ · ${esc(x.approvedBy || "")}</span>` : `<span class="tag wait">รออนุมัติ</span>`;
+const irApprTag = x => "";  // ยกเลิกขั้นตอนอนุมัติ IR แล้ว
 async function viewIRList() {
   if (IRL.form) return viewIR();  // ฟอร์มออก IR / แก้ไข IR อยู่ในหน้านี้
   const m = $("#main"); m.classList.remove("split");
   if (!IR.loaded) { m.innerHTML = `<div class="card"><p class="sub">กำลังโหลด…</p></div>`; await irLoad(); if (S.view !== "irlist") return; }
   const q = IRL.q.trim().toLowerCase();
-  const L = IR.items.filter(x => (IRL.st === "all" || (x.status || "Open") === IRL.st) && (IRL.ap === "all" || (IRL.ap === "done") === !!x.approvedAt)
+  const L = IR.items.filter(x => (IRL.st === "all" || (x.status || "Open") === IRL.st) && true
     && (IRL.pl === "all" || x.plant === IRL.pl) && (IRL.ln === "all" || irLT(x) === IRL.ln || (IRL.ln === "other" && !irLT(x))) && (!q || IR_COLS.some(([k]) => String(x[k] || "").toLowerCase().includes(q))));
   [...IRL.sel].forEach(id => { if (!IR.items.some(x => x.id === id)) IRL.sel.delete(id); });
   const nSel = IRL.sel.size, allOn = L.length && L.every(x => IRL.sel.has(x.id)), nWait = IR.items.filter(x => !x.approvedAt).length;
@@ -16,7 +16,6 @@ async function viewIRList() {
     <div class="card irl-filt">
       <div class="addbar listsearch"><span class="gic">${I("search")}</span><input id="irlQ" value="${esc(IRL.q)}" placeholder="ค้นหา หมายเลข IR / รหัส / ปัญหา / ไลน์ / ผู้บันทึก" autocomplete="off"></div>
       <div class="irl-chips">${chip("data-irlst", "all", "ทุกสถานะ", IRL.st === "all")}${chip("data-irlst", "Open", "Open", IRL.st === "Open")}${chip("data-irlst", "Close", "Close", IRL.st === "Close")}
-        <span class="sep"></span>${chip("data-irlap", "all", "ทั้งหมด", IRL.ap === "all")}${chip("data-irlap", "wait", `รออนุมัติ (${nWait})`, IRL.ap === "wait")}${chip("data-irlap", "done", "อนุมัติแล้ว", IRL.ap === "done")}
         <span class="sep"></span>${chip("data-irlpl", "all", "ทุกโรง", IRL.pl === "all")}${chip("data-irlpl", "PF1", "PF1", IRL.pl === "PF1")}${chip("data-irlpl", "PF2", "PF2", IRL.pl === "PF2")}</div>
       <div class="irl-chips irl-ln"><span class="irl-lab">ไลน์</span>${chip("data-irlln", "all", "ทุกไลน์", IRL.ln === "all")}${IR_LINES.map(t => { const n = IR.items.filter(x => irLT(x) === t).length; return chip("data-irlln", t, `${t}${n ? ` (${n})` : ""}`, IRL.ln === t); }).join("")}</div></div>
     <div class="irl-bar"><label class="irl-ck"><input type="checkbox" id="irlAll" ${allOn ? "checked" : ""}><span>เลือกทั้งหมด (${L.length})</span></label>
@@ -30,7 +29,7 @@ async function viewIRList() {
         <div class="t" data-irview="${x.id}"><b>${esc(x.irNo || "(ยังไม่มีเลข IR)")} · ${esc(x.problem || "-")}</b>
           <small>${esc([x.plant, x.doc ? x.doc + (x.market || "") : "", x.productCode, `รายงาน ${irDMY(x.repDate)} ${x.repShift || ""}`, x.qtyHold ? `กัน ${x.qtyHold}` : "", x.by].filter(Boolean).join(" · "))}</small>
           <span class="irl-tags">${x.line ? `<span class="irln ${irLtCls(irLT(x))}">${esc(x.line)}</span>` : ""}<span class="irst ${x.status === "Close" ? "ok" : ""}">${esc(x.status || "Open")}</span>${irApprTag(x)}${x.nrft === "Y" ? `<span class="tag hold">NRFT</span>` : ""}</span></div>
-        <div class="acts">${S.role === "sup" ? (x.approvedAt ? `<button class="ghost sm" data-irunap="${x.id}">${I("x")}ยกเลิกอนุมัติ</button>` : `<button class="soft sm irap" data-irap="${x.id}">${I("check")}อนุมัติ</button>`) : ""}
+        <div class="acts">
           <button class="ghost sm" data-irone="${x.id}" title="คัดลอกรายการนี้">${I("list")}คัดลอก</button><button class="ghost sm" data-iredit2="${x.id}">${I("pen")}แก้ไข</button>
           ${S.role === "sup" ? `<button class="ghost sm danger" data-irdel2="${x.id}" aria-label="ลบ">${I("trash")}</button>` : ""}</div></div>`).join("")
       : `<p class="sub" style="padding:10px 4px">${IR.items.length ? "ไม่พบ IR ตามที่ค้นหา/กรอง" : "ยังไม่มี IR · กด ออก IR ใหม่"}</p>`}</div></div>`;

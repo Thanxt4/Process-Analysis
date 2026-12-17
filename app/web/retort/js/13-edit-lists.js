@@ -53,8 +53,7 @@ function logSide(all) {
     const topW = groupSum(week.map(x => ({ ...x })), x => x.category)[0];
     const recent = [...all].sort((a, b) => b.createdAt - a.createdAt).slice(0, 6);
     const d7 = dayList(w7, t).map(d => [d, week.filter(x => x.date === d).length]); const mx7 = Math.max(1, ...d7.map(r => r[1]));
-    const nWait = reportGroups(all.filter(x => kindOf(x) === "ir" && !x.approvedBy)).length;
-    const side = `<div class="card">${sec("chart", "สรุปเร็ว", nWait ? `รออนุมัติ ${nWait} รายการ` : "อนุมัติครบแล้ว")}
+    const side = `<div class="card">${sec("chart", "สรุปเร็ว", "")}
         <div class="cmpbox"><div><b>${today.length}</b><span>ปัญหาวันนี้</span></div><div><b>${week.length}</b><span>7 วันล่าสุด</span></div></div>
         <div class="mini7">${d7.map(([d, v]) => `<div class="${d === t ? "td" : ""}" title="${thLong(d)} · ${v} ครั้ง"><b>${v || ""}</b><span class="bw"><span class="${v ? "on" : ""}" style="height:${v ? Math.max(8, v / mx7 * 100) : 0}%"></span></span><small>${TH_DOW[new Date(d + "T00:00:00").getDay()]}</small></div>`).join("")}</div>
         ${topW ? `<div class="sub">เกิดบ่อยสุดใน 7 วัน: <b style="color:var(--ink)">${esc(catById(topW[0])?.name || "-")}</b> (${topW[1]} ครั้ง)</div>` : `<div class="sub">7 วันล่าสุดยังไม่มีปัญหา</div>`}</div>
@@ -77,8 +76,8 @@ function viewLog() {
   const last = lsGet("rt_last", {}) || {};
   const wide = matchMedia("(min-width:1000px)").matches;
   if (S.step === 1 && !wide && !editing && all.length && U.form.todaybar) {
-    const nT = all.filter(x => x.date === t0).length, nW = all.filter(x => x.date >= w0 && x.date <= t0).length, nA = all.filter(x => !x.approvedBy).length;
-    h += `<div class="todaybar"><div class="${nT ? "bad" : "ok"}"><b>${nT}</b><span>ปัญหาวันนี้</span></div><div><b>${nW}</b><span>7 วันล่าสุด</span></div><div class="${nA ? "warn" : "ok"}"><b>${nA}</b><span>รออนุมัติ</span></div></div>`;
+    const nT = all.filter(x => x.date === t0).length, nW = all.filter(x => x.date >= w0 && x.date <= t0).length;
+    h += `<div class="todaybar"><div class="${nT ? "bad" : "ok"}"><b>${nT}</b><span>ปัญหาวันนี้</span></div><div><b>${nW}</b><span>7 วันล่าสุด</span></div></div>`;
   }
   if (S.step === 1) {
     h += `<h2 class="q">เวลาบันทึก</h2>
@@ -197,9 +196,9 @@ const holdTxt = x => x.impact !== "hold" ? "" : "Hold" + (x.holdQty ? ` ${Number
 function causeText(x) { return x.cause === "__other" ? (x.causeOther || "อื่นๆ") : x.cause; }
 const itemTitle = x => causeText(x) || catById(x.category)?.name || "ไม่ระบุสาเหตุ";  // ไม่ได้กรอกสาเหตุ → ใช้ชื่อหัวข้อปัญหา
 const fmtTs = ms => { if (!ms) return ""; const d = new Date(ms); return `${dmy(bizISO(d))} ${pad(d.getHours())}:${pad(d.getMinutes())} น.`; };
-const apprTag = x => kindOf(x) !== "ir" ? "" : x.approvedBy
-  ? `<span class="tag ok" title="อนุมัติเมื่อ ${esc(fmtTs(x.approvedAt))}">${I("check")} อนุมัติ · ${esc(x.approvedBy)}</span>`
-  : `<span class="tag wait">รออนุมัติ</span>`;
+const apprTag = x => "";  // ยกเลิกขั้นตอนอนุมัติ IR แล้ว (ไม่ต้องอนุมัติ) · ไม่แสดงป้าย รออนุมัติ / อนุมัติ
+/* Process Deviation ที่ยังไม่กรอก Data Sheet: บัญชี TP เห็น "รอ TP อนุมัติ" · บัญชีอื่น "รอ QC อนุมัติ" */
+const pdWaitTxt = () => `รอ ${MY.acct && String(MY.acct.dept || "").toUpperCase() === "TP" ? "TP" : "QC"} อนุมัติ`;
 function approveItem(idv, undo) {
   const ids = String(idv).split(",").filter(k => S.items[k]), id = ids[0], x = S.items[id]; if (!x) return;
   const last = lsGet("rt_approver", "") || S.user;

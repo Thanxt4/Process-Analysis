@@ -16,18 +16,18 @@ function viewPD() {
   const G = q ? G1.filter(g => g.some(x => (itemText(x) + " " + ((x.values || {}).ir_pdno || "") + " " + ((x.values || {}).ir_pdnote || "")).toLowerCase().includes(q))) : G1;
   PDV.order = G.map(g => g[0].id);  // ลำดับตามที่แสดงในรายการ → ปุ่ม ก่อนหน้า / ถัดไป ในหน้าเอกสาร
   const mon = t.slice(0, 7), nMon = reportGroups(Object.values(S.items).filter(x => isPD(x) && pdDay(x).startsWith(mon))).length;
-  const nWait = G0.filter(g => !g.every(x => x.approvedBy)).length, nRet = new Set(all.map(x => x.retort).filter(Boolean)).size;
+  const nWait = G0.filter(g => !g[0].pdSheet).length, nRet = new Set(all.map(x => x.retort).filter(Boolean)).size;
   const card = g => { const x = g[0], v = x.values || {}, names = g.map(y => catById(y.category)?.name || "หัวข้อที่ถูกลบ").join(" · ");
     return `<div class="pdc"><div class="pdc-no"><small>เลขที่</small><b>${esc(v.ir_pdno || "—")}</b><span>ออก ${esc(dmy(v.ir_pddate || x.date))}</span></div>
       <div class="pdc-b"><b>${v.ir_irno ? `<span class="kb ir">IR</span>${esc(v.ir_irno)} · ` : ""}${esc(names)}</b>
         <small>${esc([`${x.plant || ""} ${x.retort || ""}`.trim(), `${dmy(x.date)} ${x.time || ""} กะ ${x.shift || ""}`, x.code ? x.code + (v.ir_market || "") : "", x.by].filter(Boolean).join(" · "))}</small>
         ${(t => t ? `<p class="pdc-cause">${esc(t)}</p>` : "")(pdSheetOf(g).cause)}${v.ir_decision ? `<small class="dec"><b>การตัดสินใจ:</b> ${esc(v.ir_decision)}</small>` : ""}
         <span class="irl-tags">${x.pdSheet ? `<span class="tag pdok">Data Sheet · ลงนาม ${pdSigned(x.pdSheet)}/3</span>${(() => { const sh = x.pdSheet, n = phList(sh.photos).length + phList(sh.photo_rep).length + phList(sh.photo_graph).length, miss = [!sh.photo_rep && "รายงาน", !sh.photo_graph && "กราฟ"].filter(Boolean);
-          return (n ? `<span class="tag">รูป ${n}</span>` : "") + (miss.length ? `<span class="tag pdno">ยังไม่แนบรูป${miss.join(" / ")}</span>` : ""); })()}` : `<span class="tag pdno">ยังไม่กรอก Data Sheet</span>`}${apprTag(x)}${x.impact === "hold" ? `<span class="tag hold">${esc(holdTxt(x))}</span>` : ""}</span></div>
+          return (n ? `<span class="tag">รูป ${n}</span>` : "") + (miss.length ? `<span class="tag pdno">ยังไม่แนบรูป${miss.join(" / ")}</span>` : ""); })()}` : `<span class="tag pdno">${pdWaitTxt()}</span>`}${apprTag(x)}${x.impact === "hold" ? `<span class="tag hold">${esc(holdTxt(x))}</span>` : ""}</span></div>
       <div class="pdc-a">${ro ? (x.pdSheet ? `<button class="pri sm" data-pdprint="${esc(x.id)}">${I("doc")}ดูเอกสาร</button>` : "") : `<button class="pri sm" data-pdsheet="${esc(x.id)}">${I("doc")}Data Sheet</button>${x.pdSheet ? `<button class="ghost sm" data-pdprint="${esc(x.id)}">${I("printer")}พิมพ์</button>` : ""}`}<button class="ghost sm" data-pdview="${esc(x.id)}">${I("list")}รายละเอียด</button>${ro ? "" : `<button class="ghost sm" data-pdedit="${esc(x.id)}">${I("pen")}แก้ไข</button>`}</div></div>`; };
   $("#main").innerHTML = `<div class="pdv">
     <div class="pdv-head"><div><b>Process Deviation</b><span>${ro ? "รายงาน Process Deviation (F3QCRE18 แก้ไขครั้งที่ 3) · เปิดดู / พิมพ์เอกสารได้" : "กรอก Process Deviation Report (F3QCRE18 แก้ไขครั้งที่ 3) · พิมพ์ตามแบบฟอร์มได้"}</span></div>${ro ? `<span class="pdv-ro">${I("eye")}ดูอย่างเดียว</span>` : `<button class="pdv-new" data-pdnew="1">${I("plus")}ออก Process Deviation</button>`}</div>
-    <div class="pdv-kpi"><div><b>${G0.length}</b><span>ฉบับ · ${esc(rangeTxt)}</span></div><div><b>${nMon}</b><span>ออกเดือนนี้</span></div><div class="${nWait ? "w" : ""}"><b>${nWait}</b><span>IR รออนุมัติ</span></div><div><b>${nRet}</b><span>หม้อที่เกี่ยวข้อง</span></div></div>
+    <div class="pdv-kpi"><div><b>${G0.length}</b><span>ฉบับ · ${esc(rangeTxt)}</span></div><div><b>${nMon}</b><span>ออกเดือนนี้</span></div><div class="${nWait ? "w" : ""}"><b>${nWait}</b><span>${pdWaitTxt()}</span></div><div><b>${nRet}</b><span>หม้อที่เกี่ยวข้อง</span></div></div>
     <div class="pdv-bar"><div class="seg">${[["1", "วันนี้"], ["7", "7 วัน"], ["30", "30 วัน"], ["90", "90 วัน"], ["365", "1 ปี"], ["all", "ทั้งหมด"]].map(([v, l]) => `<button data-pdr="${v}" class="${PDV.range === v ? "on" : ""}">${l}</button>`).join("")}</div>
       <div class="seg pdv-plant" title="แยกตามพื้นที่">${[["", "PF ทั้งหมด"], ["PF1", "PF1"], ["PF2", "PF2"]].map(([v, l]) => `<button data-pdplant="${v}" class="${PDV.plant === v ? "on" : ""}">${l}</button>`).join("")}</div>
       <div class="seg pdv-sort" title="เรียงตามวันที่ออก">${[["new", "ใหม่ → เก่า"], ["old", "เก่า → ใหม่"]].map(([v, l]) => `<button data-pdsort="${v}" class="${PDV.sort === v ? "on" : ""}">${I("calendar")}${l}</button>`).join("")}</div>
@@ -54,7 +54,7 @@ const LSEL = new Set();  // รายการที่ติ๊กเลือ�
 // แถวรายการแบบ IR: ติ๊กเลือก · เลข IR · ปัญหา · รายละเอียดย่อ · สถานะ · อนุมัติ / คัดลอก / แก้ไข / ลบ
 function lsIRRow(G) {
   const x = G[0], v = x.values || {}, on = G.every(y => LSEL.has(y.id)), id = esc(G.map(y => y.id).join(",")), lt = irLineType(v.ir_line), sup = S.role === "sup", isIR = kindOf(x) === "ir";
-  const names = G.map(y => catById(y.category)?.name || "หัวข้อที่ถูกลบ").join(" · "), appr = G.every(y => y.approvedBy);
+  const names = G.map(y => catById(y.category)?.name || "หัวข้อที่ถูกลบ").join(" · ");
   const nR = irRowsOf(x).length;
   const meta = [`${x.plant || ""} ${x.retort || ""}`.trim() + (isIR && nR > 1 ? ` (+${nR - 1} หม้อ)` : ""), x.code ? x.code + (v.ir_market || "") : "", v.ir_pcode, `รายงาน ${irDMY(x.date)} ${x.shift || ""}`, x.time ? x.time + " น." : "",
     x.impact === "hold" ? holdTxt(x) : "", x.by].filter(Boolean).join(" · ");
@@ -64,7 +64,7 @@ function lsIRRow(G) {
       ${causeText(x) || x.action ? `<small class="irl-ca">${causeText(x) ? `สาเหตุ: ${esc(causeText(x))}` : ""}${causeText(x) && x.action ? " · " : ""}${x.action ? `แก้ไข: ${esc(x.action)}` : ""}</small>` : ""}
       ${G.some(isPD) ? `<small class="pd-line">${I("alert")}Process Deviation${v.ir_pdno ? " " + esc(v.ir_pdno) : ""}${v.ir_pddate ? " · ออก " + esc(dmy(v.ir_pddate)) : ""}${v.ir_pdnote ? " · " + esc(v.ir_pdnote) : ""}</small>` : ""}
       <span class="irl-tags">${G.some(isPD) ? `<span class="kb pd">PD</span>` : ""}${v.ir_line ? `<span class="irln ${irLtCls(lt)}">${esc(v.ir_line)}</span>` : ""}${apprTag(x)}${v.ir_nrft === "Y" ? `<span class="tag hold">NRFT</span>` : ""}${(x.photos || []).length ? `<span class="tag">${I("camera")} ${x.photos.length}</span>` : ""}</span></div>
-    <div class="acts">${sup && isIR ? (appr ? `<button class="ghost sm" data-punap="${id}">${I("x")}ยกเลิกอนุมัติ</button>` : `<button class="soft sm irap" data-pap="${id}">${I("check")}อนุมัติ</button>`) : ""}
+    <div class="acts">
       ${isIR ? `<button class="ghost sm" data-pcopy="${id}" title="คัดลอกรายการนี้เป็น IR">${I("list")}คัดลอก</button>` : ""}<button class="ghost sm" data-pedit="${id}">${I("pen")}แก้ไข</button>
       ${sup ? `<button class="ghost sm danger" data-pdel="${id}" aria-label="ลบ">${I("trash")}</button>` : ""}</div></div>`;
 }
@@ -75,10 +75,9 @@ function viewList() {
   if (f.retort !== "all" && !listRets(f.plant).includes(f.retort)) f.retort = "all";
   const [from, to] = rangeOf();
   const inRange = sortItems(filtered(from, to), f.sort);
-  const ap = f.appr || "all";
+  const ap = "all";  // ไม่มีขั้นตอนอนุมัติแล้ว → ไม่กรองตามสถานะอนุมัติ
   const kd = f.kind || "all", kOk = (x, k) => k === "pd" ? isPD(x) : kindOf(x) === k, nKind = k => reportGroups(inRange.filter(x => kOk(x, k))).length;
   const all = inRange.filter(x => (ap === "all" || (kindOf(x) === "ir" && (ap === "done") === !!x.approvedBy)) && (kd === "all" || kOk(x, kd)));
-  const nWait = reportGroups(inRange.filter(x => kindOf(x) === "ir" && !x.approvedBy)).length;
   S.q = S.q || "";
   const rLabel = (RANGE_OPTS.find(o => o[0] === f.range) || [])[1] || "";
   const nAct = ["plant", "retort", "cat", "range", "sort"].filter(k => f[k] !== LIST_DEF[k]).length;
@@ -95,7 +94,6 @@ function viewList() {
     ${lcDD("qPl", I("factory"), f.plant !== "all", [["all", "ทุก Plant"], ...listPlants().map(p => [p, p])], f.plant)}
     ${lcDD("qRet", "", f.retort !== "all", [["all", "ทุกหม้อ"], ...listRets(f.plant).map(r => [r, r])], f.retort)}
     ${lcDD("qCat", I("tag"), f.cat !== "all", [["all", "ทุกหัวข้อปัญหา"], ...S.config.categories.filter(c => !c.deleted).map(c => [c.id, c.name])], f.cat)}
-    ${lcDD("qAppr", I("check"), ap !== "all", [["all", "ทุกสถานะ"], ["wait", `รออนุมัติ (${nWait})`], ["done", "อนุมัติแล้ว"]], ap)}
     ${dirty ? `<button class="ghost sm lc-reset" id="fReset">${I("x")}ล้าง</button>` : ""}
   </div>
   <div class="card" id="listCard"></div>`;

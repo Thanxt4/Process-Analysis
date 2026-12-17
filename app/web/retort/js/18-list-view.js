@@ -25,7 +25,7 @@ const LIST_DEF = { plant: "all", retort: "all", cat: "all", range: "30", sort: "
 const listPlants = () => [...new Set([...plantsList(), ...Object.values(S.items).map(x => x.plant).filter(Boolean)])];
 const listRets = pl => [...new Set([...(pl === "all" ? plantsList().flatMap(plantRetorts) : plantRetorts(pl)),
   ...Object.values(S.items).filter(x => pl === "all" || x.plant === pl).map(x => x.retort).filter(Boolean)])].sort(byRetort);
-const listCount = F => { const [a, b] = rangeOf(F); return filtered(a, b, false, F).filter(x => !F.appr || F.appr === "all" || (F.appr === "done") === !!x.approvedBy).length; };
+const listCount = F => { const [a, b] = rangeOf(F); return filtered(a, b, false, F).length; };
 /* พิมพ์ / บันทึก PDF ผ่าน iframe ที่ซ่อนในหน้าเดิม (ไม่เปิดหน้าต่างใหม่)
    — แอปที่ติดตั้งบนเครื่อง (PWA) เปิดหน้าต่างพิมพ์แยกแล้วมักค้าง/ไปอยู่ข้างหลัง */
 function printHTML(html) {
