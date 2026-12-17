@@ -49,7 +49,7 @@ const fuStSel = x => `<select class="fu-st ${fuIsDone(x) ? "done" : "wait"}" dat
 const fuAgeTag = x => { const a = fuAge(x); return a == null ? (x.doneDate ? `<small class="fu-age ok">เสร็จ ${dmy(x.doneDate)}</small>` : "") : `<small class="fu-age ${a > 30 ? "bad" : a > 14 ? "warn" : ""}">ค้าง ${a} วัน</small>`; };
 function fuTable(L) {
   const dateTh = `<th class="srt ${FU.sort === "new" || FU.sort === "old" ? "on" : ""}" data-fusort="${FU.sort === "new" ? "old" : "new"}" title="กดเพื่อเรียง">วันที่ตรวจ<i>${FU.sort === "new" ? "▼" : FU.sort === "old" ? "▲" : "⇅"}</i></th>`;
-  return `<div class="fu-tw"><table class="fu-t"><thead><tr><th>#</th>${dateTh}${fuSortTh("plant", "Plant")}<th>รายละเอียดงาน</th><th>เลข Noti</th><th>ผู้แจ้ง</th><th>หัวหน้าแผนก</th><th>รหัสช่าง</th><th>ผู้ดำเนินการ (EN)</th>${fuSortTh("due", "Due date")}<th class="srt ${FU.sort === "wait" ? "on" : ""}" data-fusort="wait" title="กดเพื่อเรียง">สถานะ<i>${FU.sort === "wait" ? "▲" : "⇅"}</i></th><th>ภาพปัญหา</th><th>ภาพหลังแก้ไข</th><th>หมายเหตุ</th><th></th></tr></thead><tbody>
+  return `<div class="fu-tw"><table class="fu-t"><thead><tr><th>#</th>${dateTh}${fuSortTh("plant", "Plant")}<th>รายละเอียดงาน</th><th>เลข Noti</th><th>ผู้แจ้ง</th><th>หัวหน้าแผนก</th><th>รหัสช่าง</th><th>ผู้ดำเนินการ (EN)</th>${fuSortTh("due", "Due date")}<th class="srt ${FU.sort === "wait" ? "on" : ""}" data-fusort="wait" title="กดเพื่อเรียง">สถานะ<i>${FU.sort === "wait" ? "▲" : "⇅"}</i></th><th>Before</th><th>After</th><th>หมายเหตุ</th><th></th></tr></thead><tbody>
     ${L.map((x, i) => `<tr class="${fuIsDone(x) ? "done" : fuIsOver(x) ? "over" : ""}"><td class="n">${i + 1}</td><td class="nw">${dmy(x.date)}</td><td class="nw">${x.plant ? `<b class="fu-pl">${esc(x.plant)}</b>` : `<span class="fu-noimg">–</span>`}</td><td class="dt"><b>${esc(x.detail)}</b></td><td class="nw">${esc(x.noti)}</td><td class="pp1">${esc(x.reporter)}</td><td class="pp1">${esc(x.head)}</td><td class="nw">${esc(x.tech)}</td><td class="pp1">${fuDoerCell(x)}</td>
       <td class="nw">${fuDueCell(x)}</td><td class="nw">${fuStSel(x)}${fuAgeTag(x)}</td><td>${fuThumbs(x.photosBefore, "", "before")}</td><td>${fuThumbs(x.photosAfter, "", "after")}</td><td class="nt">${esc(x.note)}</td>
       <td class="nw ac"><button class="ghost sm" data-fuedit="${x.id}" title="แก้ไข">${I("pen")}</button>${isRO() ? "" : `<button class="ghost sm bad" data-fudel="${x.id}" title="ลบแถวนี้">${I("trash")}ลบ</button>`}</td></tr>`).join("")}</tbody></table></div>`;
@@ -61,7 +61,7 @@ function fuCards(L) {
     <div class="fu-meta">${x.reporter ? `<span>${I("user")}ผู้แจ้ง ${esc(x.reporter)}</span>` : ""}${x.head ? `<span>หัวหน้า ${esc(x.head)}</span>` : ""}${x.tech ? `<span>${I("tool")}ช่าง ${esc(x.tech)}</span>` : ""}${x.doer || isRO() ? `<span>ผู้ดำเนินการ (EN) ${fuDoerCell(x)}</span>` : ""}</div>
     ${x.due ? `<div class="fu-dueline">Due date ${fuDueCell(x)}</div>` : ""}
     ${x.note ? `<p class="fu-note">${esc(x.note)}</p>` : ""}
-    ${(x.photosBefore || []).length || (x.photosAfter || []).length ? `<div class="fu-ph">${(x.photosBefore || []).length ? `<div><small>ภาพปัญหา</small>${fuThumbs(x.photosBefore, "lg", "before")}</div>` : ""}${(x.photosAfter || []).length ? `<div><small>หลังแก้ไข</small>${fuThumbs(x.photosAfter, "lg", "after")}</div>` : ""}</div>` : ""}
+    ${(x.photosBefore || []).length || (x.photosAfter || []).length ? `<div class="fu-ph">${(x.photosBefore || []).length ? `<div><small>Before</small>${fuThumbs(x.photosBefore, "lg", "before")}</div>` : ""}${(x.photosAfter || []).length ? `<div><small>After</small>${fuThumbs(x.photosAfter, "lg", "after")}</div>` : ""}</div>` : ""}
     <div class="fu-cf">${fuStSel(x)}<span class="sp"></span><button class="ghost sm" data-fuedit="${x.id}">${I("pen")}แก้ไข</button>${isRO() ? "" : `<button class="ghost sm bad" data-fudel="${x.id}">${I("trash")}</button>`}</div></article>`).join("")}</div>`;
 }
 function viewFollowup(silent) {
@@ -117,7 +117,7 @@ async function fuSetStatus(id, st) {
 }
 /* ดูรูปใหญ่ (กดซ้าย/ขวาเปลี่ยนรูปได้ถ้ามีหลายรูป) · แสดงรูปจิ๋วที่โหลดไว้แล้วทันที แล้วสลับเป็นรูปกลาง 1000px (เล็กกว่ารูปเต็มหลายเท่า) · ปุ่ม "ภาพเต็ม" เปิดรูปต้นฉบับ */
 function fuViewer(fns, i, kind) {
-  const tag = kind === "before" ? ["Before = ภาพปัญหา", "#dc2626"] : kind === "after" ? ["After = ภาพหลังแก้ไข", "#059669"] : null;
+  const tag = kind === "before" ? ["Before", "#dc2626"] : kind === "after" ? ["After", "#059669"] : null;
   const mid = f => photoUrl(f) + "?w=3";
   const show = k => { i = (k + fns.length) % fns.length; const f = fns[i];
     modal(`<div style="position:relative">${tag ? `<span style="position:absolute;top:10px;left:10px;z-index:1;background:${tag[1]};color:#fff;font-weight:800;font-size:16px;padding:6px 14px;border-radius:999px;box-shadow:0 2px 8px rgba(0,0,0,.35)">${tag[0]}</span>` : ""}<img id="fvImg" src="${fuTh(f)}" alt="" style="width:100%;border-radius:12px;display:block;max-height:70vh;object-fit:contain;background:#0f172a;filter:blur(3px);transition:filter .2s"></div>
