@@ -111,16 +111,23 @@ function wireLog() {
     const nb = $("#catNext"); if (nb) { nb.disabled = !d.cats.length; nb.innerHTML = catNextLabel(d); } };
   const stay = () => { const y = window.scrollY; viewLog(); window.scrollTo(0, y); };
   const setTime = () => { d.shift = shiftOf(d.time); const sb = $("#shiftBig"); if (sb) { sb.className = "shiftbig " + d.shift; sb.querySelector("b").textContent = d.shift; } const tt = $("#tcTime"); if (tt) tt.textContent = d.time + " น."; const td = $(".tc-date"); if (td) td.textContent = thDate(d.date); };
+  // เลือกสาเหตุ: อื่นๆ → เปิดช่องระบุรายละเอียด (ต้องกรอก) · เลือกจากรายการ → ปิดช่อง
+  const causePick = (ids, v, cid) => { const oth = v === CAUSE_OTHER, was = ids.some(id => (d.pc[id] || {}).other) || !!$(cid ? `.causeInO[data-cid="${cid}"]` : ".pCauseO");
+    ids.forEach(id => { const pc = d.pc[id] = d.pc[id] || { cause: "", action: "" }; pc.other = oth; pc.cause = oth ? "" : v; });
+    if (oth || was) { stay(); const i = $(cid ? `.causeInO[data-cid="${cid}"]` : ".pCauseO"); if (i && oth) i.focus(); }
+    else { const s = $(cid ? `.causeIn[data-cid="${cid}"]` : ".pCause"); if (s) { s.classList.toggle("ph", !v); s.classList.remove("err"); } } };
   m.oninput = e => { const t = e.target; if (t.id === "progIn") { const v = t.value.replace(/\D/g, "").slice(0, 3); if (v !== t.value) t.value = v; t.classList.remove("err");
       const mm = progsFor(d.retort).filter(p => String(p.no) === pgNorm(v)); d.program = pgNorm(v); d.programDoc = mm.length ? mm[0].doc : ""; return; }  // โปรแกรม: ตัวเลขอย่างเดียว (P ล็อกไว้หน้าช่อง)
     if (t.dataset.k) d[t.dataset.k] = t.value; if (t.id === "holdQty") t.classList.remove("err"); if (t.dataset.v) d.values[t.dataset.v] = t.value; pirOnInput(d, t, m);
     if (t.dataset.k === "time" || t.dataset.k === "date") setTime();
     if (t.id === "signIn") { const s = m.querySelector(".signline span"); if (s) s.textContent = `(${t.value || "................"})`; }
     if (t.classList.contains("pickIn")) pickFilter(t);
-    if (t.classList.contains("causeIn")) { d.pc[t.dataset.cid].cause = t.value; t.classList.toggle("ph", !t.value); t.classList.remove("err"); }
+    if (t.classList.contains("causeIn")) { causePick([t.dataset.cid], t.value, t.dataset.cid); return; }
+    if (t.classList.contains("causeInO")) { d.pc[t.dataset.cid].cause = t.value; t.classList.remove("err"); }
+    if (t.classList.contains("pCauseO")) { d.cats.forEach(id => { (d.pc[id] = d.pc[id] || { cause: "", action: "" }).cause = t.value; }); t.classList.remove("err"); }
     if (t.classList.contains("actIn")) d.pc[t.dataset.cid].action = t.value;
     if (t.classList.contains("pAct")) d.cats.forEach(id => { (d.pc[id] = d.pc[id] || { cause: "", action: "" }).action = t.value; });
-    if (t.classList.contains("pCause")) { t.classList.toggle("ph", !t.value); d.cats.forEach(id => { (d.pc[id] = d.pc[id] || { cause: "", action: "" }).cause = t.value; }); }
+    if (t.classList.contains("pCause")) { causePick(d.cats, t.value, ""); return; }
     if (t.dataset.dur) { const w = t.closest(".hm2"), h = num(w.querySelector('[data-dur="h"]').value) || 0, mm = num(w.querySelector('[data-dur="m"]').value) || 0;
       d.duration = h || mm ? String(Math.round((h * 60 + mm) * 100) / 100) : ""; } };
   m.onkeydown = e => { if (e.key === "Enter" && e.target.id === "mgIn") { e.preventDefault(); $("#mgAdd").click(); return; }
@@ -186,6 +193,8 @@ async function submitLog() {
     d.holdQty = String(q); d.holdUnit = "";
   } else { d.holdQty = ""; d.holdUnit = ""; }
   if (cs.some(isCuCat) && !(num(d.duration) > 0)) { const w = $('[data-dur="m"]'); if (w) { w.classList.add("err"); w.focus(); } return err("Come up เกิน: ใส่ ระยะเวลาที่เกิดปัญหา (นาที) เพื่อแยก มากกว่า / ไม่เกิน 3 นาที"); }
+  const oc = cs.find(c => (d.pc[c.id] || {}).other && !String(d.pc[c.id].cause || "").trim());
+  if (oc) { const i = $(S.editingId ? `.causeInO[data-cid="${oc.id}"]` : ".pCauseO"); if (i) { i.classList.add("err"); i.focus(); } return err("เลือกสาเหตุ อื่นๆ: กรอกรายละเอียดสาเหตุด้วย"); }
   if (U.form.program) { d.program = pgNorm(d.program); if (!d.program) { $("#progIn").classList.add("err"); $("#progIn").focus(); return err("กรอกเลขโปรแกรมที่ใช้ (ตัวเลขหลัง P) · ถ้าไม่มี PG กดปุ่ม ไม่มี PG"); } }
   d.by = String(d.by || "").trim(); if (!d.by) { $("#signIn").classList.add("err"); return err("ลงนามผู้บันทึก"); }
   d.retort = String(d.retort).trim().toUpperCase(); if (d.plant === "PF2") d.retort = toRC(d.retort); d.shift = shiftOf(d.time);

@@ -12,3 +12,4 @@
 select.causesel{width:100%;font-size:16px}
 select.causesel.ph{color:var(--mute)}select.causesel option{color:var(--ink)}
 .pcard .addcause{margin-top:8px}
+.causeoth{margin-top:-4px}.causeoth input{border-color:#fdba74;background:#fffaf5}

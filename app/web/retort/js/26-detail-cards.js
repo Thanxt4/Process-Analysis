@@ -175,10 +175,14 @@ function kindPick() {
     <button class="kp ir" data-pkind="ir"><span class="ic">${I("alert")}</span><b>ออก IR</b><small>กรอกตามแบบฟอร์ม IR Retort · คัดลอกไปวางใน Excel ได้</small><span class="go">${I("right")}</span></button></div>`;
 }
 const kindSeg = d => `<div class="kseg"><span>ประเภท</span><div class="seg">${["gen", "ir"].map(k => `<button data-pkind="${k}" class="${d.kind === k ? "on" : ""}">${k === "gen" ? I("list") + "ปัญหาทั่วไป" : I("alert") + "ออก IR"}</button>`).join("")}</div></div>`;
-/* สาเหตุ: เลือกจากรายการเท่านั้น (ไม่ให้พิมพ์เอง) · รายการมาจากสาเหตุของหัวข้อปัญหาที่เลือก + "ยังไม่ทราบสาเหตุ" · ค่าเดิมที่ไม่อยู่ในรายการยังแสดงไว้ */
+/* สาเหตุ: เลือกจากรายการเท่านั้น (ไม่ให้พิมพ์เอง) · รายการ = สาเหตุของหัวข้อปัญหาที่เลือก + "ยังไม่ทราบสาเหตุ" + "อื่นๆ (ระบุ)"
+   เลือก อื่นๆ → ต้องพิมพ์รายละเอียดเพิ่ม (บันทึกเป็นสาเหตุ อื่นๆ ตามเดิม) · ค่าเดิมที่พิมพ์เองไว้ = อื่นๆ + ข้อความเดิม */
+const CAUSE_OTHER = "__other";
 function causeSel(pc, sug, cls = "pCause", attr = "") {
-  const cur = String(pc.cause || "").trim(), L = cur && !sug.includes(cur) ? [...sug, cur] : sug;
-  return `<label class="f full"><span class="lab">สาเหตุ</span><select class="${cls} causesel ${cur ? "" : "ph"}" ${attr}><option value="" ${cur ? "" : "selected"}>— เลือกสาเหตุ —</option>${L.map(x => `<option value="${esc(x)}" ${x === cur ? "selected" : ""}>${esc(x)}</option>`).join("")}</select></label>`;
+  const cur = String(pc.cause || "").trim(), oth = !!pc.other || (!!cur && !sug.includes(cur)), v = oth ? CAUSE_OTHER : cur;
+  if (oth) pc.other = true;  // ค่าเดิมที่พิมพ์เอง = อื่นๆ (ลบข้อความทิ้ง → ต้องกรอกใหม่)
+  return `<label class="f full"><span class="lab">สาเหตุ</span><select class="${cls} causesel ${v ? "" : "ph"}" ${attr}><option value="" ${v ? "" : "selected"}>— เลือกสาเหตุ —</option>${sug.map(x => `<option value="${esc(x)}" ${x === v ? "selected" : ""}>${esc(x)}</option>`).join("")}<option value="${CAUSE_OTHER}" ${oth ? "selected" : ""}>อื่นๆ (ระบุ)</option></select></label>
+    ${oth ? `<label class="f full causeoth"><span class="lab">รายละเอียดสาเหตุ (อื่นๆ) <span class="req">*</span></span><input class="${cls}O" ${attr} value="${esc(cur)}" placeholder="ระบุสาเหตุ เช่น วาล์วไอน้ำรั่ว" maxlength="200" autocomplete="off"></label>` : ""}`;
 }
 function genCard(d, many) {
   const cs = (d.cats || []).map(catById).filter(Boolean), pc = (d.pc || {})[d.cats[0]] || { cause: "", action: "" };
