@@ -8,3 +8,6 @@
 .pgbox:has(input.err){border-color:var(--bad,#dc2626)}
 .pgbox.off{background:#f1f5f9}.pgbox.off>b{background:#94a3b8}
 .pgnone.on{background:#ede9fe!important;color:#5b21b6!important;border-color:#c4b5fd!important;font-weight:800}
+/* สาเหตุ: dropdown เลือกจากรายการ (ไม่ให้พิมพ์เอง) · ยังไม่เลือก = สีจาง */
+select.causesel{width:100%;font-size:16px}
+select.causesel.ph{color:var(--mute)}select.causesel option{color:var(--ink)}

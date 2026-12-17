@@ -120,7 +120,7 @@ function wireLog() {
     if (t.classList.contains("causeIn")) { d.pc[t.dataset.cid].cause = t.value; t.closest(".pcard").querySelectorAll("[data-sug]").forEach(b => b.classList.toggle("on", b.dataset.sug === t.value.trim())); t.classList.remove("err"); }
     if (t.classList.contains("actIn")) d.pc[t.dataset.cid].action = t.value;
     if (t.classList.contains("pAct")) d.cats.forEach(id => { (d.pc[id] = d.pc[id] || { cause: "", action: "" }).action = t.value; });
-    if (t.classList.contains("pCause")) d.cats.forEach(id => { (d.pc[id] = d.pc[id] || { cause: "", action: "" }).cause = t.value; });
+    if (t.classList.contains("pCause")) { t.classList.toggle("ph", !t.value); d.cats.forEach(id => { (d.pc[id] = d.pc[id] || { cause: "", action: "" }).cause = t.value; }); }
     if (t.dataset.dur) { const w = t.closest(".hm2"), h = num(w.querySelector('[data-dur="h"]').value) || 0, mm = num(w.querySelector('[data-dur="m"]').value) || 0;
       d.duration = h || mm ? String(Math.round((h * 60 + mm) * 100) / 100) : ""; } };
   m.onkeydown = e => { if (e.key === "Enter" && e.target.id === "mgIn") { e.preventDefault(); $("#mgAdd").click(); return; }

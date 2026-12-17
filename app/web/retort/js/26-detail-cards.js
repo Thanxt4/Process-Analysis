@@ -138,8 +138,7 @@ function pirCard(d, many, fields) {
     <div class="f full" id="irRowsBox">${irRowsBlock(d)}</div>
     ${S.editingId ? "" : (() => { const cs = (d.cats || []).map(catById).filter(Boolean), pc = (d.pc || {})[d.cats[0]] || { cause: "", action: "" };
       const sug = [...new Set([...cs.flatMap(c => c.causes || []), UNKNOWN])];  // ช่องเดียว ใช้ร่วมกันทุกปัญหาที่เลือก
-      return `<label class="f full"><span class="lab">สาเหตุ</span><input class="pCause" value="${esc(pc.cause)}" list="pcsAll" placeholder="กรอกสาเหตุ หรือเลือกจากรายการ" autocomplete="off"></label>
-        <datalist id="pcsAll">${sug.map(x => `<option value="${esc(x)}">`).join("")}</datalist>
+      return `${causeSel(pc, sug)}
         <label class="f full"><span class="lab">การแก้ไข</span><textarea class="pAct" rows="2" placeholder="แก้ไขอย่างไร เช่น ปรับวาล์ว แจ้งช่าง ฆ่าเชื้อซ้ำ">${esc(pc.action)}</textarea></label>`; })()}
     <label class="f full"><span class="lab">การตัดสินใจดำเนินการ</span><textarea data-v="ir_decision" rows="2" placeholder="เช่น Hold รอตรวจสอบ, ปล่อยผ่าน, ฆ่าเชื้อซ้ำ">${esc(pv(d, "decision"))}</textarea></label>
     <div class="f full pdbox" id="pdBox">${pdBlock(d)}</div>
@@ -176,6 +175,11 @@ function kindPick() {
     <button class="kp ir" data-pkind="ir"><span class="ic">${I("alert")}</span><b>ออก IR</b><small>กรอกตามแบบฟอร์ม IR Retort · คัดลอกไปวางใน Excel ได้</small><span class="go">${I("right")}</span></button></div>`;
 }
 const kindSeg = d => `<div class="kseg"><span>ประเภท</span><div class="seg">${["gen", "ir"].map(k => `<button data-pkind="${k}" class="${d.kind === k ? "on" : ""}">${k === "gen" ? I("list") + "ปัญหาทั่วไป" : I("alert") + "ออก IR"}</button>`).join("")}</div></div>`;
+/* สาเหตุ: เลือกจากรายการเท่านั้น (ไม่ให้พิมพ์เอง) · รายการมาจากสาเหตุของหัวข้อปัญหาที่เลือก + "ยังไม่ทราบสาเหตุ" · ค่าเดิมที่ไม่อยู่ในรายการยังแสดงไว้ */
+function causeSel(pc, sug) {
+  const cur = String(pc.cause || "").trim(), L = cur && !sug.includes(cur) ? [...sug, cur] : sug;
+  return `<label class="f full"><span class="lab">สาเหตุ</span><select class="pCause causesel ${cur ? "" : "ph"}"><option value="" ${cur ? "" : "selected"}>— เลือกสาเหตุ —</option>${L.map(x => `<option value="${esc(x)}" ${x === cur ? "selected" : ""}>${esc(x)}</option>`).join("")}</select></label>`;
+}
 function genCard(d, many) {
   const cs = (d.cats || []).map(catById).filter(Boolean), pc = (d.pc || {})[d.cats[0]] || { cause: "", action: "" };
   const sug = [...new Set([...cs.flatMap(c => c.causes || []), UNKNOWN])];
@@ -183,8 +187,7 @@ function genCard(d, many) {
     ${photoIn(d)}
     <div class="f full"><span class="lab">ไลน์</span>${pirLineField(d)}</div>
     ${detailInput(detailFields().find(x => x.key === "duration") || DEFAULT_DETAILS[1], d)}
-    ${S.editingId ? "" : `<label class="f full"><span class="lab">สาเหตุ</span><input class="pCause" value="${esc(pc.cause)}" list="pcsAll" placeholder="กรอกสาเหตุ หรือเลือกจากรายการ" autocomplete="off"></label>
-      <datalist id="pcsAll">${sug.map(x => `<option value="${esc(x)}">`).join("")}</datalist>
+    ${S.editingId ? "" : `${causeSel(pc, sug)}
       <label class="f full"><span class="lab">การแก้ไข</span><textarea class="pAct" rows="2" placeholder="แก้ไขอย่างไร เช่น ปรับวาล์ว แจ้งช่าง ฆ่าเชื้อซ้ำ">${esc(pc.action)}</textarea></label>`}
   </div></div>`;
 }
