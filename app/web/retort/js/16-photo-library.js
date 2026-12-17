@@ -66,17 +66,19 @@ function photoPicker(d) {
 }
 function zoomPhoto(f) { modal(`<img src="${photoUrl(f)}" alt="" style="width:100%;border-radius:12px;display:block"><button class="blk" data-close style="margin-top:12px">ปิด</button>`); }
 const catNextLabel = d => d.cats.length ? `ถัดไป · เลือกแล้ว ${d.cats.length} ปัญหา ${I("right")}` : "เลือกปัญหาอย่างน้อย 1 ข้อ";
+const PICK_NOADD = ["category"];  // หัวข้อปัญหา: ค้นหาอย่างเดียว ไม่ให้พิมพ์เพิ่มหัวข้อใหม่ (เพิ่มได้ที่ เพิ่ม/ลบ หรือแท็บ ตั้งค่า)
 function pickBar(kind, ph, cat) {
-  return `<div class="addbar" data-kind="${kind}" data-cat="${esc(cat || "")}"><span class="gic">${I("search")}</span><input class="pickIn" placeholder="${esc(ph)}" autocomplete="off" maxlength="${kind === "plant" || kind === "retort" ? 20 : 120}"${kind === "plant" || kind === "retort" ? ' autocapitalize="characters"' : ""}><button class="pri pickAdd" disabled>${I("plus")}เพิ่ม</button></div><div class="pickHint"></div>`;
+  const na = PICK_NOADD.includes(kind);
+  return `<div class="addbar ${na ? "noadd" : ""}" data-kind="${kind}" data-cat="${esc(cat || "")}"><span class="gic">${I("search")}</span><input class="pickIn" placeholder="${esc(ph)}" autocomplete="off" maxlength="${kind === "plant" || kind === "retort" ? 20 : 120}"${kind === "plant" || kind === "retort" ? ' autocapitalize="characters"' : ""}>${na ? "" : `<button class="pri pickAdd" disabled>${I("plus")}เพิ่ม</button>`}</div><div class="pickHint"></div>`;
 }
 function pickFilter(inp) {
   const bar = inp.closest(".addbar"); const q = inp.value.trim().toLowerCase(); const scope = bar.parentElement.parentElement;
   const items = [...scope.querySelectorAll("[data-s]")]; let vis = 0, exact = null;
   items.forEach(el => { const ok = !q || el.dataset.s.includes(q); el.classList.toggle("hide", !ok); if (ok) vis++; if (q && (el.dataset.n || el.dataset.s) === q) exact = el; });
   const rg = scope.querySelector(".rgw"); if (rg) { rg.querySelector(".rgmain").classList.toggle("hide", !!q); rg.querySelector(".rgall").classList.toggle("hide", !q); }
-  const btn = bar.querySelector(".pickAdd"); btn.disabled = !q || !!exact;
+  const btn = bar.querySelector(".pickAdd"), na = !btn; if (btn) btn.disabled = !q || !!exact;
   const hint = bar.nextElementSibling;
-  if (hint) hint.innerHTML = q && !vis ? `ไม่พบ "<b>${esc(inp.value.trim())}</b>" — กด <b>เพิ่ม</b> เพื่อเพิ่มเข้ารายการ` : q ? `พบ ${vis} รายการ${exact ? "" : " · หรือกด เพิ่ม เพื่อเพิ่มใหม่"}` : "";
+  if (hint) hint.innerHTML = q && !vis ? `ไม่พบ "<b>${esc(inp.value.trim())}</b>"${na ? "" : " — กด <b>เพิ่ม</b> เพื่อเพิ่มเข้ารายการ"}` : q ? `พบ ${vis} รายการ${exact || na ? "" : " · หรือกด เพิ่ม เพื่อเพิ่มใหม่"}` : "";
   return { exact, vis: items.filter(el => !el.classList.contains("hide")) };
 }
 async function addOption(kind, name, catId) {
@@ -133,7 +135,7 @@ function wireLog() {
   m.onkeydown = e => { if (e.key === "Enter" && e.target.id === "mgIn") { e.preventDefault(); $("#mgAdd").click(); return; }
     if (e.key === "Enter" && e.target.classList.contains("pickIn")) { e.preventDefault(); const { exact, vis } = pickFilter(e.target); const t = exact || (vis.length === 1 ? vis[0] : null);
     const bar = e.target.closest(".addbar");
-    if (t) t.click(); else if (e.target.value.trim() && bar.dataset.kind !== "cause") addOption(bar.dataset.kind, e.target.value, bar.dataset.cat);
+    if (t) t.click(); else if (e.target.value.trim() && bar.dataset.kind !== "cause" && !PICK_NOADD.includes(bar.dataset.kind)) addOption(bar.dataset.kind, e.target.value, bar.dataset.cat);
     else if (e.target.value.trim()) toast("กด เพิ่ม ถ้าต้องการเพิ่มเป็นสาเหตุถาวรในรายการ"); } };  // สาเหตุ: Enter ไม่เพิ่มเข้ารายการ (กันพิมพ์ผิด/ข้อความยาวหลุดเข้ารายการ)
   m.onchange = e => { const t = e.target; if (pirOnChange(d, t)) return;
     if (t.id === "camIn" || t.id === "galIn") { const fs = [...t.files]; t.value = ""; if (fs.length) addPhotos(fs, t.id === "camIn"); }
