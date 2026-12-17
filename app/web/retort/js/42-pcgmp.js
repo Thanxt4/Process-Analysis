@@ -50,13 +50,13 @@ function pcvDraw() {
     && (!q || [x.no, x.name, x.zone, x.topic, x.note, x.cause, x.action, x.inspector, x.notify_to, x.supervisor].join(" ").toLowerCase().includes(q)))
     .sort((a, b) => (pcvNG(b) - pcvNG(a)) || (b.round + b.at).localeCompare(a.round + a.at));
   PCV.rows = L; const ng = L.filter(pcvNG).length;
-  $("#pcvSum").innerHTML = `<span>ทั้งหมด <b>${L.length}</b></span><span class="bad">พบปัญหา <b>${ng}</b></span><span class="ok">ปกติ <b>${L.filter(x => x.status === "ปกติ").length}</b></span>`;
+  $("#pcvSum").innerHTML = `<span>ทั้งหมด <b>${L.length}</b></span><span class="bad">พบปัญหา <b>${ng}</b></span><span class="ok">ปกติ <b>${L.filter(x => x.status === "ปกติ").length}</b></span>${L.some(x => x.status === "รอแก้ไข") ? `<span class="pend">รอแก้ไข <b>${L.filter(x => x.status === "รอแก้ไข").length}</b></span>` : ""}`;
   if (!L.length) { box.innerHTML = `<div class="empty" style="padding:28px"><h3>ไม่มีผลตรวจในช่วงนี้</h3><p class="sub">ผลตรวจหัวข้อกระบวนการ Retort&Store ที่หน้า Process Control & GMP จะขึ้นที่นี่</p></div>`; return; }
   const pdS = x => { const d = x.pdr || {}; if (!pcvNG(x)) return "–"; const has = Object.keys(d).some(k => !["by", "at", "extra"].includes(k) && d[k]) || (d.extra || []).length; return has ? `<span class="pcv-pd ok">PD ตอบแล้ว</span>` : `<span class="pcv-pd">ยังไม่ตอบกลับ</span>`; };
   box.innerHTML = `<div class="pcv-tw"><table class="pcv-t"><thead><tr><th>วันที่</th><th>เวลา</th><th>กะ</th><th>ประเภท</th><th>พื้นที่</th><th>หัวข้อ</th><th>ผล</th><th>รายละเอียดที่พบ</th><th>สาเหตุ / การแก้ไข (QC)</th><th>ผู้ตรวจ</th><th>ผู้รับแจ้ง</th><th>PD Supervisor</th><th>ตอบกลับ PD</th><th>รูป</th></tr></thead><tbody>`
     + L.map((x, i) => { const im = (x.media || []).filter(m => m.kind === "image");
       return `<tr data-pcvi="${i}" class="${pcvNG(x) ? "ng" : ""}"><td><b>${dmy(x.round)}</b></td><td>${esc((x.at || "").slice(11, 16))}</td><td>${esc(x.shift || "")}</td><td>${x.deck === "gmp" ? "GMP" : "Process Control"}</td><td>${esc(x.zone)}</td>
-        <td class="l"><b>${esc(x.topic || `${x.no ? x.no + ". " : ""}${x.name}`)}</b></td><td><span class="pcv-st ${pcvNG(x) ? "ng" : x.status === "ปกติ" ? "ok" : "na"}">${esc(x.status || "พบปัญหา")}</span></td>
+        <td class="l"><b>${esc(x.topic || `${x.no ? x.no + ". " : ""}${x.name}`)}</b></td><td><span class="pcv-st ${pcvNG(x) ? "ng" : x.status === "ปกติ" ? "ok" : x.status === "รอแก้ไข" ? "pend" : "na"}">${esc(x.status || "พบปัญหา")}</span></td>
         <td class="l">${esc(x.note || "")}</td><td class="l">${x.cause ? `<b>สาเหตุ:</b> ${esc(x.cause)}<br>` : ""}${x.action ? `<b>แก้ไข:</b> ${esc(x.action)}` : ""}</td>
         <td>${esc(x.inspector || "")}</td><td>${esc(x.notify_to || "–")}</td><td>${esc(x.supervisor || "–")}</td><td>${pdS(x)}</td>
         <td class="ph">${im.slice(0, 3).map(m => `<img src="${m.thumb}" data-pcvimg="${m.url}" loading="lazy" alt="">`).join("")}${im.length > 3 ? `<em>+${im.length - 3}</em>` : ""}</td></tr>`; }).join("") + `</tbody></table></div>`;
@@ -97,10 +97,10 @@ function pcvHeatDraw(box) {
     const all = PCV.all[k], shown = all ? L : L.slice(0, 10);
     return `<div class="hgrp ${k.startsWith("GMP") ? "gmp" : "pc"}"><div class="hgh"><span class="n">${gi + 1}</span><b>${esc(k)}</b><span class="chips"><em>ตรวจ ${c} ครั้ง</em><em class="${g ? "ng" : "ok"}">พบปัญหา ${g} ครั้ง${c ? ` · ${tot(c, g)}%` : ""}</em><em>${hot ? `${hot} หัวข้อที่พบปัญหา` : "ไม่พบปัญหา ✓"}</em></span></div>
       <div class="hwrap"><table class="htab">${head}<tbody>${shown.map((r, i) => `<tr><th class="rh"><span class="hrk">${i + 1}</span><span class="rn">${esc(r.it.no)} ${esc(r.it.name)}${r.it.pilot ? ` <i class="star">★</i>` : ""}${r.it.cust ? ` <i class="cu">${esc(r.it.cust)}</i>` : ""}</span><small>${esc(r.z.name)}</small></th>`
-        + r.codes.map((cd, j) => `<td class="hc c${cd}" data-hc="${esc(r.it.id)}|${R[j]}" data-st="${cd === 2 ? "พบปัญหา" : cd === 1 ? "ตรวจแล้ว ปกติ" : cd === 3 ? "ไม่มีกิจกรรม" : "ไม่ได้ตรวจ"}" title="${dmy(R[j])}">${cd === 2 ? "!" : cd === 1 ? "✓" : cd === 3 ? "–" : ""}</td>`).join("")
+        + r.codes.map((cd, j) => `<td class="hc c${cd}" data-hc="${esc(r.it.id)}|${R[j]}" data-st="${cd === 2 ? "พบปัญหา" : cd === 1 ? "ตรวจแล้ว ปกติ" : cd === 3 ? "ไม่มีกิจกรรม" : cd === 4 ? "รอแก้ไข" : "ไม่ได้ตรวจ"}" title="${dmy(R[j])}">${cd === 2 ? "!" : cd === 1 ? "✓" : cd === 3 ? "–" : cd === 4 ? "⏳" : ""}</td>`).join("")
         + `<td class="num">${r.cnt}</td><td class="num ng">${r.ng}</td><td class="pct ${r.p >= 20 ? "hi" : r.p > 0 ? "md" : "z"}">${r.cnt ? Math.round(r.p) + "%" : "–"}</td><td class="tr">${trend(r)}</td></tr>`).join("")}</tbody></table></div>
       ${L.length > 10 ? `<button class="hmore" data-hmore="${esc(k)}">${all ? "แสดงเฉพาะ Top 10" : `ดูทั้งหมด (${L.length} รายการ)`}</button>` : ""}</div>`; }).join("")
-    + `<div class="hleg"><span><i class="c1">✓</i>ตรวจแล้ว ปกติ</span><span><i class="c2">!</i>พบปัญหา</span><span><i class="c3">–</i>ไม่มีกิจกรรม</span><span><i class="c0"></i>ไม่ได้ตรวจ</span><span class="sub">แตะช่องเพื่อดูผลตรวจวันนั้น · ไม่แสดงวันอาทิตย์</span></div>`;
+    + `<div class="hleg"><span><i class="c1">✓</i>ตรวจแล้ว ปกติ</span><span><i class="c2">!</i>พบปัญหา</span><span><i class="c3">–</i>ไม่มีกิจกรรม</span><span><i class="c4">⏳</i>รอแก้ไข</span><span><i class="c0"></i>ไม่ได้ตรวจ</span><span class="sub">แตะช่องเพื่อดูผลตรวจวันนั้น · ไม่แสดงวันอาทิตย์</span></div>`;
   box.querySelectorAll(".hwrap").forEach(w => { w.scrollLeft = w.scrollWidth; });
 }
 

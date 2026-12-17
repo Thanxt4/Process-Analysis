@@ -57,7 +57,7 @@ const prCardMode = () => innerWidth < 820;
 function prCardHtml(x, i){
   const d = x.pdr || {}, ng = isNG(x), im = prMedia(x), isQC = ME && ME.dept === "QC";
   return `<div class="pcd ${ng ? "ng" : "ok"}" data-pcd="${i}">
-    <div class="pcd-h"><span class="pill ${ng ? "ng" : x.status === NO_ACT ? "na" : "ok"}">${esc(x.status || "พบปัญหา")}</span><span class="pcd-m">${thDate((x.at || x.round).slice(0, 10))} ${hm(x.at)} น.${x.shift ? ` · ${esc(x.shift)}` : ""}</span>
+    <div class="pcd-h"><span class="pill ${ng ? "ng" : stCls(x.status)}">${esc(x.status || "พบปัญหา")}</span><span class="pcd-m">${thDate((x.at || x.round).slice(0, 10))} ${hm(x.at)} น.${x.shift ? ` · ${esc(x.shift)}` : ""}</span>
       <button type="button" class="pr-eye" data-pri="${i}" aria-label="ดูแบบขยาย"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
     <b class="pcd-t">${esc(prTitle(x))}</b>${ng && caseLbl(x) ? `<div class="pcd-cn">${caseChip(x, 1)}</div>` : ""}<small class="pcd-z">${esc([x.plant, x.zone, x.proc].filter(Boolean).join(" · "))} · ผู้ตรวจ ${esc(x.inspector)}</small>
     ${x.note ? `<p class="pcd-n">${esc(x.note)}</p>` : ""}

@@ -291,8 +291,8 @@ function renderHot(){
     const all = hotAll.has(sb.id) || !!dashQ, shown = all ? lst : lst.slice(0, 10);
     const body = shown.map(({z: rz, it, codes, cnt, ng, p, cp, rg}, i) => {
       const tds = codes.map((c, j) => { const r = R[off + j];
-        const cls = c === 2 ? "c2" : c === 1 ? "ok" : c === 3 ? "c3" : "na", st = c === 2 ? "พบปัญหา" : c === 1 ? "ตรวจแล้ว ปกติ" : c === 3 ? NO_ACT : "ไม่ได้ตรวจ";
-        return `<td class="cell ${cls}" data-a="${it.id}" data-r="${r}" title="${thDate(r)} · ${st}">${c===2?"!":c===1?"✓":c===3?"–":""}</td>`; }).join("");
+        const cls = c === 2 ? "c2" : c === 1 ? "ok" : c === 3 ? "c3" : c === 4 ? "c4" : "na", st = c === 2 ? "พบปัญหา" : c === 1 ? "ตรวจแล้ว ปกติ" : c === 3 ? NO_ACT : c === 4 ? PENDING : "ไม่ได้ตรวจ";
+        return `<td class="cell ${cls}" data-a="${it.id}" data-r="${r}" title="${thDate(r)} · ${st}">${c===2?"!":c===1?"✓":c===3?"–":c===4?"⏳":""}</td>`; }).join("");
       const [bg, fg] = !cnt ? ["#f1f5f9", "#94a3b8"] : !ng ? ["#dcfce7", "#166534"] : hotColor(p);
       return `<tr><th class="rh" data-tr="${it.id}" title="คลิกเพื่อดูกราฟแนวโน้ม · ${esc(it.name)}">${byProc || isSubGrp(rz) ? `<span class="zl">${esc(rz.name)}</span>` : ""}<div class="rn"><span class="rk${sel.has(it.id) ? " c" : ""}"${sel.has(it.id) ? ` style="background:${SERIES[sel.get(it.id)]}"` : ""}>${i+1}</span>${esc(it.name)}${byProc ? pilotTag(it) : procTag(it)}</div></th>${tds}
         <td class="num">${cnt}</td><td class="num ng">${ng}</td><td class="tot" style="background:${bg};color:${fg}">${cnt ? Math.round(p*100) + "%" : "–"}</td>
@@ -327,7 +327,7 @@ function hotExtras(gid, L, noHead){
   return `<div class="hot-ex">${`<div class="hx-h"><b>${noHead ? "" : "＋ ปัญหาเพิ่มเติม"}</b><span><em>พบปัญหา ${L.length} เรื่อง</em></span></div>`}
     ${shown.map(x => `<button type="button" class="hx-r" data-hxa="${esc(x.area_id)}" data-hxr="${esc(x.round)}"><span class="d">${d(x.round)}</span>
       <span class="t"><b>${esc(x.topic || "(ไม่ระบุหัวข้อ)")}</b><small>${esc([x.z.name, x.inspector].filter(Boolean).join(" · "))}${x.note ? ` · ${esc(x.note.replace(/\s+/g, " ").slice(0, 90))}` : ""}</small>${hxChips(x)}</span>
-      <span class="pill ${x.status === "พบปัญหา" ? "ng" : "ok"}">${esc(x.status)}</span></button>`).join("")}
+      <span class="pill ${stCls(x.status)}">${esc(x.status)}</span></button>`).join("")}
     ${L.length > 8 ? `<button type="button" class="hot-more" data-z="${esc(key)}">${all ? "แสดงน้อยลง" : `ดูทั้งหมด (${L.length} เรื่อง)`}</button>` : ""}</div>`;
 }
 $("#hmHot").addEventListener("click", e => { const b = e.target.closest("[data-hxa]"); if(b){ e.stopPropagation(); openSheet(b.dataset.hxa, b.dataset.hxr); } }, true);
@@ -455,9 +455,9 @@ async function loadHeatmap(){
     const rows = z.items.filter(it => !it.extra || it.codes.slice(-K).some(c=>c)).map(it => {
       const tds = it.codes.slice(-K).map((c,j) => {
         const i = R.length - K + j, cur = R[i] === HM.current;
-        const cls = c===2 ? "c2" : c===1 ? "c1" : c===3 ? "c3" : it.extra ? "none" : "miss";   // ไม่ส่ง = แดงอ่อน (หัวข้อเพิ่มเติมไม่บังคับ = ว่าง)
-        const st = c===2 ? "พบปัญหา" : c===1 ? "ตรวจแล้ว" : c===3 ? NO_ACT + " (ไม่นับใน %)" : (cur ? "ยังไม่ส่ง (รอบนี้ยังไม่ปิด)" : "ไม่ได้ส่ง");
-        return `<td class="cell ${cls}" data-a="${it.id}" data-r="${R[i]}" title="${esc(it.no)} ${esc(it.name)}\n${thDate(R[i])} · ${st}${it.counts[i]>1?` · ส่ง ${it.counts[i]} ครั้ง`:""}">${c===2?"!":c===1?"✓":c===3?"–":""}</td>`;
+        const cls = c===2 ? "c2" : c===1 ? "c1" : c===3 ? "c3" : c===4 ? "c4" : it.extra ? "none" : "miss";   // ไม่ส่ง = แดงอ่อน (หัวข้อเพิ่มเติมไม่บังคับ = ว่าง)
+        const st = c===2 ? "พบปัญหา" : c===1 ? "ตรวจแล้ว" : c===3 ? NO_ACT + " (ไม่นับใน %)" : c===4 ? PENDING + " (ปัญหาเดิมยังไม่ได้แก้)" : (cur ? "ยังไม่ส่ง (รอบนี้ยังไม่ปิด)" : "ไม่ได้ส่ง");
+        return `<td class="cell ${cls}" data-a="${it.id}" data-r="${R[i]}" title="${esc(it.no)} ${esc(it.name)}\n${thDate(R[i])} · ${st}${it.counts[i]>1?` · ส่ง ${it.counts[i]} ครั้ง`:""}">${c===2?"!":c===1?"✓":c===3?"–":c===4?"⏳":""}</td>`;
       }).join("");
       return `<tr><th class="rh ${it.extra?"extra":""}" title="${esc(it.name)}"><div class="rn">${it.extra?"＋ เพิ่มเติม":`${esc(it.no)} ${esc(it.name)}${pilotTag(it)}`}</div></th>${tds}</tr>`;
     }).join("");

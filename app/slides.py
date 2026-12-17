@@ -35,6 +35,7 @@ YELLOW = RGBColor(0xEA, 0xB3, 0x08)
 YELLOW_INK = RGBColor(0x85, 0x4D, 0x0E)
 YELLOW_SOFT = RGBColor(0xFE, 0xF9, 0xC3)
 NO_ACT = "ไม่มีกิจกรรม"
+PENDING = "รอแก้ไข"  # ปัญหาเดิมยังรอแก้ไข (สีส้ม)
 LIGHT = RGBColor(0xF1, 0xF5, 0xF9)
 WHITE = RGBColor(0xFF, 0xFF, 0xFF)
 TEXT = RGBColor(0x1E, 0x29, 0x3B)
@@ -605,10 +606,10 @@ def _image_grid(slide, paths, x, y, w, h, gap=Inches(0.12)):
 
 
 def _info_strip(slide, sub, n_img):
-    issue, noact = sub["status"] == "พบปัญหา", sub["status"] == NO_ACT
+    issue, noact, pend = sub["status"] == "พบปัญหา", sub["status"] == NO_ACT, sub["status"] == PENDING
     y = Inches(1.3)
     _text(slide, LEFT, y, Inches(1.6), Inches(0.45), sub["status"], 14, True, YELLOW_INK if noact else WHITE, PP_ALIGN.CENTER,
-          MSO_ANCHOR.MIDDLE, fill=RED if issue else YELLOW if noact else GREEN, shape=MSO_SHAPE.ROUNDED_RECTANGLE)
+          MSO_ANCHOR.MIDDLE, fill=RED if issue else YELLOW if noact else AMBER if pend else GREEN, shape=MSO_SHAPE.ROUNDED_RECTANGLE)
     dt = datetime.fromisoformat(sub["created_at"])
     _text(slide, LEFT + Inches(1.8), y, Inches(8.5), Inches(0.45), [(
         ("ผู้ตรวจ  ", 11, False, MUTED), (sub["inspector"], 15, True, TEXT),
@@ -736,6 +737,9 @@ def _normal_topic_slide(prs, blank, group, round_label, foot, upload_dir, show_d
     all_na = n_na == len(group)
     if n_na and not all_na:
         summ += f"  ·  {NO_ACT} {n_na} ครั้ง"
+    n_pend = sum(1 for _, x in group if x["status"] == PENDING)
+    if n_pend:
+        summ += f"  ·  {PENDING} {n_pend} ครั้ง"
     cards = []
     for d, x in group:
         pages = [p for p in (x.get("pages") or [{"note": x.get("note"), "images": x.get("images", [])}])
@@ -768,7 +772,8 @@ def _normal_topic_slide(prs, blank, group, round_label, foot, upload_dir, show_d
             rd = date.fromisoformat(x["round_date"])
             strip = f"{rd.day} {TH_MONTH[rd.month - 1]} {rd.year + 543}  {dt.strftime('%H:%M')} น.  ·  {x['inspector']}" + \
                     (f"  ·  สไลด์ {pi + 1}/{npages}" if npages > 1 else "") + ("  (ส่งย้อนหลัง)" if x.get("late") else "") + \
-                    (f"  ·  {NO_ACT}" if x["status"] == NO_ACT and not all_na else "")
+                    (f"  ·  {NO_ACT}" if x["status"] == NO_ACT and not all_na else "") + \
+                    (f"  ·  {PENDING}" if x["status"] == PENDING else "")
             while _text_w_pt(strip, 11) > (cw - 0.2) * 72 and len(strip) > 10:
                 strip = strip[:-2].rstrip("… ") + "…"
             _text(s, Inches(cx), Inches(cy), Inches(cw), Inches(0.34), strip, 11, True, WHITE,

@@ -1,7 +1,8 @@
 @app.get("/api/heatmap")
 def api_heatmap(days: int = Query(14, ge=3, le=62), start: Optional[str] = None, end: Optional[str] = None, cust: str = ""):
     """ข้อมูล Dashboard heat map: สถานะรายการ × วัน ย้อนหลัง N รอบ หรือช่วงที่เลือก (?start=&end=)
-    code: 0 = ยังไม่ตรวจ, 1 = ตรวจแล้วปกติ, 2 = พบปัญหา, 3 = ไม่มีกิจกรรม (ไม่นับใน % และจำนวนครั้ง)"""
+    code: 0 = ยังไม่ตรวจ, 1 = ตรวจแล้วปกติ, 2 = พบปัญหา, 3 = ไม่มีกิจกรรม (ไม่นับใน % และจำนวนครั้ง),
+    4 = รอแก้ไข (ตรวจแล้ว ปัญหาเดิมยังรอแก้ไข · นับว่าตรวจแล้ว ไม่นับเป็นครั้งที่พบปัญหา)"""
     cur = round_of(now())
     if start and end:
         a, b = parse_round(start), min(parse_round(end), cur)
@@ -14,12 +15,12 @@ def api_heatmap(days: int = Query(14, ge=3, le=62), start: Optional[str] = None,
         rounds = [(cur - timedelta(days=i)).isoformat() for i in range(days - 1, -1, -1)]
     with db() as con:
         rows = con.execute(
-            "SELECT round_date, area_id, SUM(status<>?) n, SUM(status=?) na, MAX(status='พบปัญหา') ng, SUM(status='พบปัญหา') ngn "
-            "FROM submissions WHERE round_date BETWEEN ? AND ? GROUP BY round_date, area_id", (NO_ACT, NO_ACT, rounds[0], rounds[-1])).fetchall()
+            "SELECT round_date, area_id, SUM(status<>?) n, SUM(status=?) na, MAX(status='พบปัญหา') ng, SUM(status='พบปัญหา') ngn, MAX(status=?) pend "
+            "FROM submissions WHERE round_date BETWEEN ? AND ? GROUP BY round_date, area_id", (NO_ACT, NO_ACT, PENDING, rounds[0], rounds[-1])).fetchall()
         qrows = con.execute("SELECT round_date, area_id, qty FROM submissions WHERE qty IS NOT NULL AND round_date BETWEEN ? AND ? "
                             "ORDER BY created_at", (rounds[0], rounds[-1])).fetchall()
-    # code 3 = ส่งแล้วแต่ไม่มีกิจกรรมทั้งวัน · จำนวนครั้ง (n) ไม่รวมรายการที่ไม่มีกิจกรรม
-    cell = {(r["round_date"], r["area_id"]): (2 if r["ng"] else 1 if r["n"] else 3, r["n"] or 0, r["ngn"] or 0) for r in rows}
+    # code 4 = รอแก้ไข (ไม่มีครั้งไหนพบปัญหาใหม่) · code 3 = ส่งแล้วแต่ไม่มีกิจกรรมทั้งวัน · จำนวนครั้ง (n) ไม่รวมรายการที่ไม่มีกิจกรรม
+    cell = {(r["round_date"], r["area_id"]): (2 if r["ng"] else 4 if r["pend"] else 1 if r["n"] else 3, r["n"] or 0, r["ngn"] or 0) for r in rows}
     qcell = {}  # จำนวนที่นับ (ใช้ค่าล่าสุดของวันนั้น)
     for r in qrows:
         try:

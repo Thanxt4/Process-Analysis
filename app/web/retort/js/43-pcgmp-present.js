@@ -127,9 +127,9 @@ function pcsOvHtml(O) {
   const G = O.groups, TH = ["อา", "จ", "อ", "พ", "พฤ", "ศ", "ส"], tz = G.reduce((a, g) => a + g.zc, 0), tn = G.reduce((a, g) => a + g.zn, 0), multi = new Set(G.map(g => g.deck)).size > 1;
   const head = `<thead><tr><th class="rh"></th>${O.R.map(r => { const d = new Date(r + "T00:00:00"); return `<th class="${r === O.cur ? "today" : ""}">${TH[d.getDay()]}<br>${d.getDate()}/${d.getMonth() + 1}</th>`; }).join("")}<th>ตรวจ</th><th>พบปัญหา</th><th>%</th><th>แนวโน้ม</th></tr></thead>`;
   const trend = r => r.a == null || r.b == null ? "–" : Math.abs(r.b - r.a) < 0.5 ? "คงที่" : r.b < r.a ? `<b class="dn">▼ ${(r.a - r.b).toFixed(1)}%</b>` : `<b class="up">▲ ${(r.b - r.a).toFixed(1)}%</b>`;
-  const st = cd => cd === 2 ? "พบปัญหา" : cd === 1 ? "ตรวจแล้ว ปกติ" : cd === 3 ? "ไม่มีกิจกรรม" : "ไม่ได้ตรวจ";
+  const st = cd => cd === 2 ? "พบปัญหา" : cd === 1 ? "ตรวจแล้ว ปกติ" : cd === 3 ? "ไม่มีกิจกรรม" : cd === 4 ? "รอแก้ไข" : "ไม่ได้ตรวจ";
   const row = (r, i) => `<tr><th class="rh"><span class="hrk">${i + 1}</span><span class="rn">${esc(r.it.no)} ${esc(r.it.name)}${r.it.pilot ? ` <i class="star">★</i>` : ""}${r.it.cust ? ` <i class="cu">${esc(r.it.cust)}</i>` : ""}</span><small>${esc(r.z.name)}</small></th>`
-    + r.codes.map((cd, j) => `<td class="hc c${cd}" title="${dmy(O.R[j])} · ${st(cd)}">${cd === 2 ? "!" : cd === 1 ? "✓" : cd === 3 ? "–" : ""}</td>`).join("")
+    + r.codes.map((cd, j) => `<td class="hc c${cd}" title="${dmy(O.R[j])} · ${st(cd)}">${cd === 2 ? "!" : cd === 1 ? "✓" : cd === 3 ? "–" : cd === 4 ? "⏳" : ""}</td>`).join("")
     + `<td class="num">${r.cnt}</td><td class="num ng">${r.ng}</td><td class="pct ${r.p >= 20 ? "hi" : r.p > 0 ? "md" : "z"}">${r.cnt ? Math.round(r.p) + "%" : "–"}</td><td class="tr">${trend(r)}</td></tr>`;
   const grp = g => `<div class="hgrp ${g.deck}" id="pcsov-${g.no}"><div class="hgh"><span class="n">${g.no}</span><b>${esc(g.plant)}</b><span class="chips"><em>ตรวจ ${g.zc} ครั้ง</em><em class="${g.zn ? "ng" : "ok"}">พบปัญหา ${g.zn} ครั้ง${g.zc ? ` · ${Math.round(g.zn / g.zc * 100)}%` : ""}</em><em>${g.rows.length ? `${g.rows.length} หัวข้อที่พบปัญหา` : "ไม่พบปัญหา ✓"}</em></span></div>
     ${g.rows.length ? `<div class="hwrap"><table class="htab">${head}<tbody>${g.rows.map(row).join("")}</tbody></table></div>`
@@ -138,7 +138,7 @@ function pcsOvHtml(O) {
   let body = "", dk = ""; G.forEach(g => { if (g.deck !== dk) { dk = g.deck; body += `<div class="pov-dh ${g.deck}"><span>${esc(g.deckName)}</span></div>`; } body += grp(g); });
   return `<div class="pcs-ov"><div class="pov-top"><span class="pov-d">สรุปรายพื้นที่</span><span>ผลการตรวจ ${esc((PCV.data && PCV.data.procs || ["Retort&Store"]).join(", "))} · ${esc(O.rng)}</span><small>ไม่รวมวันอาทิตย์ · ตรวจ ${tz} ครั้ง · พบปัญหา ${tn} ครั้ง${tz ? ` (${Math.round(tn / tz * 100)}%)` : ""} · เลื่อนลงเพื่อดูพื้นที่ถัดไป</small></div>
     <div class="pov-nav">${G.map(g => `<button type="button" data-povgo="${g.no}" class="${g.zn ? "ng" : "ok"}"><i>${g.no}</i>${multi ? `<small class="d-${g.deck}">${g.deck === "gmp" ? "GMP" : "PC"}</small>` : ""}${esc(g.plant)}${g.rows.length ? `<em>${g.rows.length}</em>` : ""}</button>`).join("")}</div>
-    ${body}<div class="hleg"><span><i class="c1">✓</i>ตรวจแล้ว ปกติ</span><span><i class="c2">!</i>พบปัญหา</span><span><i class="c3">–</i>ไม่มีกิจกรรม</span><span><i class="c0"></i>ไม่ได้ตรวจ</span></div></div>`;
+    ${body}<div class="hleg"><span><i class="c1">✓</i>ตรวจแล้ว ปกติ</span><span><i class="c2">!</i>พบปัญหา</span><span><i class="c3">–</i>ไม่มีกิจกรรม</span><span><i class="c4">⏳</i>รอแก้ไข</span><span><i class="c0"></i>ไม่ได้ตรวจ</span></div></div>`;
 }
 /* หน้าปก: รายงานปัญหา Process Control & GMP · Retort&Store · ช่วงวันที่ · ปัญหาที่พบทั้งหมด */
 function pcsCoverHtml() {

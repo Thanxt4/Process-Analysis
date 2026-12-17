@@ -354,3 +354,8 @@ textarea{min-height:96px;resize:vertical}
   .sub .thumbs{grid-template-columns:repeat(4,1fr)}
   .subfull .sub .h{padding-right:44px}
 }
+
+/* ผลการตรวจแบบที่ 4: สถานะรอแก้ไข (ปัญหาเดิมยังไม่ได้แก้ · สีส้ม) */
+.status button.pend{border-color:#fed7aa;background:#fff7ed;color:#c2410c}
+.status button.on.pend{background:#ffedd5;border-color:#f97316;color:#9a3412;box-shadow:0 0 0 3px rgba(249,115,22,.18)}
+.pill.pend{background:#ffedd5;color:#9a3412}

@@ -406,3 +406,7 @@ details.hmz .hm-wrap{border:0;border-radius:0}
 .roundpick{display:flex;align-items:center;gap:10px;margin:0 2px 10px}
 .roundpick label{font-weight:700;font-size:14px;color:var(--navy);white-space:nowrap}
 .roundpick select{flex:1;max-width:320px;border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;background:#fff;font-weight:600}
+
+/* รอแก้ไข (code 4) = สีส้ม */
+.hot td.cell.c4{background:#fed7aa;color:#9a3412;cursor:pointer}.hm td.cell.c4,.hm-legend i.c4{background:#fdba74;color:#7c2d12}
+.pb-sum span.pend{background:#fff7ed}.pb-sum span.pend b{color:#c2410c}

@@ -71,7 +71,7 @@ function hcDetail(){
   const L = hcItems(p), cc = D.ccp[p] || [], i = D.main.indexOf(p), zones = new Map();
   L.forEach(r => { const k = r.z.id; if(!zones.has(k)) zones.set(k, { z: r.z, L: [] }); zones.get(k).L.push(r); });
   const nx = D.main[i + 1], pv = D.main[i - 1], altOut = D.alt.filter(e => e[0] === p).map(e => e[1]), altIn = D.alt.filter(e => e[1] === p).map(e => e[0]);
-  const st = r => r.s.issue ? `<span class="pill ng">พบปัญหา</span>` : r.s.noact ? `<span class="pill na">ไม่มีกิจกรรม</span>` : r.s.checked ? `<span class="pill ok">ตรวจแล้ว</span>` : `<span class="pill">ยังไม่ตรวจ</span>`;
+  const st = r => r.s.issue ? `<span class="pill ng">พบปัญหา</span>` : r.s.noact ? `<span class="pill na">ไม่มีกิจกรรม</span>` : r.s.pending ? `<span class="pill pend">รอแก้ไข</span>` : r.s.checked ? `<span class="pill ok">ตรวจแล้ว</span>` : `<span class="pill">ยังไม่ตรวจ</span>`;
   el.innerHTML = `<div class="hc-dh" style="--c:${hcSt(p)[0]}"><span class="hc-dic">${hcIcon(p, 28)}</span><div><small>STEP ${String(i + 1).padStart(2, "0")} จาก ${D.main.length} · ${esc(hcSt(p)[2])}</small><h3>${esc(p)}</h3>
       <span class="hc-route">${pv || altIn.length ? `จาก ${[pv, ...altIn].filter(Boolean).map(esc).join(" / ")} · ` : ""}${nx || altOut.length ? `ไป ${[nx, ...altOut].filter(Boolean).map(esc).join(" / ")}` : "ขั้นตอนสุดท้าย"}</span></div>
       <span class="sp"></span><button type="button" class="btn sm ghost" data-hcgo="-1" ${pv ? "" : "disabled"}>‹ ก่อนหน้า</button><button type="button" class="btn sm ghost" data-hcgo="1" ${nx ? "" : "disabled"}>ถัดไป ›</button></div>

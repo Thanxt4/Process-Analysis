@@ -40,6 +40,7 @@ def status_for(rd: date, deck: Optional[str] = None):
                 **it,
                 "checked": bool(ss),
                 "noact": bool(ss) and all(x["status"] == NO_ACT for x in ss),  # ส่งแล้วแต่ไม่มีกิจกรรมทุกครั้ง
+                "pending": any(x["status"] == PENDING for x in ss),  # มีครั้งที่ปัญหาเดิมยังรอแก้ไข
                 "count": len(ss),
                 "issue": has_issue,
                 "last_inspector": last["inspector"] if last else None,

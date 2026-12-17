@@ -33,7 +33,7 @@ function prCols(){
     {k: "item", l: "หัวข้อ Checklist", v: x => `${x.no ? x.no + ". " : ""}${x.name}`, long: 1},
     {k: "topic", l: "เรื่อง (หัวข้อเพิ่มเติม)", v: x => x.topic || "", long: 1},
     {k: "cust", l: "ลูกค้า", v: x => custTxt(x.cust)},
-    {k: "status", l: "ผลการตรวจ", v: x => x.status || "พบปัญหา", show: x => `<span class="pill ${isNG(x) ? "ng" : x.status === NO_ACT ? "na" : "ok"}">${esc(x.status || "พบปัญหา")}</span>`},
+    {k: "status", l: "ผลการตรวจ", v: x => x.status || "พบปัญหา", show: x => `<span class="pill ${isNG(x) ? "ng" : stCls(x.status)}">${esc(x.status || "พบปัญหา")}</span>`},
     {k: "note", l: "รายละเอียดที่พบ", v: x => x.note || "", long: 2},
     {k: "cause", l: "สาเหตุ (QC)", v: x => x.cause || "", long: 1},
     {k: "action", l: "การแก้ไข (QC)", v: x => x.action || "", long: 1},
@@ -99,9 +99,9 @@ function prDraw(){
     $("#prPend").classList.toggle("on", !!PR.pend); }
   { const nw = prBase().filter(x => prState(x) === "wait").length; $("#prPend").innerHTML = PR.pend ? `${ic("hourglass", 15)} ค้างปิดเคส · ทั้งหมด <b>${nw}</b> เรื่อง <span>· แตะเพื่อกลับ</span>` : `${ic("hourglass", 15)} ค้างปิดเคส · ทั้งหมด`; }
   const L = PR.rows = prFilter(), ng = L.filter(isNG), n = ng.length, done = ng.filter(x => prState(x) !== "wait").length;
-  const nOk = L.filter(x => x.status === "ปกติ").length, nNa = L.length - n - nOk;
+  const nOk = L.filter(x => x.status === "ปกติ").length, nPend = L.filter(x => x.status === PENDING).length, nNa = L.length - n - nOk - nPend;
   $("#prSum").innerHTML = (PR.pend ? `<span class="bad"><b>${ic("hourglass", 14)} เคสที่ PD ยังไม่ปิด ทุกวันที่</b> (ย้อนหลังถึง ${thDate(start)})</span>` : `<span>ช่วง <b style="color:var(--navy)">${start === end ? thDate(start) : `${thDate(start)} – ${thDate(end)}`}</b></span>`) + `<span>ทั้งหมด <b style="color:var(--navy)">${L.length}</b> รายการ</span>`
-    + `<span class="bad">พบปัญหา <b>${n}</b></span><span class="ok">ปกติ <b>${nOk}</b></span>${nNa ? `<span>ไม่มีกิจกรรม <b>${nNa}</b></span>` : ""}`
+    + `<span class="bad">พบปัญหา <b>${n}</b></span><span class="ok">ปกติ <b>${nOk}</b></span>${nPend ? `<span class="pend">รอแก้ไข <b>${nPend}</b></span>` : ""}${nNa ? `<span>ไม่มีกิจกรรม <b>${nNa}</b></span>` : ""}`
     + `<span class="ok">ปิดเคสแล้ว <b>${done}</b></span><span>ยังไม่ปิดเคส <b>${n - done}</b></span>`
     + (prRtOn() ? `<span title="เลือกลูกค้าอยู่ จึงแสดงหัวข้อของลูกค้าทุกกระบวนการ">รวม ${esc((PR.data.rt_procs || ["Retort&Store"]).join(", "))} ของลูกค้านี้แล้ว</span>`
       : `<span title="Present ที่หน้า Retort Analysis › ผลตรวจ PC / GMP">ไม่รวม ${esc((PR.data.rt_procs || ["Retort&Store"]).join(", "))}${PR.data.rt_n ? ` <b>${PR.data.rt_n}</b> รายการ` : ""} · ดูที่ Retort Analysis หรือเลือกลูกค้าเพื่อรวม</span>`);

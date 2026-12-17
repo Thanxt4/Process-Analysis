@@ -46,8 +46,8 @@ function prOvGrp(g, R){
   const head = `<thead><tr><th class="rh"></th>${R.map(r => { const d = new Date(r + "T00:00:00");
     return `<th class="${r === cur ? "today" : ""}">${TH_DOW[d.getDay()]}<br>${d.getDate()}/${d.getMonth() + 1}</th>`; }).join("")}<th>ตรวจ</th><th>พบปัญหา</th><th>%</th><th title="เส้นแนวโน้มของ % พบปัญหารายวัน เปลี่ยนไปกี่ % จากต้นช่วงถึงปลายช่วง">เส้นแนวโน้ม</th></tr></thead>`;
   const body = g.rows.map(({z, it, codes, cnt, ng, p, rg}, i) => {
-    const tds = codes.map((c, j) => { const st = c === 2 ? "พบปัญหา" : c === 1 ? "ตรวจแล้ว ปกติ" : c === 3 ? NO_ACT : "ไม่ได้ตรวจ";
-      return `<td class="cell ${c === 2 ? "c2" : c === 1 ? "ok" : c === 3 ? "c3" : "na"}" title="${thDate(R[j])} · ${st}">${c === 2 ? "!" : c === 1 ? "✓" : c === 3 ? "–" : ""}</td>`; }).join("");
+    const tds = codes.map((c, j) => { const st = c === 2 ? "พบปัญหา" : c === 1 ? "ตรวจแล้ว ปกติ" : c === 3 ? NO_ACT : c === 4 ? PENDING : "ไม่ได้ตรวจ";
+      return `<td class="cell ${c === 2 ? "c2" : c === 1 ? "ok" : c === 3 ? "c3" : c === 4 ? "c4" : "na"}" title="${thDate(R[j])} · ${st}">${c === 2 ? "!" : c === 1 ? "✓" : c === 3 ? "–" : c === 4 ? "⏳" : ""}</td>`; }).join("");
     const [bg, fg] = !cnt ? ["#f1f5f9", "#94a3b8"] : !ng ? ["#dcfce7", "#166534"] : hotColor(p);
     return `<tr><th class="rh">${isSubGrp(z) ? `<span class="zl">${esc(z.name)}</span>` : ""}<div class="rn"><span class="rk">${i + 1}</span>${esc(it.name)}${procTag(it)}</div></th>${tds}
       <td class="num">${cnt}</td><td class="num ng">${ng}</td><td class="tot" style="background:${bg};color:${fg}">${cnt ? Math.round(p * 100) + "%" : "–"}</td>

@@ -32,8 +32,8 @@ async function renderPrev(){
   setTimeout(drawIg, 0);
   const editable = canEdit(sheetItem.round);
   $("#prevWrap").innerHTML = subs.length ? `<h4>ผลการตรวจในรอบ${sheetItem.round===CFG.current_round?"นี้":" "+thDate(sheetItem.round)} (${subs.length})</h4>` + subs.map(s => `
-    <div class="sub ${s.id===editingId?"being-edited":""}"><div class="h"><span class="pill ${s.status==="พบปัญหา"?"ng":s.status===NO_ACT?"na":"ok"}">${esc(s.status)}</span><b>${s.topic?esc(s.topic)+" · ":""}${nmd(s.inspector)}</b>${s.status === "พบปัญหา" ? caseChip(s) : ""}
-      <span class="note">${thDate(bizISO(s.created_at))} ${hm(s.created_at)} น.${s.late?`<span class="tag-late">ส่งย้อนหลัง</span>`:""}${s.edited_at?`<span class="tag-ed" title="${esc(editSummary(s))}">แก้ไขแล้ว ${hm(s.edited_at)} น.</span>`:""}</span><button class="zoom" data-id="${s.id}" title="ขยายเต็มหน้าจอ" aria-label="ขยายเต็มหน้าจอ"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>ขยาย</button>${ccShBtn({k:"sub",sid:s.id},"แชท")}${s.status==="พบปัญหา"?`<button class="fumk" data-id="${s.id}" title="เปิดเรื่องที่ต้องติดตามจากผลตรวจนี้">${FU.items.some(x => (x.src||{}).sid === s.id) ? "✓ ติดตามแล้ว" : "＋ ติดตาม"}</button>`:""}${editable&&canReport()?`<button class="edit" data-id="${s.id}">แก้ไข</button><button class="del" data-id="${s.id}">ลบ</button>`:""}</div>
+    <div class="sub ${s.id===editingId?"being-edited":""}"><div class="h"><span class="pill ${stCls(s.status)}">${esc(s.status)}</span><b>${s.topic?esc(s.topic)+" · ":""}${nmd(s.inspector)}</b>${s.status === "พบปัญหา" ? caseChip(s) : ""}
+      <span class="note">${thDate(bizISO(s.created_at))} ${hm(s.created_at)} น.${s.late?`<span class="tag-late">ส่งย้อนหลัง</span>`:""}${s.edited_at?`<span class="tag-ed" title="${esc(editSummary(s))}">แก้ไขแล้ว ${hm(s.edited_at)} น.</span>`:""}</span><button class="zoom" data-id="${s.id}" title="ขยายเต็มหน้าจอ" aria-label="ขยายเต็มหน้าจอ"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>ขยาย</button>${ccShBtn({k:"sub",sid:s.id},"แชท")}${s.status==="พบปัญหา"||s.status===PENDING?`<button class="fumk" data-id="${s.id}" title="เปิดเรื่องที่ต้องติดตามจากผลตรวจนี้">${FU.items.some(x => (x.src||{}).sid === s.id) ? "✓ ติดตามแล้ว" : "＋ ติดตาม"}</button>`:""}${editable&&canReport()?`<button class="edit" data-id="${s.id}">แก้ไข</button><button class="del" data-id="${s.id}">ลบ</button>`:""}</div>
       ${s.pages.map((p,i)=>`${s.pages.length>1?`<div class="pl">สไลด์ ${i+1}</div>`:""}
         ${p.note?`<p>${esc(p.note)}</p>`:""}
         ${(p.media||[]).length?`<div class="thumbs">${p.media.map(m=>`<div><img src="${m.thumb||m.poster}" data-full="${m.poster}" loading="lazy" decoding="async" alt="" ${m.kind==="video"?`data-video="${m.url}"`:""}>${m.kind==="video"?`<span class="vbadge"><svg class="ic" width="10" height="10" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4l15 8-15 8z"/></svg> วิดีโอ</span>`:""}</div>`).join("")}</div>`:""}`).join("")}
@@ -161,6 +161,8 @@ const qtyLine = s => { if(!s.qty || s.qty.total == null) return ""; const u = (s
   const parts = Object.entries(s.qty.rooms || {}).map(([k, v]) => `${esc(k)} <b>${v}</b>`);
   return `<p class="qty-l"><b>${esc((s.qty_cfg && s.qty_cfg.label) || "จำนวน")}:</b> ${parts.length ? parts.join(" · ") + " · " : ""}รวม <b>${s.qty.total}</b> ${esc(u)}</p>`; };
 const NO_ACT = "ไม่มีกิจกรรม";  // ไม่มีกิจกรรม: ไม่ต้องนับจำนวน และไม่นับในกราฟ/การวิเคราะห์
+const PENDING = "รอแก้ไข";  // สถานะรอแก้ไข: ปัญหาเดิมยังไม่ได้แก้ · นับว่าตรวจแล้ว ไม่ออกเลขเคสใหม่
+const stCls = st => st === "พบปัญหา" ? "ng" : st === NO_ACT ? "na" : st === PENDING ? "pend" : "ok";  // สีของป้ายผลตรวจ
 let sheetResp = "QC";
 // ผู้ตรวจกรอกสาเหตุ/การแก้ไขเองเสมอ (เลิกใช้ตัวเลือก "ให้ PD ตอบ" แล้ว · ผลตรวจเก่าที่เคยส่งให้ PD ยังแสดงตามเดิม)
 function setResp(){ sheetResp = "QC"; }
@@ -168,7 +170,7 @@ function setStatus(s){ sheetStatus=s; document.querySelectorAll("#statusSeg butt
   $("#actionWrap").hidden = s !== "พบปัญหา";
   $("#qtyWrap").hidden = s === NO_ACT || !(sheetItem && sheetItem.qty); }
 $("#statusSeg").addEventListener("click", e => { const b=e.target.closest("button"); if(b) setStatus(b.dataset.s); });
-$("#naSeg").addEventListener("click", e => { const b=e.target.closest("button"); if(b) setStatus(sheetStatus === NO_ACT ? "ปกติ" : NO_ACT); });
+$("#naSeg").addEventListener("click", e => { const b=e.target.closest("button"); if(b) setStatus(sheetStatus === b.dataset.s ? "ปกติ" : b.dataset.s); });
 
 /* ประทับวันที่-เวลาลงบนรูป (มุมขวาล่าง) */
 /* เวลาถ่ายจริงของรูปจากคลัง: EXIF DateTimeOriginal (มือถือใส่ไว้ทุกรูป) → ไม่มีใช้เวลาไฟล์ → ไม่มีใช้เวลาตอนนี้ */
