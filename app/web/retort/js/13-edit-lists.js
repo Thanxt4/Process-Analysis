@@ -141,9 +141,8 @@ function viewLog() {
       ${!editing ? "" : cs.map((c, ci) => { const G = grpOf(c), pc = d.pc[c.id] || { cause: "", action: "" };
         return `<div class="card formcard pcard ${many ? "many" : ""}" data-cid="${c.id}" style="--gc:${G.color}">
         ${many ? `<div class="pchead"><span class="gic">${I(G.icon)}</span><div><small>ปัญหาที่ ${ci + 1} / ${cs.length}</small><b>${esc(c.name)}</b></div></div>` : ""}
-        <label class="f"><span class="lab">สาเหตุ</span><textarea class="causeIn" data-cid="${c.id}" rows="2" placeholder="กรอกสาเหตุของปัญหา">${esc(pc.cause)}</textarea></label>
-        <div style="margin-top:10px">${pickBar("cause", "ค้นหาสาเหตุ หรือเพิ่มสาเหตุใหม่เข้ารายการ", c.id)}</div>
-        <div class="sugg">${[...(c.causes || []), UNKNOWN].map(x => `<button class="chip ${pc.cause === x ? "on" : ""}" data-sug="${esc(x)}" data-s="${esc(x.toLowerCase())}">${esc(x)}</button>`).join("")}</div>
+        ${causeSel(pc, [...new Set([...(c.causes || []), UNKNOWN])], "causeIn", `data-cid="${c.id}"`)}
+        <button type="button" class="ghost sm addcause" data-addcause="${c.id}">${I("plus")}เพิ่มสาเหตุใหม่เข้ารายการ</button>
         ${U.form.action ? `<label class="f" style="margin-top:14px"><span class="lab">การแก้ไข</span><textarea class="actIn" data-cid="${c.id}" rows="3" placeholder="แก้ไขอย่างไร เช่น ปรับวาล์ว แจ้งช่าง ฆ่าเชื้อซ้ำ">${esc(pc.action)}</textarea></label>` : ""}
       </div>`; }).join("")}
       ${U.form.impact || U.form.program ? `<div class="card formcard sharedcard">

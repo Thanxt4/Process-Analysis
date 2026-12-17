@@ -176,9 +176,9 @@ function kindPick() {
 }
 const kindSeg = d => `<div class="kseg"><span>ประเภท</span><div class="seg">${["gen", "ir"].map(k => `<button data-pkind="${k}" class="${d.kind === k ? "on" : ""}">${k === "gen" ? I("list") + "ปัญหาทั่วไป" : I("alert") + "ออก IR"}</button>`).join("")}</div></div>`;
 /* สาเหตุ: เลือกจากรายการเท่านั้น (ไม่ให้พิมพ์เอง) · รายการมาจากสาเหตุของหัวข้อปัญหาที่เลือก + "ยังไม่ทราบสาเหตุ" · ค่าเดิมที่ไม่อยู่ในรายการยังแสดงไว้ */
-function causeSel(pc, sug) {
+function causeSel(pc, sug, cls = "pCause", attr = "") {
   const cur = String(pc.cause || "").trim(), L = cur && !sug.includes(cur) ? [...sug, cur] : sug;
-  return `<label class="f full"><span class="lab">สาเหตุ</span><select class="pCause causesel ${cur ? "" : "ph"}"><option value="" ${cur ? "" : "selected"}>— เลือกสาเหตุ —</option>${L.map(x => `<option value="${esc(x)}" ${x === cur ? "selected" : ""}>${esc(x)}</option>`).join("")}</select></label>`;
+  return `<label class="f full"><span class="lab">สาเหตุ</span><select class="${cls} causesel ${cur ? "" : "ph"}" ${attr}><option value="" ${cur ? "" : "selected"}>— เลือกสาเหตุ —</option>${L.map(x => `<option value="${esc(x)}" ${x === cur ? "selected" : ""}>${esc(x)}</option>`).join("")}</select></label>`;
 }
 function genCard(d, many) {
   const cs = (d.cats || []).map(catById).filter(Boolean), pc = (d.pc || {})[d.cats[0]] || { cause: "", action: "" };

@@ -11,3 +11,4 @@
 /* สาเหตุ: dropdown เลือกจากรายการ (ไม่ให้พิมพ์เอง) · ยังไม่เลือก = สีจาง */
 select.causesel{width:100%;font-size:16px}
 select.causesel.ph{color:var(--mute)}select.causesel option{color:var(--ink)}
+.pcard .addcause{margin-top:8px}
