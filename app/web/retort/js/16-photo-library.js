@@ -117,10 +117,10 @@ function wireLog() {
     if (t.dataset.k === "time" || t.dataset.k === "date") setTime();
     if (t.id === "signIn") { const s = m.querySelector(".signline span"); if (s) s.textContent = `(${t.value || "................"})`; }
     if (t.classList.contains("pickIn")) pickFilter(t);
-    if (t.classList.contains("causeIn")) { d.pc[t.dataset.cid].cause = t.value; t.closest(".pcard").querySelectorAll("[data-sug]").forEach(b => b.classList.toggle("on", b.dataset.sug === t.value.trim())); t.classList.remove("err"); }
+    if (t.classList.contains("causeIn")) { d.pc[t.dataset.cid].cause = t.value; t.classList.toggle("ph", !t.value); t.classList.remove("err"); }
     if (t.classList.contains("actIn")) d.pc[t.dataset.cid].action = t.value;
     if (t.classList.contains("pAct")) d.cats.forEach(id => { (d.pc[id] = d.pc[id] || { cause: "", action: "" }).action = t.value; });
-    if (t.classList.contains("pCause")) d.cats.forEach(id => { (d.pc[id] = d.pc[id] || { cause: "", action: "" }).cause = t.value; });
+    if (t.classList.contains("pCause")) { t.classList.toggle("ph", !t.value); d.cats.forEach(id => { (d.pc[id] = d.pc[id] || { cause: "", action: "" }).cause = t.value; }); }
     if (t.dataset.dur) { const w = t.closest(".hm2"), h = num(w.querySelector('[data-dur="h"]').value) || 0, mm = num(w.querySelector('[data-dur="m"]').value) || 0;
       d.duration = h || mm ? String(Math.round((h * 60 + mm) * 100) / 100) : ""; } };
   m.onkeydown = e => { if (e.key === "Enter" && e.target.id === "mgIn") { e.preventDefault(); $("#mgAdd").click(); return; }
@@ -162,6 +162,7 @@ function wireLog() {
     else if (b.id === "photoOk") go(5);
     else if (b.id === "detEdit") needEditPin("แก้ไขหัวข้อรายละเอียด", () => openDetailEditor(stay));
     else if (b.id === "usePt") { const at = new Date(+ds.t); d.date = bizISO(at); d.time = `${pad(at.getHours())}:${pad(at.getMinutes())}`; d.shift = shiftOf(d.time); toast(`ใช้เวลา ${dmy(d.date)} ${d.time} น. กะ ${d.shift}`); stay(); }
+    else if (ds.addcause) { const n = prompt("ชื่อสาเหตุใหม่ (สั้นๆ ไม่เกิน 60 ตัว)"); if (n && n.trim()) addOption("cause", n.trim(), ds.addcause); }  // หน้าแก้ไข: เพิ่มเข้ารายการแล้วเลือกให้เลย
     else if (ds.sug) { const card = b.closest(".pcard"), ci = card.querySelector(".causeIn"); ci.value = ds.sug; ci.classList.remove("err"); d.pc[card.dataset.cid].cause = ds.sug;
       card.querySelectorAll("[data-sug]").forEach(x => x.classList.toggle("on", x === b)); $("#formErr").innerHTML = ""; }
     else if (b.id === "pgNone") { if (d.program === PG_NONE) { d.program = ""; d.programDoc = ""; } else { d.program = PG_NONE; d.programDoc = ""; }
