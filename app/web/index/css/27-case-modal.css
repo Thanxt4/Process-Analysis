@@ -1,0 +1,14 @@
+/* ===== หน้าต่างแสดงเลขเคส (หลังบันทึกผลตรวจที่พบปัญหา) · คัดลอกเลขไปใช้ต่อได้ ===== */
+.kc-sheet{max-width:440px}
+.kc-sheet .top small{color:var(--green-700,#15803d)}
+.kc-code{margin:6px 0 12px;padding:18px 12px;border-radius:16px;background:var(--blue-50);border:2px dashed var(--blue-200);color:var(--blue-800);
+  font-weight:800;font-size:30px;line-height:1.15;letter-spacing:.5px;text-align:center;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all}
+.kc-copy{width:100%;padding:15px;font-size:17px;background:var(--blue-700,#1d4ed8)}
+.kc-copy.done{background:var(--green-600,#16a34a)}
+.kc-meta{margin:14px 0 0;display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:14.5px}
+.kc-meta dt{color:var(--ink-muted,#64748b);font-weight:600}
+.kc-meta dd{margin:0;font-weight:700;color:var(--ink-strong,#0f172a);overflow-wrap:anywhere}
+.kc-meta dd.none{font-weight:500;color:var(--ink-muted,#64748b)}
+.kc-note{margin:12px 0 14px;padding:10px 12px;border-radius:10px;background:var(--slate-50,#f8fafc);border:1px solid var(--slate-200,#e2e8f0);font-size:13.5px;color:var(--ink-muted,#475569)}
+.kc-note:empty{display:none}
+.kc-ok{width:100%;padding:13px}

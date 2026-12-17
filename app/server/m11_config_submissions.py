@@ -352,6 +352,7 @@ async def api_update(sid: str, request: Request):
                             "qty": qty_s, "notify_to": notify_to, "supervisor": supervisor, "noti_no": noti_no}, media)
     with db() as con:
         con.execute("BEGIN IMMEDIATE")  # ล็อกการเขียนก่อนออกเลขเคส
+        new_case = status == "พบปัญหา" and not row["case_code"]  # เพิ่งออกเลขเคสใหม่ในการแก้ไขครั้งนี้ (หน้าเว็บเปิดหน้าต่างแสดงเลขเคส)
         case_no = row["case_no"] or (_next_case_no(con) if status == "พบปัญหา" else None)  # เพิ่งเปลี่ยนเป็นพบปัญหา → ออกเลขเคส
         case_code = row["case_code"] or (_next_case_code(con, row["area_id"], row["round_date"]) if status == "พบปัญหา" else None)
         con.execute("UPDATE submissions SET status=?, topic=?, inspector=?, note=?, pages=?, edited_at=?, remark=?, action=?, cause=?, qty=?, resp=?, notify_to=?, supervisor=?, noti_no=?, case_no=?, case_code=?, edit_log=? WHERE id=?",
@@ -364,7 +365,7 @@ async def api_update(sid: str, request: Request):
     for fn in old_files - kept:  # ลบไฟล์ที่เอาออก
         _remove_media(fn)
     regen_if_closed(rd)
-    return {"ok": True, "id": sid}
+    return {"ok": True, "id": sid, "round": rd.isoformat(), "new_case": bool(new_case), "case_no": case_no, "case_code": case_code, "noti_no": noti_no}
 
 
 RESP_DEPTS = ("QC", "PD")  # ฝ่ายที่ตอบสาเหตุ/การแก้ไขเมื่อพบปัญหา

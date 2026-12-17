@@ -41,11 +41,27 @@ def _close_user(request: Request) -> dict:
     return u
 
 
+def _pd_hay(r: dict) -> str:
+    """ข้อความทั้งหมดของเคสที่ใช้ค้น (ตัวพิมพ์เล็ก): เลขเคส · Noti · พื้นที่ · หัวข้อ · รายละเอียด / หมายเหตุ · สาเหตุ / การแก้ไข · ผู้ตรวจ / ผู้รับแจ้ง / Supervisor · Remark ของ PD · ข้อความตอนปิดเคส"""
+    it = ITEM_MAP.get(r["area_id"], {})
+    d = pdr_of(r)
+    try:
+        pages = json.loads(r.get("pages") or "null") or []
+    except ValueError:
+        pages = []
+    notes = [p if isinstance(p, str) else str((p or {}).get("note", "")) for p in pages]
+    parts = [r.get("case_code"), r.get("noti_no"), it.get("no"), it.get("name"), it.get("zone"), r.get("topic"), r.get("note"), *notes,
+             r.get("remark"), r.get("action"), r.get("cause"), r.get("inspector"), r.get("notify_to"), r.get("supervisor"),
+             r.get("pd_remark"), r.get("pd_cause"), r.get("pd_action"), d.get("note"), d.get("by")]
+    return " ".join(str(x) for x in parts if x).lower()
+
+
 @app.get("/api/pd/case")
 def api_pd_case(request: Request, q: str = ""):
     """ค้นเคสด้วยเลขเคส (GMP-261207-001 / PCC-261207-001 · ไม่ใส่ขีด / พิมพ์เล็ก / ไม่ใส่ศูนย์นำหน้า เช่น gmp-261207-1 ก็ได้ ·
     เลขเดิมแบบตัวเลขล้วนยังค้นได้) หรือเลข Noti · ไม่เจอแบบตรงทั้งหมด → ค้นบางส่วน (เช่น "GMP-261207" = เคส GMP ทั้งวัน)
-    เฉพาะผลตรวจที่พบปัญหาของโรงงานผู้ใช้"""
+    เฉพาะผลตรวจที่พบปัญหาของโรงงานผู้ใช้ ·
+    ไม่ตรงกับเลขเคส / เลข Noti → ค้นจากหัวข้อ / รายละเอียดทั้งหมดของเคส (พื้นที่ · หัวข้อ · รายละเอียด · สาเหตุ / การแก้ไข · ชื่อคน · Remark)"""
     if not _me(request):
         raise HTTPException(401, "LOGIN_REQUIRED")
     key = "".join(str(q or "").split()).upper().lstrip("#")[:60]
@@ -69,7 +85,19 @@ def api_pd_case(request: Request, q: str = ""):
                 f"SELECT * FROM submissions WHERE status='พบปัญหา' AND ({code} LIKE ? ESCAPE '\\' OR {noti} LIKE ? ESCAPE '\\') "
                 "ORDER BY created_at DESC LIMIT 200", (like_code, like))]
             rows = [r for r in rows if item_in_fac(r["area_id"])]
-    return {"items": [_pd_case(r) for r in rows[:20]]}
+    if not rows:  # ไม่ใช่เลขเคส / เลข Noti → ค้นจากหัวข้อ / รายละเอียดของเคส (พิมพ์หลายคำ = ต้องมีครบทุกคำ)
+        terms = [t for t in str(q or "").lower().split() if t][:8]
+        if terms and sum(len(t) for t in terms) >= 2:
+            with db() as con:
+                cand = [dict(r) for r in con.execute("SELECT * FROM submissions WHERE status='พบปัญหา' ORDER BY created_at DESC LIMIT 3000")]
+            hit = []
+            for r in cand:
+                if item_in_fac(r["area_id"]):
+                    hay = _pd_hay(r)
+                    if all(t in hay for t in terms):
+                        hit.append(r)
+            return {"items": [_pd_case(r) for r in hit[:50]], "total": len(hit), "text": True}
+    return {"items": [_pd_case(r) for r in rows[:20]], "total": len(rows)}
 
 
 def _pd_zone_info(aid: str):
@@ -84,7 +112,7 @@ def api_pd_cases(request: Request, deck: str = "", plant: str = "", state: str =
     """แท็บ PD: รายการเคส (เฉพาะผลตรวจที่พบปัญหา) ของโรงงานผู้ใช้ · กรองประเภท (pc / gmp) · พื้นที่ (PF1 / PF2) · สถานะ (open / closed / all) · ย้อนหลัง N วัน"""
     if not _me(request):
         raise HTTPException(401, "LOGIN_REQUIRED")
-    days = max(1, min(int(days or 30), 400))
+    days = max(1, min(int(days or 30), 3650))
     since = (now().date() - timedelta(days=days - 1)).isoformat()
     until = "9999-12-31"
     ok = lambda d: len(d) == 10 and d[4] == "-" and d[7] == "-" and d.replace("-", "").isdigit()

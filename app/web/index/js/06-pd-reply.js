@@ -353,21 +353,24 @@ $("#entryForm").addEventListener("submit", async e => {
   if(!used.length) fd.set("page_count", 1);
   const btn = $("#submitBtn"); btn.disabled = true; btn.textContent = "กำลังบันทึก…";
   const wasEditing = editingId;
+  const kcInfo = {area: `${sheetItem.extra ? "" : (sheetItem.no || "") + " "}${sheetItem.name || ""}`.trim(), topic: sheetItem.free ? $("#topic").value.trim() : ""};  // เก็บไว้ก่อนฟอร์มถูกล้าง · ใช้แสดงในหน้าต่างเลขเคส
   const prog = (a, t) => { const mb = t/1048576;
     btn.textContent = a < t ? `กำลังอัปโหลด ${Math.round(a/t*100)}%${mb >= 0.5 ? ` (${mb.toFixed(1)} MB)` : ""}` : "กำลังบันทึก…";
     btn.style.background = a < t ? `linear-gradient(90deg, var(--navy) ${a/t*100}%, #64748b ${a/t*100}%)` : ""; };
   try{
     if(wasEditing){
-      await upload(`/api/submissions/${wasEditing}`, "PUT", fd, prog);
-      toast("แก้ไขเรียบร้อย ✓"); if(sheetStatus === "พบปัญหา" && sheetResp !== "QC") loadFollowups();
+      const er = await upload(`/api/submissions/${wasEditing}`, "PUT", fd, prog);
+      const fuWanted = sheetStatus === "พบปัญหา" && sheetResp !== "QC";
+      toast("แก้ไขเรียบร้อย ✓"); if(fuWanted) loadFollowups();
       resetForm();
+      if(er && er.new_case) showCaseNo(er, Object.assign({edited: true, fu: fuWanted}, kcInfo));  // แก้เป็น "พบปัญหา" → ออกเลขเคสใหม่ → แสดงเลขเคส
       await Promise.all([formRound && formRound !== CFG.current_round ? api("/api/status?round="+formRound).then(r => FSTATUS = r) : null,
         loadStatus(), renderPrev()]);
       return;
     }
     const r = await upload("/api/submissions", "POST", fd, prog);
-    if(r.fu){ toast("บันทึกแล้ว · ส่งให้ PD ตอบ และเพิ่มในเรื่องที่ต้องติดตามแล้ว ✓"); loadFollowups(); }
-    else if(r.case_code || r.case_no) toast(`บันทึกแล้ว ✓ · เลขเคส ${caseLbl(r)}${r.noti_no ? ` · Noti ${r.noti_no}` : ""}${r.late ? ` (ย้อนหลังรอบ ${thDate(r.round)})` : ""}`);
+    if(r.fu) loadFollowups();
+    if(r.case_code || r.case_no) showCaseNo(r, Object.assign({}, kcInfo));  // พบปัญหา → เปิดหน้าต่างแสดงเลขเคส (คัดลอกได้)
     else if(r.late) toast(`บันทึกย้อนหลังของรอบ ${thDate(r.round)} แล้ว ✓`);
     else if(r.round !== CFG.current_round){ await loadConfig(); toast("บันทึกแล้ว (เข้ารอบใหม่หลังตัดรอบ "+CFG.cutoff+" น.)"); }
     else toast("บันทึกผลการตรวจแล้ว ✓");

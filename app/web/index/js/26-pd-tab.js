@@ -1,6 +1,7 @@
 /* ---------- แท็บ PD: ใส่เลข Noti / เลขเคส → เห็นเคส → ถ่ายรูป → ปิดเคส ----------
    เคส = ผลตรวจที่พบปัญหา · เลข Noti QC กรอกในฟอร์ม QC · เลขเคสวิ่งอัตโนมัติ · ไม่มีหัวข้อให้ PD ตอบ (ถ่ายรูป + ปิดเคสเท่านั้น) */
-const PDC = { items: [], files: {}, dr: {}, notes: {}, q: "", busy: false, mode: "", f: Object.assign({deck: "", plant: "", state: "open", days: "30", sort: "new"}, (() => { try{ return JSON.parse(store.get("pc_pdcf", "{}")) || {}; }catch{ return {}; } })()), counts: null, plants: [] };  // files: sid → [{kind: "image"|"video", file, url, vurl?, poster?}] ที่เลือกไว้ รอปิดเคส · dr: sid → {noti, remark} ที่พิมพ์ค้างไว้ (ไม่หายเมื่อวาดการ์ดใหม่)
+const PDC_PAGE = 30;  // แสดงเคสทีละกี่ใบ (กด "แสดงเพิ่ม" เพื่อดูต่อ)
+const PDC = { items: [], files: {}, dr: {}, notes: {}, q: "", busy: false, mode: "", shown: PDC_PAGE, f: (() => { let o = {}; try{ o = JSON.parse(store.get("pc_pdcf", "{}")) || {}; }catch{} return {deck: o.deck || "", plant: o.plant || "", state: o.state || "open"}; })(), counts: null, plants: [] };  // files: sid → [{kind: "image"|"video", file, url, vurl?, poster?}] ที่เลือกไว้ รอปิดเคส · dr: sid → {noti, remark} ที่พิมพ์ค้างไว้ (ไม่หายเมื่อวาดการ์ดใหม่)
 const pdcCan = () => !!(ME && ME.dept === "PD");  // ใส่เลข Noti / Remark: เฉพาะ PD
 const cbxCan = () => !!(ME && (ME.dept === "PD" || ME.dept === "QC"));  // ถ่ายรูป/วิดีโอ + ปิดเคส / เปิดเคสอีกครั้ง: PD และ QC (QC ปิดเคสเองได้)
 const pdcFmt = iso => iso ? `${thDate(bizISO(iso))} ${hm(iso)} น.` : "";
@@ -70,39 +71,40 @@ function pdcCard(c){
   return `<article class="pdc ${c.closed ? "closed" : ""}" data-pdcase="${esc(c.sid)}">${head}${info}${note}${qcPh}${edit}${foot}</article>`;
 }
 /* ดูเคสตามประเภท / พื้นที่ / สถานะ (เฉพาะผลตรวจที่พบปัญหา) · แต่ละเคสแนบรูป + พิมพ์ข้อความ แล้วปิดเคสได้เลย */
-const pdcToday = (o = 0) => bizISO(Date.now() - o * 864e5);
 function pdcBrDraw(){
-  if(PDC.f.days === "d"){ if(!PDC.f.d2) PDC.f.d2 = pdcToday(); if(!PDC.f.d1) PDC.f.d1 = pdcToday(6); }
   const f = PDC.f, c = PDC.counts, on = (k, v) => PDC.mode === "b" && String(f[k]) === String(v),
     seg = (k, opts, lab) => `<div class="seg pdc-seg">${opts.map(([v, l]) => `<button type="button" data-pdcf="${k}" data-v="${esc(v)}" class="${on(k, v) ? "on" : ""}">${l}</button>`).join("")}</div>`
       + `<label class="pdc-dd"><span>${lab}</span><select data-pdcs="${k}">${PDC.mode === "b" ? "" : `<option value="" selected disabled>—</option>`}${opts.map(([v, l]) => `<option value="${esc(v)}" ${on(k, v) ? "selected" : ""}>${l}</option>`).join("")}</select></label>`;
   const pls = [...new Set(["PF1", "PF2", ...(PDC.plants || [])])].sort();
   $("#pdcBr").innerHTML = `<div class="pdc-bh"><b>ดูเคสที่พบปัญหา</b><small>เลือกประเภท / พื้นที่ แล้วแนบรูป / วิดีโอเพื่อปิดเคส</small></div>
     <div class="pdc-fs">${seg("deck", [["", "ทั้งหมด"], ["pc", "Process Control"], ["gmp", "GMP"]], "ประเภท")}${seg("plant", [["", "ทุกพื้นที่"], ...pls.map(p => [p, p])], "พื้นที่")}
-      ${seg("state", [["open", `รอปิดเคส${c ? ` (${c.open})` : ""}`], ["closed", `ปิดแล้ว${c ? ` (${c.closed})` : ""}`], ["all", "ทั้งหมด"]], "สถานะ")}${seg("days", [["7", "7 วัน"], ["30", "30 วัน"], ["90", "90 วัน"], ["d", "เลือกวันที่"]], "ช่วงเวลา")}${seg("sort", [["new", "ใหม่ → เก่า"], ["old", "เก่า → ใหม่"]], "เรียงวันที่")}</div>${f.days === "d" ? `<div class="pdc-dr"><label><span>ตั้งแต่วันที่</span><input type="date" data-pdcd="d1" value="${esc(f.d1)}" max="${pdcToday()}"></label><span class="pdc-drs">ถึง</span><label><span>ถึงวันที่</span><input type="date" data-pdcd="d2" value="${esc(f.d2)}" max="${pdcToday()}"></label></div>` : ""}`;
+      ${seg("state", [["open", `รอปิดเคส${c ? ` (${c.open})` : ""}`], ["closed", `ปิดแล้ว${c ? ` (${c.closed})` : ""}`], ["all", "ทั้งหมด"]], "สถานะ")}</div>`;
 }
 async function pdcBrowse(){
-  PDC.mode = "b"; pdcBrDraw(); pdcDraw("กำลังโหลดเคส…");
+  PDC.mode = "b"; PDC.shown = PDC_PAGE; pdcBrDraw(); pdcDraw("กำลังโหลดเคส…");
   const f = PDC.f;
   try{
-    const r = await api(`/api/pd/cases?deck=${encodeURIComponent(f.deck)}&plant=${encodeURIComponent(f.plant)}&state=${f.state}&days=${f.days === "d" ? 400 : f.days}&sort=${f.sort || "new"}${f.days === "d" ? `&d1=${f.d1}&d2=${f.d2}` : ""}`);
+    const r = await api(`/api/pd/cases?deck=${encodeURIComponent(f.deck)}&plant=${encodeURIComponent(f.plant)}&state=${f.state}&days=3650&sort=new`);
     if(PDC.mode !== "b") return;
     PDC.items = r.items || []; PDC.counts = r.counts; PDC.plants = r.plants || []; pdcBrDraw();
-    pdcDraw(PDC.items.length ? "" : (f.state === "open" ? "ไม่มีเคสที่รอปิดในช่วงนี้" : "ไม่มีเคสในช่วงนี้"));
-    if(r.total > PDC.items.length) $("#pdcOut").insertAdjacentHTML("beforeend", `<p class="pdc-msg">แสดง ${PDC.items.length} จาก ${r.total} เคส · เลือกช่วงวันให้สั้นลงเพื่อดูเคสที่เหลือ</p>`);
+    pdcDraw(PDC.items.length ? "" : (f.state === "open" ? "ไม่มีเคสที่รอปิด" : "ไม่มีเคส"));
+    if(r.total > PDC.items.length) $("#pdcOut").insertAdjacentHTML("beforeend", `<p class="pdc-msg">แสดง ${PDC.items.length} จาก ${r.total} เคส · เลือกประเภท / พื้นที่ให้แคบลงเพื่อดูเคสที่เหลือ</p>`);
   }catch(err){ console.error("pd cases error:", err); pdcDraw(`โหลดเคสไม่สำเร็จ: ${esc(err.message)}`); }
 }
 function pdcDraw(msg){
   const out = $("#pdcOut");
-  out.innerHTML = msg ? `<p class="pdc-msg">${msg}</p>` : PDC.items.map(pdcCard).join("");
+  if(msg){ out.innerHTML = `<p class="pdc-msg">${msg}</p>`; return; }
+  const n = PDC.items.length, k = Math.min(PDC.shown, n);
+  out.innerHTML = PDC.items.slice(0, k).map(pdcCard).join("") + (k < n ? `<button type="button" class="btn ghost pdc-more" data-pdcmore>แสดงเพิ่ม (เหลืออีก ${n - k} เคส)</button>` : "");
 }
 async function pdcSearch(){
-  const q = $("#pdcQ").value.trim(); if(!q) { $("#pdcQ").focus(); return; }
-  PDC.q = q; PDC.mode = "q"; pdcBrDraw(); $("#pdcGo").disabled = true; pdcDraw("กำลังค้นหา…");
+  const q = $("#pdcQ").value.trim(); if(!q){ pdcBrowse(); return; }  // ช่องว่าง = กลับไปดูรายการตามตัวกรอง
+  PDC.q = q; PDC.mode = "q"; PDC.shown = PDC_PAGE; pdcBrDraw(); $("#pdcGo").disabled = true; pdcDraw("กำลังค้นหา…");
   try{
     const r = await api("/api/pd/case?q=" + encodeURIComponent(q));
     PDC.items = r.items || [];
-    pdcDraw(PDC.items.length ? "" : `ไม่พบเคส “${esc(q)}” · ตรวจเลขเคส (เช่น GMP-261207-001) / เลข Noti อีกครั้ง`);
+    pdcDraw(PDC.items.length ? "" : `ไม่พบเคส “${esc(q)}” · ลองพิมพ์คำให้สั้นลง หรือตรวจเลขเคส (เช่น GMP-261207-001) / เลข Noti อีกครั้ง`);
+    if(PDC.items.length) $("#pdcOut").insertAdjacentHTML("afterbegin", `<p class="pdc-cnt">${r.text ? "ค้นจากหัวข้อ / รายละเอียด · " : ""}พบ ${r.total || PDC.items.length} เคส${r.total > PDC.items.length ? ` (แสดง ${PDC.items.length} เคสล่าสุด · พิมพ์คำเพิ่มเพื่อให้แคบลง)` : ""}</p>`);
   }catch(err){ console.error("pd case search error:", err); pdcDraw(`ค้นหาไม่สำเร็จ: ${esc(err.message)}`); }
   finally{ $("#pdcGo").disabled = false; }
 }
@@ -160,8 +162,7 @@ async function pdcReopen(sid){
 $("#pdcGo").addEventListener("click", pdcSearch);
 $("#pdcBr").addEventListener("click", e => { const b = e.target.closest("[data-pdcf]"); if(!b) return;
   PDC.f[b.dataset.pdcf] = b.dataset.v; store.set("pc_pdcf", JSON.stringify(PDC.f)); $("#pdcQ").value = ""; pdcBrowse(); });
-$("#pdcBr").addEventListener("change", e => { const dt = e.target.closest("[data-pdcd]");
-  if(dt){ if(!dt.value) return; PDC.f[dt.dataset.pdcd] = dt.value; store.set("pc_pdcf", JSON.stringify(PDC.f)); $("#pdcQ").value = ""; pdcBrowse(); return; }
+$("#pdcBr").addEventListener("change", e => {
   const sel = e.target.closest("[data-pdcs]"); if(!sel) return;
   PDC.f[sel.dataset.pdcs] = sel.value; store.set("pc_pdcf", JSON.stringify(PDC.f)); $("#pdcQ").value = ""; pdcBrowse(); });
 $("#pdcQ").addEventListener("keydown", e => { if(e.key === "Enter"){ e.preventDefault(); pdcSearch(); } });
@@ -176,6 +177,7 @@ $("#pdcOut").addEventListener("input", e => {  // จำที่พิมพ์
   if(r) (PDC.dr[r.dataset.pdcremark] = PDC.dr[r.dataset.pdcremark] || {}).remark = r.value;
 });
 document.addEventListener("click", e => {
+  if(e.target.closest("[data-pdcmore]")){ PDC.shown += PDC_PAGE; pdcDraw(); return; }
   const rm = e.target.closest("[data-pdcrm]"), cl = e.target.closest("[data-pdcclose]"), ro = e.target.closest("[data-pdcreopen]"), sv = e.target.closest("[data-pdcsave]");
   if(rm){ const [sid, k] = rm.dataset.pdcrm.split(":"), L = PDC.files[sid] || []; const f = L.splice(+k, 1)[0]; if(f) pdcRevoke(f); cbxRefresh(sid); }
   else if(cl) pdcClose(cl.dataset.pdcclose);
