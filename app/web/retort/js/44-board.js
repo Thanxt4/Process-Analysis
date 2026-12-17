@@ -199,7 +199,7 @@ function viewBoard() {
     if (retRows[0]) notes.push(`หม้อที่พบปัญหามากที่สุด <b>${esc(retRows[0][0])}</b> ${retRows[0][1]} ครั้ง`);
     if (ds + ns) notes.push(`กะ <b>${ns > ds ? "NS" : "DS"}</b> พบปัญหามากกว่า (${Math.max(ds, ns)} เทียบ ${Math.min(ds, ns)} ครั้ง)`);
     const unk = L.filter(x => causeText(x) === UNKNOWN).length; if (unk) notes.push(`ยังไม่ทราบสาเหตุ <b>${unk}</b> รายการ ควรติดตาม`);
-    if (wait) notes.push(`IR รออนุมัติ <b>${wait}</b> รายการ`); }
+  }
   $("#main").innerHTML = `<div class="bd">
     <div class="bd-head"><div><b>Dashboard</b><span>สรุปปัญหา Retort · ${rangeTxt}${BD.plant !== "all" ? " · " + esc(BD.plant) : ""} · เทียบกับช่วงก่อนหน้า (${dmy(R.pfrom)} – ${dmy(R.pto)})</span></div>
       <div class="bd-f">${seg("range", [["1", "วันนี้"], ["7", "7 วัน"], ["30", "30 วัน"], ["90", "90 วัน"], ["custom", "เลือกวันที่"]], BD.range)}${BD.range === "custom" ? `<span class="bd-dates"><input type="date" id="bdF" value="${esc(R.from)}" max="${todayISO()}" aria-label="ตั้งแต่วันที่"><span>ถึง</span><input type="date" id="bdT" value="${esc(R.to)}" max="${todayISO()}" aria-label="ถึงวันที่"></span>` : ""}${seg("plant", [["all", "ทุก Plant"], ...plantsList().map(p => [p, p])], BD.plant)}<span class="bd-sortw"><span class="bd-sortl">เรียงอันดับ</span>${seg("sort", BD_SORTS, BD.sort)}</span></div></div>
@@ -257,7 +257,7 @@ function bdKpis(L, P, R) {
       <div class="ks"><button type="button" data-bdkind="gen"><b>${nGen}</b><span>ปัญหาทั่วไป</span></button><button type="button" data-bdkind="ir" class="ir"><b>${nIR}</b><span>IR</span></button></div>
       <span class="kp-s">ทั่วไป ${bdPct(nGen, n)}% · IR ${bdPct(nIR, n)}%</span></div>
     ${kpi("k2", "clock", "เวลาที่เสียไป", mins.toLocaleString(), "นาที", (withDur.length ? `≈ ${(mins / 60).toFixed(1)} ชม. · เฉลี่ย ${Math.round(mins / withDur.length)} นาที/ครั้ง` : "ยังไม่มีการกรอกระยะเวลา") + ` ${bdChg(mins, pmins)}`)}
-    ${kpi(H.length ? "k5 bad" : "k5", "alert", "Hold สินค้า", H.length, "ครั้ง", (hq ? `จำนวนรวม <b>${hq.toLocaleString()}</b> · ` : "") + `IR รออนุมัติ ${wait} รายการ`)}
+    ${kpi(H.length ? "k5 bad" : "k5", "alert", "Hold สินค้า", H.length, "ครั้ง", hq ? `จำนวนรวม <b>${hq.toLocaleString()}</b>` : "ไม่มีจำนวนที่ Hold")}
   </div>`;
 }
 /* หม้อที่มีรอบเกิดปัญหามากที่สุด (แบบหน้าวิเคราะห์) · นับรอบที่มีปัญหา (รอบเดียวหลายปัญหา = 1 รอบ) ÷ จำนวนรอบที่ใส่ไว้ */

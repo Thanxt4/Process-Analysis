@@ -132,7 +132,7 @@ async function viewIR() {
     </div></div>
     <details class="card irc" ${IR.open2 || d.result || d.closeDate || d.ncpNo ? "open" : ""} id="irMore"><summary class="irh"><span class="n">4</span><b>ติดตาม / ปิด IR</b><small class="sub">กรอกภายหลังได้</small></summary><div class="grid" style="margin-top:10px">
       ${ta("result")}${seg("status", ["Open", "Close"])}${fld("closeDate", 'type="date"')}${fld("decision2", "", "full")}
-      ${fld("otr", 'inputmode="decimal"')}${fld("ots", 'inputmode="decimal"')}${fld("ncpNo")}${fld("ncpLevel")}${fld("by3")}<div class="f"><span class="lab">อนุมัติโดย</span><div class="iraprv">${d.approvedAt ? `${I("check")} ${esc(d.approvedBy)} · ${esc(fmtTs(d.approvedAt))}` : "รออนุมัติ · อนุมัติได้ที่หน้า รายการ IR (หัวหน้า)"}</div></div>${fld("trim", "", "full")}${ta("remark")}
+      ${fld("otr", 'inputmode="decimal"')}${fld("ots", 'inputmode="decimal"')}${fld("ncpNo")}${fld("ncpLevel")}${fld("by3")}${fld("trim", "", "full")}${ta("remark")}
     </div></details>
     <div id="irErr"></div>
     <div class="ir-save"><button class="pri blk savebig" id="irSave">${I("check")}${editing ? "บันทึกการแก้ไข IR" : "บันทึก IR"}</button>

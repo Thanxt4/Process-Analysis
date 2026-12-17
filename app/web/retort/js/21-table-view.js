@@ -30,8 +30,7 @@ function xlsTable(L, cnt) {
     ["สาเหตุ", x => tx(causeText(x)), "wrap"], ["การแก้ไข", x => tx(x.action), "wrap"],
     ...dfs.map(df => [df.label, x => { const v = detailVal(x, df); return v === "" || v == null ? "" : tx(df.key === "duration" ? fmtDur(v) : v); }, df.type === "textarea" ? "wrap" : df.type === "number" ? "num" : ""]),
     ["โปรแกรม", x => x.program ? tx(pgTxt(x.program)) : ""], ["ผลต่อสินค้า", x => x.impact === "hold" ? pill("hold", holdTxt(x)) : `<span class="mut">ไม่กระทบ</span>`],
-    ["รูป", x => (x.photos || []).length ? `${I("camera")} ${x.photos.length}` : "", "num"], ["ผู้บันทึก", x => tx(x.by)],
-    ["สถานะ", x => x.approvedBy ? pill("ok", `${I("check")} ${tx(x.approvedBy)}`) : pill("wait", "รออนุมัติ")]
+    ["รูป", x => (x.photos || []).length ? `${I("camera")} ${x.photos.length}` : "", "num"], ["ผู้บันทึก", x => tx(x.by)]
   ];
   const sortOn = k => k && (k === "date" ? f.sort === "new" || f.sort === "old" : f.sort === k);
   const arrow = k => k === "date" ? (f.sort === "old" ? "▲" : "▼") : "▼";
@@ -90,12 +89,8 @@ function showItem(id) {
     ${kv("วันเวลา", `${dmy(x.date)} ${x.time} กะ ${x.shift}`)}${kv("พื้นที่", x.plant)}${kv("หม้อ", x.retort)}${x.program ? `<div class="hb" style="grid-template-columns:auto 1fr"><span class="n" style="color:var(--mute)">โปรแกรม</span><span class="v" style="font-weight:500">${esc(x.program === PG_NONE ? "ไม่มี PG" : x.program)}${x.programDoc ? ` <small>(${esc(x.programDoc)})</small>` : ""}${x.programDoc && progByKey(x.programDoc + "#" + x.program) ? ` <button class="soft sm" id="mSpec" style="margin-left:6px">ดูค่าควบคุม</button>` : ""}</span></div>` : ""}
     ${(() => { const v = x.values || {}; return [["Process Deviation", v.ir_pd === "Y" ? ["ออก", v.ir_pdno, v.ir_pddate ? "วันที่ " + dmy(v.ir_pddate) : ""].filter(Boolean).join(" · ") : ""], ["รายละเอียด Process Deviation", v.ir_pd === "Y" ? v.ir_pdnote : ""], ["หมายเลข IR", v.ir_irno], ["NRFT?", v.ir_nrft], ["ตลาด", v.ir_market], ["โค๊ตผลิตภัณฑ์", v.ir_pcode], ["ไลน์", v.ir_line], ["Shot Code", v.ir_shot],
       ["วันผลิต / กะผลิต", v.ir_pdate ? `${dmy(v.ir_pdate)} ${v.ir_pshift || ""}` : ""], ["จำนวน (NRFT)", v.ir_qnrft], ["หมายเลขเครื่อง INK", v.ir_ink], ["การตัดสินใจดำเนินการ", v.ir_decision], ["หมายเลข Basket (BSK)", v.ir_bsk]].map(([k, val]) => kv(k, val)).join(""); })()}
-    ${vals}${detailFields().map(df => kv(df.label, detailVal(x, df) ? (df.key === "duration" ? fmtDur(detailVal(x, df)) : detailVal(x, df)) : "")).join("")}${kv("การแก้ไข", x.action)}${kv("ผลต่อสินค้า", x.impact === "hold" ? holdTxt(x).replace(/^Hold/, "Hold สินค้า") : "ไม่กระทบ")}${kv("ลงนามผู้บันทึก", x.by)}${kindOf(x) !== "ir" ? "" : x.approvedBy
-  ? `<div class="apprbox ok">${I("check")}<div><b>อนุมัติแล้ว · ${esc(x.approvedBy)}</b><small>${esc(fmtTs(x.approvedAt))}</small></div></div>`
-  : `<div class="apprbox wait">${I("clock")}<div><b>รออนุมัติ</b><small>${S.role === "sup" ? "กดปุ่ม อนุมัติ ด้านล่าง" : "รอหัวหน้า (Supervisor) อนุมัติ"}</small></div></div>`}${(x.photos || []).length ? `<div class="photos" style="margin-top:12px">${x.photos.map(f => `<div class="ph"><img src="${thumbUrl(f)}" alt="" loading="lazy" decoding="async" data-mzoom="${esc(f)}"></div>`).join("")}</div>` : ""}
-    ${S.role !== "sup" || kindOf(x) !== "ir" ? "" : x.approvedBy
-      ? `<button class="blk" id="mUnappr" style="margin-top:16px">${I("x")}ยกเลิกอนุมัติ</button>`
-      : `<button class="blk pri savebig" id="mAppr" style="margin-top:16px">${I("check")}อนุมัติ</button>`}
+    ${vals}${detailFields().map(df => kv(df.label, detailVal(x, df) ? (df.key === "duration" ? fmtDur(detailVal(x, df)) : detailVal(x, df)) : "")).join("")}${kv("การแก้ไข", x.action)}${kv("ผลต่อสินค้า", x.impact === "hold" ? holdTxt(x).replace(/^Hold/, "Hold สินค้า") : "ไม่กระทบ")}${kv("ลงนามผู้บันทึก", x.by)}${(x.photos || []).length ? `<div class="photos" style="margin-top:12px">${x.photos.map(f => `<div class="ph"><img src="${thumbUrl(f)}" alt="" loading="lazy" decoding="async" data-mzoom="${esc(f)}"></div>`).join("")}</div>` : ""}
+
     ${kindOf(x) === "ir" ? `<button class="blk" id="mIR" style="margin-top:10px">${I("grid")}คัดลอกเป็นแบบฟอร์ม IR</button>` : ""}
     ${isRO() ? "" : `<div class="row" style="margin-top:10px">${S.role === "sup" ? `<button class="blk danger" id="mDel">${I("trash")}ลบ</button>` : ""}<button class="blk ${S.role === "sup" ? "" : "pri"}" id="mEdit">${I("pen")}แก้ไข</button></div>`}
     <button class="ghost blk" data-close style="margin-top:6px">ปิด</button>`, box => {

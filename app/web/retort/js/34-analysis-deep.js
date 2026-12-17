@@ -12,7 +12,6 @@ function insightSection(R, L1) {
     ${tile(daysWith / days1 > .5 ? "bad" : "", "calendar", "วันที่พบปัญหา", daysWith, `/ ${days1} วัน`, `ไม่มีปัญหา ${days1 - daysWith} วัน`)}
     ${tile("warn", "clock", "เวลาที่เกิดปัญหารวม", mins.toLocaleString(), "นาที", withDur.length ? `เฉลี่ย ${Math.round(mins / withDur.length)} นาที/ครั้ง` : "ยังไม่มีการกรอกระยะเวลา")}
     ${tile(hold ? "bad" : "ok", "alert", "Hold สินค้า", hold, "ครั้ง", `${Math.round(hold / n * 100)}% ของปัญหาทั้งหมด`)}
-    ${tile(wait ? "warn" : "ok", "check", "รออนุมัติ", wait, "รายการ", `อนุมัติแล้ว ${n - wait}/${n}`)}
   </div>`;
   const notes = []; const byR = S.d.by === "retort", unitK = byR ? "หม้อ" : "หัวข้อ";
   // 80/20: กี่รายการแรกที่รวมกันได้ ≥ 80%
@@ -132,7 +131,7 @@ function pdDashSection(PDG) {
   const rows = PDG.slice(0, 12).map(g => { const x = g[0], v = x.values || {}, tags = (typeof pdTagsOf === "function" ? pdTagsOf(irRowsOf(x)) : []).join(", ");
     return `<tr><td class="l"><b>${esc(v.ir_pdno || "—")}</b></td><td>${esc(dmy(pdDayOf(x)))}</td><td class="l">${esc([x.plant, x.retort].filter(Boolean).join(" · "))}${tags || x.batch ? `<small>${esc(tags || x.batch)}</small>` : ""}</td>
       <td class="l">${esc(g.map(y => catById(y.category)?.name || "หัวข้อที่ถูกลบ").join(" · "))}${causeText(x) ? `<small>สาเหตุ: ${esc(causeText(x))}</small>` : ""}</td>
-      <td>${g.every(y => y.approvedBy) ? `<span class="pdd-st ok">อนุมัติแล้ว</span>` : `<span class="pdd-st">รออนุมัติ</span>`}</td></tr>`; }).join("");
+      <td>${x.pdSheet ? `<span class="pdd-st ok">Data Sheet · ลงนาม ${pdSigned(x.pdSheet)}/3</span>` : `<span class="pdd-st">${pdWaitTxt()}</span>`}</td></tr>`; }).join("");
   return `<div class="card dcard pdd">${sec("alert", "ปัญหาที่ออก Process Deviation", `${PDG.length} ฉบับในช่วงนี้ · เรียงจากวันที่ออก PD ล่าสุด`, S.role === "sup" ? `<button class="ghost sm" data-pdgo="1">ดูในหน้า Process Deviation ›</button>` : "")}
     <div class="tscroll"><table class="pdd-t"><thead><tr><th class="l">เลขที่ PD</th><th>วันที่ออก</th><th class="l">พื้นที่ · หม้อ / รอบ</th><th class="l">ปัญหา</th><th>สถานะ</th></tr></thead><tbody>${rows}</tbody></table></div>
     ${PDG.length > 12 ? `<p class="sub" style="margin:8px 2px 0">แสดง 12 ฉบับล่าสุด จากทั้งหมด ${PDG.length} ฉบับ</p>` : ""}</div>`;

@@ -100,7 +100,7 @@ function viewAnalyze() {
       <span class="kp-s">ทั่วไป ${n1 ? Math.round(nGen / n1 * 100) : 0}% · IR ${n1 ? Math.round(nIR / n1 * 100) : 0}%</span></div>` : ""}
     ${kpi("k2", "clock", "เวลาที่เสียไป", mins.toLocaleString(), "นาที", withDur.length ? `≈ ${(mins / 60).toFixed(1)} ชม. · เฉลี่ย ${Math.round(mins / withDur.length)} นาที/ครั้ง` : "ยังไม่มีการกรอกระยะเวลา")}
     ${kpi(hold ? "k5 bad" : "k5", "alert", "Hold สินค้า", hold, "ครั้ง", (() => { const q = L1.filter(x => x.impact === "hold").reduce((a, x) => a + (+x.holdQty || 0), 0);
-      return (q ? `จำนวนรวม <b>${q.toLocaleString()}</b>` : "") + (dk !== "gen" ? `${q ? " · " : ""}IR รออนุมัติ ${wait} รายการ` : ""); })())}
+      return (q ? `จำนวนรวม <b>${q.toLocaleString()}</b>` : "") + ""; })())}
   </div>
   ${UD.trend ? `<div class="card dcard">${sec("trend", "แนวโน้มปัญหา", `${pr} · ชี้/แตะกราฟเพื่อดูตัวเลข`)}<div class="chart"><div class="svgc" id="cDash"></div></div><div class="legend" id="lDash"></div></div>` : ""}
   ${UD.trend && byRet.length ? `<div class="card dcard">${sec("trend", "แนวโน้มหม้อที่พบปัญหามากสุด", `Top ${Math.min(5, byRet.length)} หม้อ · แตะชื่อหม้อเพื่อดูแนวโน้มของแต่ละปัญหา`)}
