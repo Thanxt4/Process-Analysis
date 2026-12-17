@@ -1,18 +1,28 @@
 /* ---------- Follow Up: ติดตามประเด็นปัญหา/งานซ่อมที่เปิด Noti ไว้ · เพิ่ม/แก้ไข/ลบ · ถ่ายรูปก่อน-หลังแก้ไข · เปลี่ยนสถานะ รอดำเนินการ ↔ ดำเนินการแล้ว ---------- */
 const FU_ST = ["รอดำเนินการ", "ดำเนินการแล้ว"];
-const FU_PAGE = 60;  // แสดงทีละ 60 รายการ (รูปเยอะ → หน้าเปิดเร็วขึ้น) · กด "แสดงเพิ่ม" เพื่อดูต่อ
-const FU = { items: [], loaded: false, at: 0, status: "all", q: "", tech: "all", plant: "all", sort: "new", lim: FU_PAGE, mode: lsGet("rt_fu_mode", ""), busy: false };
+const FU = { items: [], loaded: false, at: 0, status: "all", q: "", tech: "all", plant: "all", sort: "new", mode: lsGet("rt_fu_mode", ""), busy: false };
+/* จำรายการล่าสุดไว้ในเครื่อง: เปิดหน้า Follow Up ครั้งแรกแสดงทันที (ไม่ต้องรอเซิร์ฟเวอร์) แล้วดึงข้อมูลใหม่เงียบ ๆ ตามหลัง */
+const FU_CACHE = "rt_fu_cache";
+let fuKeepT = 0;
+const fuKeep = () => { clearTimeout(fuKeepT); fuKeepT = setTimeout(() => lsSet(FU_CACHE, FU.items), 800); };
+function fuFromCache() {
+  if (FU.loaded || !S.role) return false;
+  const L = lsGet(FU_CACHE, null);
+  if (!Array.isArray(L) || !L.length) return false;
+  FU.items = L; FU.loaded = true; FU.at = 0;  // at = 0 → viewFollowup ดึงข้อมูลล่าสุดทันที
+  return true;
+}
 const fuTh = f => photoUrl(f) + "?w=2";  // รูปจิ๋ว 200px (ในตารางแสดงแค่ 54px) · รูปกลาง 1000px ?w=3 ใช้ตอนกดดู · รูปต้นฉบับเปิดจากปุ่ม "ภาพเต็ม"
 const fuIsOver = x => !fuIsDone(x) && !!x.due && x.due < todayISO();
 const fuIsDone = x => x.status === FU_ST[1];
 const fuMode = () => FU.mode || (innerWidth < 760 ? "card" : "table");  // PC = ตาราง · มือถือ Android = การ์ด (สลับเองได้)
 const fuAge = x => { if (fuIsDone(x) || !x.date) return null; return Math.max(0, Math.round((new Date(todayISO() + "T00:00:00") - new Date(x.date + "T00:00:00")) / 864e5)); };
 async function fuLoad(silent) {
-  try { const r = await api("/api/retort/followups"); FU.items = r.items || []; FU.loaded = true; FU.at = Date.now(); }
+  try { const r = await api("/api/retort/followups"); FU.items = r.items || []; FU.loaded = true; FU.at = Date.now(); fuKeep(); }
   catch (e) { if (e.status === 401) { showLock(true); return; } toast("โหลด Follow Up ไม่สำเร็จ: " + e.message); FU.loaded = true; }
   if (S.view === "followup" && !$("#modalRoot").innerHTML) viewFollowup(silent);
 }
-function fuPut(x) { const i = FU.items.findIndex(y => y.id === x.id); if (i >= 0) FU.items[i] = x; else FU.items.unshift(x); }
+function fuPut(x) { const i = FU.items.findIndex(y => y.id === x.id); if (i >= 0) FU.items[i] = x; else FU.items.unshift(x); fuKeep(); }
 const FU_SORTS = [["new", "วันที่ตรวจ ใหม่ → เก่า"], ["old", "วันที่ตรวจ เก่า → ใหม่"], ["wait", "รอดำเนินการก่อน"], ["due", "Due date ใกล้ → ไกล"], ["due_d", "Due date ไกล → ใกล้"],
   ["plant", "Plant ก → ฮ"], ["plant_d", "Plant ฮ → ก"]];
 /* เรียงตามคอลัมน์ (ช่องว่างอยู่ท้ายสุดเสมอ ไม่ว่าเรียงขึ้น/ลง) */
@@ -43,7 +53,7 @@ function fuSortTh(key, label) {
 function fuThumbs(fns, cls, kind) {
   if (!fns || !fns.length) return `<span class="fu-noimg">–</span>`;
   const show = fns.slice(0, 2);
-  return `<span class="fu-th ${cls || ""}" data-k="${kind || ""}" data-all="${esc(fns.join("|"))}">${show.map(f => `<img src="${fuTh(f)}" data-fuimg="${esc(f)}" alt="" loading="lazy" decoding="async" width="54" height="54">`).join("")}${fns.length > 2 ? `<em data-fuimgs="${esc(fns.join("|"))}">+${fns.length - 2}</em>` : ""}</span>`;
+  return `<span class="fu-th ${cls || ""}" data-k="${kind || ""}" data-all="${esc(fns.join("|"))}">${show.map(f => `<img src="${fuTh(f)}" data-fuimg="${esc(f)}" alt="" loading="lazy" decoding="async" fetchpriority="low" width="54" height="54">`).join("")}${fns.length > 2 ? `<em data-fuimgs="${esc(fns.join("|"))}">+${fns.length - 2}</em>` : ""}</span>`;
 }
 const fuStSel = x => `<select class="fu-st ${fuIsDone(x) ? "done" : "wait"}" data-fust="${x.id}" aria-label="สถานะ" ${isRO() ? "disabled" : ""}>${FU_ST.map(s => `<option ${x.status === s ? "selected" : ""}>${s}</option>`).join("")}</select>`;
 const fuAgeTag = x => { const a = fuAge(x); return a == null ? (x.doneDate ? `<small class="fu-age ok">เสร็จ ${dmy(x.doneDate)}</small>` : "") : `<small class="fu-age ${a > 30 ? "bad" : a > 14 ? "warn" : ""}">ค้าง ${a} วัน</small>`; };
@@ -66,14 +76,14 @@ function fuCards(L) {
 }
 function viewFollowup(silent) {
   const m = $("#main");
-  if (!FU.loaded) { m.innerHTML = `<div class="card"><p class="sub">กำลังโหลด…</p></div>`; fuLoad(); return; }
+  if (!FU.loaded && !fuFromCache()) { m.innerHTML = `<div class="card"><p class="sub">กำลังโหลด…</p></div>`; fuLoad(); return; }
   if (!silent && Date.now() - FU.at > 30000) fuLoad(true);  // เปิดหน้านี้ซ้ำ: ดึงข้อมูลล่าสุดเงียบ ๆ (เห็นงานที่คนอื่นเพิ่ม/ปิด)
   const A = FU.items, nW = A.filter(x => !fuIsDone(x)).length, nD = A.length - nW, nO = A.filter(fuIsOver).length, mode = fuMode();
   const techs = [...new Set(A.map(x => x.tech).filter(Boolean))].sort();
   const plants = [...new Set([...plantsList(), ...A.map(x => x.plant)].filter(Boolean))];
   if (FU.tech !== "all" && !techs.includes(FU.tech)) FU.tech = "all";
   if (FU.plant !== "all" && !plants.includes(FU.plant)) FU.plant = "all";
-  const LA = fuShown(), L = LA.slice(0, FU.lim);
+  const L = fuShown();  // แสดงครบทุกแถว (รูปโหลดเฉพาะที่เลื่อนมาใกล้จอ)
   const kpi = (k, l, n, c) => `<button class="fu-k ${FU.status === k ? "on" : ""}" data-fus="${k}" style="--c:${c}"><b>${n}</b><span>${l}</span></button>`;
   const keep = document.activeElement && document.activeElement.id === "fuQ" ? [document.activeElement.selectionStart, document.activeElement.selectionEnd] : null;
   m.innerHTML = `<div class="fu">
@@ -86,20 +96,19 @@ function viewFollowup(silent) {
       <select id="fuSort" aria-label="เรียง">${FU_SORTS.map(([k, l]) => `<option value="${k}" ${FU.sort === k ? "selected" : ""}>${l}</option>`).join("")}</select>
       <div class="seg fu-mode" role="group" aria-label="รูปแบบแสดงผล"><button data-fumode="table" class="${mode === "table" ? "on" : ""}">${I("grid")}ตาราง (PC)</button><button data-fumode="card" class="${mode === "card" ? "on" : ""}">${I("list")}การ์ด (Android)</button></div>
       <button class="ghost sm" id="fuRef" title="โหลดข้อมูลล่าสุด">${I("up")}รีเฟรช</button></div>
-    ${L.length ? `<p class="fu-cnt">แสดง ${L.length} จาก ${LA.length}${LA.length !== A.length ? ` (ทั้งหมด ${A.length})` : ""} รายการ</p>${mode === "table" ? fuTable(L) : fuCards(L)}${LA.length > L.length ? `<button class="ghost fu-more" data-fumore="1">แสดงเพิ่ม (เหลืออีก ${LA.length - L.length} รายการ)</button>` : ""}`
+    ${L.length ? `<p class="fu-cnt">แสดง ${L.length}${L.length !== A.length ? ` จาก ${A.length}` : ""} รายการ</p>${mode === "table" ? fuTable(L) : fuCards(L)}`
       : `<div class="fu-empty"><span class="ic">${I("flag")}</span><b>${A.length ? "ไม่พบรายการตามตัวกรอง" : "ยังไม่มีประเด็นที่ต้องติดตาม"}</b><p>${A.length ? "ลองล้างคำค้นหา หรือเลือกสถานะ ทั้งหมด" : `กด <b>เพิ่มประเด็น</b> หรือ <b>นำเข้า Excel</b> เพื่อเริ่มต้น`}</p></div>`}</div>`;
   if (keep) { const q = $("#fuQ"); q.focus(); try { q.setSelectionRange(keep[0], keep[1]); } catch {} }
-  m.oninput = e => { if (e.target.id === "fuQ") { FU.q = e.target.value; FU.lim = FU_PAGE; clearTimeout(fuQT); fuQT = setTimeout(() => viewFollowup(true), 220); } };
+  m.oninput = e => { if (e.target.id === "fuQ") { FU.q = e.target.value; clearTimeout(fuQT); fuQT = setTimeout(() => viewFollowup(true), 220); } };
   m.onchange = e => { const t = e.target;
-    if (t.id === "fuTech") { FU.tech = t.value; FU.lim = FU_PAGE; viewFollowup(true); }
-    else if (t.id === "fuPlant") { FU.plant = t.value; FU.lim = FU_PAGE; viewFollowup(true); }
-    else if (t.id === "fuSort") { FU.sort = t.value; FU.lim = FU_PAGE; viewFollowup(true); }
+    if (t.id === "fuTech") { FU.tech = t.value; viewFollowup(true); }
+    else if (t.id === "fuPlant") { FU.plant = t.value; viewFollowup(true); }
+    else if (t.id === "fuSort") { FU.sort = t.value; viewFollowup(true); }
     else if (t.dataset.fust) fuSetStatus(t.dataset.fust, t.value); };
   m.onclick = e => { const b = e.target.closest("button,[data-fuimg],[data-fuimgs],[data-fusort]"); if (!b) return; const d = b.dataset;
-    if (d.fusort) { const k = d.fusort; FU.sort = FU.sort === k && !/^(new|old|wait)$/.test(k) ? k + "_d" : k; FU.lim = FU_PAGE; viewFollowup(true); return; }
-    if (d.fumore) { FU.lim += FU_PAGE; viewFollowup(true); return; }
+    if (d.fusort) { const k = d.fusort; FU.sort = FU.sort === k && !/^(new|old|wait)$/.test(k) ? k + "_d" : k; viewFollowup(true); return; }
     if (d.fuimg || d.fuimgs) { const th = b.closest(".fu-th"), all = (th.dataset.all || "").split("|").filter(Boolean); fuViewer(all, d.fuimg ? Math.max(0, all.indexOf(d.fuimg)) : 2, th.dataset.k); return; }
-    if (d.fus) { FU.status = d.fus; FU.lim = FU_PAGE; viewFollowup(true); }
+    if (d.fus) { FU.status = d.fus; viewFollowup(true); }
     else if (d.fumode) { FU.mode = d.fumode; lsSet("rt_fu_mode", FU.mode); viewFollowup(true); }
     else if (b.id === "fuNew") fuEdit(null);
     else if (b.id === "fuImp") fuImport();
@@ -202,7 +211,7 @@ function fuEdit(id) {
 function fuDelete(id) {
   const x = FU.items.find(y => y.id === id); if (!x) return;
   confirmBox(`ลบประเด็น "${x.detail.slice(0, 50)}${x.detail.length > 50 ? "…" : ""}" ?`, () => needEditPin("ลบประเด็น Follow Up", async () => {
-    try { await api(`/api/retort/followups/${id}?pin=${encodeURIComponent(S.role === "sup" ? "" : S.pin || "")}`, { method: "DELETE" }); FU.items = FU.items.filter(y => y.id !== id); toast("ลบแล้ว"); }
+    try { await api(`/api/retort/followups/${id}?pin=${encodeURIComponent(S.role === "sup" ? "" : S.pin || "")}`, { method: "DELETE" }); FU.items = FU.items.filter(y => y.id !== id); fuKeep(); toast("ลบแล้ว"); }
     catch (e) { toast("ลบไม่สำเร็จ: " + e.message); }
     viewFollowup(true); }));
 }

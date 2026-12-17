@@ -49,16 +49,17 @@ _FU_WARM = {"on": False}
 
 
 def _fu_warm_thumbs(fns: list):
-    """สร้างรูปจิ๋ว (w=2) ของรูปใน Follow Up ที่ยังไม่มี เบื้องหลัง · รูปเก่า/ที่นำเข้ามาก่อนหน้านี้จะเปิดเร็วตั้งแต่ครั้งแรกที่ผู้ใช้เปิดหน้า"""
-    todo = [f for f in dict.fromkeys(fns) if _RT_PHOTO_RE.match(f) and (RT_PHOTO_DIR / f).exists() and not (RT_PHOTO_DIR / "t2" / f).exists()]
-    if not todo or _FU_WARM["on"]:
+    """สร้างรูปจิ๋ว (w=2) ของรูปใน Follow Up ที่ยังไม่มี เบื้องหลัง · รูปเก่า/ที่นำเข้ามาก่อนหน้านี้จะเปิดเร็วตั้งแต่ครั้งแรกที่ผู้ใช้เปิดหน้า
+    ตรวจไฟล์ในเธรดเบื้องหลังด้วย (ไม่ให้รายการ Follow Up ต้องรอตรวจไฟล์รูปทีละหลายร้อยไฟล์)"""
+    if not fns or _FU_WARM["on"]:
         return
     _FU_WARM["on"] = True
 
     def work():
         try:
-            for f in todo:
-                _rt_thumb(RT_PHOTO_DIR / f, 2)
+            for f in dict.fromkeys(fns):
+                if _RT_PHOTO_RE.match(f) and not (RT_PHOTO_DIR / "t2" / f).exists() and (RT_PHOTO_DIR / f).exists():
+                    _rt_thumb(RT_PHOTO_DIR / f, 2)
         except Exception:  # noqa
             pass
         finally:

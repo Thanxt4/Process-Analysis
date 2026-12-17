@@ -1,5 +1,5 @@
 /* ---------- Follow Up (ติดตามประเด็นปัญหา) ---------- */
-.fu{max-width:1500px;margin:0 auto}
+.fu{max-width:none;margin:0}  /* เต็มความกว้างหน้าจอ */
 .fu-hero{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:20px 22px;border-radius:22px;background:linear-gradient(135deg,var(--navy),#2c4a72);color:#fff;box-shadow:0 10px 26px rgba(27,42,65,.22);margin-bottom:14px;position:relative;overflow:hidden}
 .fu-hero::after{content:"";position:absolute;right:-60px;top:-70px;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,rgba(245,158,11,.28),rgba(245,158,11,0) 70%);pointer-events:none}
 .fu-hero .ic{width:52px;height:52px;border-radius:16px;background:rgba(255,255,255,.12);color:var(--amber);display:flex;align-items:center;justify-content:center;flex:0 0 auto}
@@ -65,7 +65,8 @@
 .fu-chip{background:#eef2f7;border-radius:8px;padding:2px 8px;font-size:12px;color:var(--ink2);font-weight:600}.fu-chip.pl{background:#1b2a41;color:#fff}
 .fu-card.over{border-left-color:#dc2626;background:#fffafa}
 .fu-dueline{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink2)}.fu-dueline .fu-due{flex-direction:row;gap:8px;align-items:baseline}
-.fu-more{display:block;width:100%;margin:12px 0;min-height:46px;font-weight:700}
 @media (max-width:760px){.fu-kpis{grid-template-columns:repeat(2,1fr)}.fu-bar select{flex:1 1 45%;min-width:0}}
+/* แสดงครบทุกแถว: การ์ดที่อยู่นอกจอยังไม่ต้องวาด (เปิดหน้าเร็วขึ้น) */
+.fu-card{content-visibility:auto;contain-intrinsic-size:auto 260px}
 /* ดูรูป: กลางจอทั้งมือถือ/PC */
 .modal.center .box:has(#fvImg){border-radius:22px;max-width:min(880px,96vw);max-height:94vh}.modal.center .box:has(#fvImg)::before{display:none}

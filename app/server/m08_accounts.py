@@ -26,6 +26,9 @@ def _tok_hash(t: str) -> str:
     return hashlib.sha256(("sess:" + t).encode()).hexdigest()
 
 
+_SEEN_AT = {}  # token → เวลาที่เขียน last_seen ล่าสุด (ในหน่วยความจำ)
+
+
 def _me(request: Request):
     """ผู้ใช้ที่เข้าสู่ระบบอยู่ (จาก cookie) หรือ None"""
     if hasattr(request.state, "user"):
@@ -39,8 +42,14 @@ def _me(request: Request):
             if r and r["active"]:
                 u = {"emp_id": r["emp_id"], "name": r["name"], "dept": r["dept"], "factory": r["factory"] or FAC_DEFAULT}
                 nowms = int(_time.time() * 1000)
-                if nowms - r["last_seen"] > 45_000:  # อัปเดตบ่อยพอให้รู้ว่าใครออนไลน์
-                    con.execute("UPDATE user_sessions SET last_seen=? WHERE token=?", (nowms, _tok_hash(t)))
+                th = _tok_hash(t)
+                # อัปเดตบ่อยพอให้รู้ว่าใครออนไลน์ · ครั้งเดียวต่อ 45 วินาทีต่อเครื่อง: เปิดหน้าที่มีรูปหลายสิบรูป (Follow Up)
+                # ทุกคำขอรูปเห็น last_seen เก่าพร้อมกัน → เคยเขียนฐานข้อมูลซ้ำหลายสิบครั้งต่อคิวกัน ทำให้รูปขึ้นช้า
+                if nowms - r["last_seen"] > 45_000 and nowms - _SEEN_AT.get(th, 0) > 45_000:
+                    _SEEN_AT[th] = nowms
+                    if len(_SEEN_AT) > 5000:
+                        _SEEN_AT.clear()
+                    con.execute("UPDATE user_sessions SET last_seen=? WHERE token=?", (nowms, th))
     request.state.user = u
     return u
 
