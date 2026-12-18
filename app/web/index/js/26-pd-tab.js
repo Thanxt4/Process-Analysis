@@ -106,7 +106,7 @@ function pdnCards(g){  // การ์ดพื้นที่ในประเ
 }
 function pdnCard(attr, color, title, chip, sub, aids, cls){
   const [o, c] = pdnSum(aids), t = o + c;
-  return `<button type="button" class="zbtn fc fc-${color} ${cls || ""}" ${attr}>
+  return `<button type="button" class="zbtn fc fc-${color} ${cls || ""} ${PDN.by && !o ? "pdn-ok" : ""}" ${attr}>
       <span class="fc-panel"><b class="fc-t">${title}${chip ? `<span class="gtag">${chip}</span>` : ""}</b>${sub ? `<span class="fc-sub">${sub}</span>` : ""}
         <span class="badge ${o ? "" : "ok"}">${!PDN.by ? "กำลังโหลด…" : o ? `รอปิดเคส ${o} เคส` : t ? "ปิดเคสครบแล้ว ✓" : "ไม่มีเคส ✓"}</span>
         <span class="zrow"><span class="bar"><i style="width:${t ? c / t * 100 : 0}%"></i></span><em title="ปิดแล้ว / ทั้งหมด">${c}/${t}</em></span>
