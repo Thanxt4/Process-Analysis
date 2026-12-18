@@ -308,6 +308,7 @@ function renderHot(){
 }
 function drawPdStat(){
   const p = (HM && HM.pdstat) || null, el = $("#pdStat"); if(!el) return;
+  el.innerHTML = ""; return;  // ไม่แสดงกล่องสรุป ปัญหาที่พบ / ปิดเคสแล้ว / ยังไม่ปิดเคส ในหน้า Dashboard (ดูสถานะเคสที่แท็บ PD แทน)
   if(!p || !p.ng){ el.innerHTML = ""; return; }
   el.innerHTML = `<div><b>${p.ng}</b><span>ปัญหาที่พบในช่วงนี้</span></div><div class="ok"><b>${p.replied}</b><span>ปิดเคสแล้ว</span></div>`
     + `<div class="w"><b>${p.ng - p.replied}</b><span>ยังไม่ปิดเคส</span></div>`
