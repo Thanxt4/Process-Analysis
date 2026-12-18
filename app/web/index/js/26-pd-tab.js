@@ -119,7 +119,7 @@ function pdcBrDraw(){  // แถบด้านบน + การ์ด / ตั
   if(PDC.mode === "q"){ grid.hidden = true; bar.innerHTML = `<div class="zbar-top pdn-bar"><button type="button" class="back" data-pdnback aria-label="กลับ">${pdnBackIc}</button><div class="t"><b>ผลการค้นหา “${esc(PDC.q)}”</b><span>กดย้อนกลับเพื่อดูเคสตามพื้นที่</span></div></div>`; return; }
   if(PDN.c && !C){ PDN.c = null; }
   if(!G){  // หน้าแรก: การ์ดประเภท
-    bar.innerHTML = "";
+    bar.innerHTML = PDN.since ? `<p class="pdn-since">แสดงเคสตั้งแต่ ${thDate(PDN.since)} (วันที่เริ่มใช้งาน) เป็นต้นไป</p>` : "";
     grid.hidden = false; grid.className = "zgrid groups pdn-grid";
     grid.innerHTML = pdnGroups().map(g => { const zs = pdnCards(g.key), aids = [...new Set(zs.filter(x => x.key !== "chem").flatMap(x => x.aids))];
       return pdnCard(`data-pdng="${g.key}"`, g.key === "gmp" ? "b" : "o", esc(g.name), `${zs.filter(x => x.key !== "chem" && x.key !== "old").length} พื้นที่`, "", aids, "grp"); }).join("") + (typeof retortCard === "function" ? retortCard() : "");
@@ -144,7 +144,7 @@ function pdcBrDraw(){  // แถบด้านบน + การ์ด / ตั
 }
 const pdnBackIc = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M15 18l-6-6 6-6"/></svg>`;
 async function pdnLoadCounts(){
-  try{ const r = await api("/api/pd/case_counts"); PDN.by = r.by_aid || {}; }catch(err){ console.error("pd case counts error:", err); PDN.by = PDN.by || {}; }
+  try{ const r = await api("/api/pd/case_counts"); PDN.by = r.by_aid || {}; PDN.since = r.since || ""; }catch(err){ console.error("pd case counts error:", err); PDN.by = PDN.by || {}; }
   for(let i = 0; i < 50 && !pdnZones().length; i++) await new Promise(ok => setTimeout(ok, 200));  // รอข้อมูลพื้นที่ (CFG) โหลดเสร็จก่อนวาดการ์ด
   if(PDC.mode !== "q") pdcBrDraw();
 }

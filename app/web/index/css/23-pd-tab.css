@@ -106,3 +106,4 @@ article.pdc.closed{border-left-color:var(--green-600)}
 .pdc-due label small{font-weight:600;color:#c2410c;font-size:12px}
 .pdc-due input[type=date]{font:inherit;font-size:16px;font-weight:600;color:#0f172a;border:1.5px solid #fdba74;border-radius:10px;padding:8px 10px;background:#fff}
 .pdc-due .btn{margin-left:auto}
+.pdn-since{margin:0 4px 10px;font-size:13px;color:#64748b}
