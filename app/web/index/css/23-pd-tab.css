@@ -98,3 +98,11 @@ article.pdc.closed{border-left-color:var(--green-600)}
 .pdn-sort select{padding:7px 10px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;font:inherit;font-size:14px;font-weight:600;color:#0f172a}
 @media(min-width:900px){.pdn-tools{max-width:860px;margin:0 auto 12px}}
 @media(max-width:699px){.pdn-tools .pdc-seg{width:100%}.pdn-tools .pdc-seg button{flex:1;padding:8px 4px}.pdn-sort{margin-left:0}}
+
+/* Due date ในการ์ดเคส (PD / QC ใส่ แก้ ลบได้) */
+.pdc-h .due-t{font-size:13px}
+.pdc-due{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:12px;padding:10px 12px;border-radius:12px;background:#fff7ed;border:1px solid #fed7aa}
+.pdc-due label{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-weight:800;color:#9a3412;font-size:15px}
+.pdc-due label small{font-weight:600;color:#c2410c;font-size:12px}
+.pdc-due input[type=date]{font:inherit;font-size:16px;font-weight:600;color:#0f172a;border:1.5px solid #fdba74;border-radius:10px;padding:8px 10px;background:#fff}
+.pdc-due .btn{margin-left:auto}

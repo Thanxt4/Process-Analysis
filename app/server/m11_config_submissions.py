@@ -457,8 +457,10 @@ def _due_of(v, status) -> str:
 
 @app.post("/api/submissions/{sid}/due")
 async def api_sub_due(sid: str, request: Request):
-    """ใส่ / แก้ / ลบ Due date ของผลตรวจที่พบปัญหา / รอแก้ไข ย้อนหลังได้ทุกวัน (ไม่จำกัดรอบ) · เฉพาะ QC"""
-    _qc_only(request)
+    """ใส่ / แก้ / ลบ Due date ของผลตรวจที่พบปัญหา / รอแก้ไข ย้อนหลังได้ทุกวัน (ไม่จำกัดรอบ) · QC และ PD (PD ใส่ / แก้ในแท็บ PD)"""
+    u = _me(request)
+    if u and u.get("dept") != "PD":
+        _qc_only(request)
     d = await request.json()
     with db() as con:
         row = con.execute("SELECT status, area_id, round_date, due_date, edit_log FROM submissions WHERE id=?", (sid,)).fetchone()
