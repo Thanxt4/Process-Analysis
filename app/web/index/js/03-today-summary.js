@@ -90,13 +90,42 @@ function renderForm(){
   renderSearch();
   $("#zonePick").hidden = !!curZone;
   $("#zoneItems").hidden = !curZone;
+  inSubList = false;
   if(!curZone) return;
   const z = FS().zones.find(z=>z.id===curZone) || DECK_LIST.flatMap(g => chemZones(g.key)).find(z=>z.id===curZone);
   if(!z){ curZone = null; return renderForm(); }
-  $("#zoneName").textContent = zLabel(z);
+  // พื้นที่ที่มี Check List ลูกค้า (สำเนาหัวข้อ MARS, Smucker, Weruva ที่ลิงก์กับหัวข้อทั่วไป) → เลือกเมนูก่อน
+  const czItems = z.citems || [], hasCust = czItems.length > 0;
+  if(!hasCust) curList = null;
+  const view = hasCust ? curList : "gen";
+  inSubList = hasCust && !!view;
+  const cnt = L => { const c = L.filter(it => !it.extra && !it.pilot); return [c.filter(it => it.checked).length, c.length]; };
+  $("#zoneName").textContent = zLabel(z) + (view === "cust" ? " · Check List ลูกค้า" : hasCust && view === "gen" ? " · Check List ทั่วไป" : "");
   $("#zoneOwner").textContent = (z.chem ? "รวมหัวข้อจาก: " : "ผู้รับผิดชอบ: ") + z.owner;
-  $("#zoneCount").textContent = `${z.done}/${z.total}`;
-  $("#itemList").innerHTML = z.items.map(it => {
+  if(!view){
+    const [gd, gt] = [z.done, z.total], [cd, ct] = cnt(czItems), cs = CUST_MENU.filter(c => czItems.some(it => custList(it.cust).includes(c)));
+    $("#zoneCount").textContent = `${z.done}/${z.total}`;
+    const card = (k, cls, title, sub, d, t, n) => `<button type="button" class="lpick ${cls} ${t && d >= t ? "full" : ""}" data-list="${k}">
+      <span class="lp-ic">${k === "cust" ? ic("users", 22) : ic("list", 22)}</span>
+      <span class="lp-t"><b>${title}</b><small>${sub}</small>
+        <span class="lp-bar"><i style="width:${t ? d / t * 100 : 0}%"></i></span>
+        <em>${n} หัวข้อ · ตรวจแล้ว ${d}/${t}${t && d >= t ? " ✓" : t ? ` · เหลือ ${t - d}` : ""}</em></span>
+      <span class="lp-go">›</span></button>`;
+    $("#itemList").innerHTML = `<div class="lpicks">${card("gen", "gen", "Check List ทั่วไป", "ทุกหัวข้อของพื้นที่นี้", gd, gt, z.items.filter(it => !it.extra).length)}
+      ${card("cust", "cust", "Check List ลูกค้า", `${cs.map(c => `<span class="ctag c-${c.toLowerCase()}">${esc(c)}</span>`).join(" ")}`, cd, ct, czItems.length)}</div>
+      <p class="lp-note">Check List ลูกค้าเป็นสำเนาหัวข้อที่ลิงก์กับ Check List ทั่วไป · ส่งผลตรวจที่เมนูไหนก็ขึ้นทั้งสองเมนู และนับเป็นเคสเดียว</p>`;
+    return;
+  }
+  let list = z.items;
+  if(view === "cust"){
+    const cs = CUST_MENU.filter(c => czItems.some(it => custList(it.cust).includes(c)));
+    if(curCust && !cs.includes(curCust)) curCust = "";
+    list = czItems.filter(it => !curCust || custList(it.cust).includes(curCust)).concat(z.items.filter(it => it.extra));  // ปุ่ม "ส่งเรื่องอื่น" ยังอยู่ท้ายรายการ
+    const [d, t] = cnt(list); $("#zoneCount").textContent = `${d}/${t}`;
+    const chip = (v, l, n) => `<button type="button" data-lcust="${v}" class="${curCust === v ? "on" : ""}">${l} <b>${n}</b></button>`;
+    $("#itemList").innerHTML = `<div class="seg sm lcust">${chip("", "ทุกลูกค้า", czItems.length)}${cs.map(c => chip(c, esc(c), czItems.filter(it => custList(it.cust).includes(c)).length)).join("")}</div>`;
+  } else { $("#zoneCount").textContent = `${z.done}/${z.total}`; $("#itemList").innerHTML = ""; }
+  $("#itemList").insertAdjacentHTML("beforeend", list.map(it => {
     if(it.extra) return `<button class="item extra" data-a="${it.id}"><span class="mark plus">＋</span>
       <span class="t"><b>${esc(it.name)}</b><span>ส่งเรื่องอื่นที่พบในพื้นที่นี้ · ไม่นับรวมใน checklist</span></span>
       <span class="pill ${it.count?"ok":"opt"}">${it.count?`ส่งแล้ว ${it.count}`:"ไม่บังคับ"}</span></button>`;
@@ -105,8 +134,8 @@ function renderForm(){
     const hasG = !!String((CFG.zones.flatMap(z => z.items).find(x => x.id === it.id) || {}).guide || "").trim();
     const sub = (it.checked ? `${esc(it.last_inspector)} · ${hm(it.last_time)} น.${it.images?` · รูป ${it.images}`:""}` : "แตะเพื่อกรอกผลการตรวจ") + (hasG ? ` <span class="gmark">${ic("book", 13)} มีวิธีตรวจ</span>` : "");
     return `<button class="item" data-a="${it.id}"><span class="mark ${cls}">${it.issue?"!":it.checked?"✓":""}</span>
-      <span class="t"><b><span class="no">${it.no}</span>${esc(it.name)}${procTag(it)}</b><span>${it._src ? `<em class="chsrc">${esc(it._src)}</em> · ` : ""}${sub}</span></span>${pill}</button>`;
-  }).join("");
+      <span class="t"><b><span class="no">${it.no}</span>${esc(it.name)}${procTag(it)}${it.cid ? custTag(it) : ""}</b><span>${it._src ? `<em class="chsrc">${esc(it._src)}</em> · ` : ""}${it.cid && it.src_name && it.src_name !== it.name ? `<em class="chsrc">${ic("link", 12)} ${esc(it.src_name)}</em> · ` : ""}${sub}</span></span>${pill}</button>`;
+  }).join(""));
 }
 /* การ์ด Retort Analysis: หน้าบันทึกปัญหา Retort + วิเคราะห์ (หน้าแยก /retort.html) */
 let RT_SUM = null;
@@ -132,8 +161,11 @@ $("#zoneGrid").addEventListener("click", e => { const b=e.target.closest(".zbtn"
   if(b.dataset.s){ curSub = b.dataset.s; renderForm(); scrollTo({top:0}); history.pushState({group:curGroup, sub:curSub}, ""); return; }
   const zz = CFG.zones.find(z=>z.id===b.dataset.z);
   if(zz && zz.items.length === 1){ store.set("pc_zone", zz.id); openSheet(zz.items[0].id, formRound || CFG.current_round); return; } // พื้นที่ที่มีรายการเดียว (เช่น GMP) เปิดฟอร์มเลย
-  curZone=b.dataset.z; store.set("pc_zone",curZone); renderForm(); scrollTo({top:0}); history.pushState({zone:curZone, group:curGroup, sub:curSub}, ""); });
-$("#backZones").onclick = () => { if(history.state && history.state.zone) history.back(); else { curZone=null; renderForm(); } };
+  curZone=b.dataset.z; curList = null; curCust = ""; store.set("pc_zone",curZone); renderForm(); scrollTo({top:0}); history.pushState({zone:curZone, group:curGroup, sub:curSub}, ""); });
+$("#backZones").onclick = () => {
+  if(inSubList){  // อยู่ใน Check List ทั่วไป / ลูกค้า → กลับไปหน้าเลือกเมนู
+    if(history.state && history.state.list) history.back(); else { curList = null; renderForm(); } return; }
+  if(history.state && history.state.zone) history.back(); else { curZone=null; curList = null; renderForm(); } };
 $("#backGroup").onclick = () => {
   if(history.state && history.state.group && !history.state.zone) history.back();
   else { if(curSub) curSub = null; else curGroup = null; curZone = null; renderForm(); }
@@ -141,7 +173,10 @@ $("#backGroup").onclick = () => {
 window.addEventListener("popstate", () => {
   if($("#sheetBg").classList.contains("on")){ closeSheet(); return; }
   const st = history.state || {};
-  curZone = st.zone || null; curGroup = st.group || null; curSub = st.sub || null; renderForm(); scrollTo({top:0});
+  curZone = st.zone || null; curGroup = st.group || null; curSub = st.sub || null; curList = st.list || null; renderForm(); scrollTo({top:0});
 });
-$("#itemList").addEventListener("click", e => { const b=e.target.closest(".item"); if(b) openSheet(b.dataset.a, formRound || CFG.current_round); });
+$("#itemList").addEventListener("click", e => {
+  const l = e.target.closest("[data-list]"); if(l){ curList = l.dataset.list; curCust = ""; renderForm(); scrollTo({top:0}); history.pushState({zone:curZone, group:curGroup, sub:curSub, list:curList}, ""); return; }
+  const c = e.target.closest("[data-lcust]"); if(c){ curCust = c.dataset.lcust; renderForm(); return; }
+  const b=e.target.closest(".item"); if(b) openSheet(b.dataset.a, formRound || CFG.current_round); });
 

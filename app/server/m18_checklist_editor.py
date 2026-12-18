@@ -39,7 +39,8 @@ async def api_admin_save(request: Request):
     others = [z for z in AREAS["zones"] if zone_fac(z) != fac]
     old_zones = {z["id"]: z for z in AREAS["zones"] if zone_fac(z) == fac}
     old_items = {it["id"]: it for z in old_zones.values() for it in z["items"]}
-    used_ids = {z["id"] for z in AREAS["zones"]} | {it["id"] for z in AREAS["zones"] for it in z["items"]}
+    used_ids = {z["id"] for z in AREAS["zones"]} | {it["id"] for z in AREAS["zones"] for it in z["items"]} \
+        | {c.get("id") for z in AREAS["zones"] for c in z.get("citems") or []}
     result, seen_zone = [], set()
 
     def new_id(prefix):
@@ -134,6 +135,13 @@ async def api_admin_save(request: Request):
         zbase = {k: v for k, v in old_zones.get(zid, {}).items() if k not in ("hidden", "items")}
         items = _proc_sort_items(items, process_tags())  # บันทึกแล้วเรียงตามกระบวนการอัตโนมัติ
         zbase.update({"id": zid, "name": name, "owner": str(z.get("owner") or "").strip()[:80], "items": items})
+        # Check List ลูกค้า (สำเนาที่ลิงก์กับหัวข้อทั่วไปของพื้นที่นี้) · หัวข้อทั่วไปที่ถูกลบ → สำเนาที่ลิงก์อยู่ถูกตัดด้วย
+        valid = {i["id"]: i for i in items if not i.get("extra") and not i.get("removed")}
+        cit = clean_citems(z["citems"] if "citems" in z else old_zones.get(zid, {}).get("citems"), valid, new_id)
+        if cit:
+            zbase["citems"] = cit
+        elif "citems" in zbase or "citems" in z:
+            zbase["citems"] = []  # เก็บไว้เป็นรายการว่าง (ไม่ให้การคัดลอกครั้งแรกทำซ้ำ)
         if fac != FAC_DEFAULT:
             zbase["factory"] = fac
         if zid not in old_zones and z.get("deck") in DECKS and z.get("deck") != "pc":

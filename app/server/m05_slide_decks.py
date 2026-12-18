@@ -55,8 +55,23 @@ def status_for(rd: date, deck: Optional[str] = None):
         ztotal = sum(1 for it in items if not it.get("extra") and not it.get("pilot"))
         total += ztotal
         done += zdone
+        # Check List ลูกค้า: สำเนาที่ลิงก์กับหัวข้อทั่วไป → สถานะมาจากหัวข้อที่ลิงก์ (กดแล้วเปิดฟอร์มของหัวข้อแรกที่ลิงก์)
+        st = {x["id"]: x for x in items if not x.get("extra")}
+        citems = []
+        for c in z.get("citems") or []:
+            L = [st[l] for l in c.get("links") or [] if l in st]
+            if not L:
+                continue
+            ck = [x for x in L if x["checked"]]
+            last = max(ck, key=lambda x: x["last_time"] or "") if ck else None
+            citems.append({**L[0], "cid": c["id"], "links": [x["id"] for x in L], "no": c.get("no", L[0].get("no")), "name": c.get("name") or L[0]["name"],
+                           "cust": c.get("cust", ""), "proc": c.get("proc", L[0].get("proc", "")), "src_name": L[0]["name"],
+                           "checked": bool(ck), "noact": bool(ck) and all(x["noact"] for x in ck), "pending": any(x["pending"] for x in L),
+                           "count": sum(x["count"] for x in L), "issue": any(x["issue"] for x in L),
+                           "last_inspector": last["last_inspector"] if last else None, "last_time": last["last_time"] if last else None,
+                           "images": sum(x["images"] for x in L)})
         zones.append({"id": z["id"], "name": z["name"], "owner": z["owner"], "deck": zone_deck(z), "sub": z.get("sub", ""),
-                      "done": zdone, "total": ztotal, "items": items})
+                      "done": zdone, "total": ztotal, "items": items, "citems": citems})
     start, end = round_window(rd)
     return {
         "round": rd.isoformat(),

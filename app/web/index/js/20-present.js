@@ -1,7 +1,7 @@
 /* ================= Present ปัญหาแต่ละ case: ตาราง + สไลด์ · Excel / PDF ================= */
 /* วาดตารางทีละ PR_LIM แถว (แถวละ ~50 DOM node · 400 แถวพร้อมกันทำให้เครื่องช้า/แท็บเล็ตค้างตอนเปิดแท็บ) · Excel / PDF ใช้ทุกแถวที่กรองไว้ ไม่จำกัด */
 const PR_LIM = 100, PR_STEP = 200;
-const PR = { cust: store.get("pc_prcust", ""), view: store.get("pc_prview", "table"), days: 7, start: "", end: "", deck: "all", reply: "all", q: "", rows: [], data: null, busy: false, pick: null, sig: "" };
+const PR = { cust: store.get("pc_prcust", ""), view: store.get("pc_prview", "table"), slideAll: store.get("pc_prslall", "0") === "1", days: 7, start: "", end: "", deck: "all", reply: "all", q: "", rows: [], data: null, busy: false, pick: null, sig: "" };
 const prRangeOf = () => { const end = PR.pend ? CFG.current_round : PR.end || CFG.current_round, start = PR.pend ? isoAdd(end, -399) : PR.start || isoAdd(end, -(PR.days - 1)); return {start, end}; };
 async function prLoad(force){
   if(!CFG || PR.busy) return;
@@ -53,10 +53,18 @@ function prCols(){
   ];
 }
 const PRV = (c, x) => String(c.v(x) ?? "");
-const prRtOn = () => !!PR.cust && PR.cust !== "none";  // เลือกลูกค้าอยู่ → รวมหัวข้อ Retort&Store ของลูกค้านั้นด้วย
+/* Present สไลด์: แสดงเฉพาะหัวข้อลูกค้า (มีป้ายลูกค้า หรือลิงก์กับ Check List ลูกค้า · ข้อมูลชุดเดียวกัน) · ติ๊กออกได้เพื่อดูทุกหัวข้อ */
+const prSlideCust = () => PR.view === "slide" && !PR.slideAll;
+// ตัวเลือกลูกค้า: "" ทั้งหมด · any ทุกลูกค้า · none ไม่มีลูกค้า · ชื่อลูกค้า = หัวข้อที่มีลูกค้านั้น · only:ชื่อ = หัวข้อของลูกค้านั้นอย่างเดียว
+const prCustOk = (v, cust) => { if(!v) return true; const L = custList(cust);
+  if(v === "any") return L.length > 0; if(v === "none") return !L.length;
+  if(v.startsWith("only:")) return L.length === 1 && L[0] === v.slice(5); return L.includes(v); };
+const prCustName = v => !v || v === "any" || v === "none" ? "" : v.startsWith("only:") ? v.slice(5) + " อย่างเดียว" : custTxt(v);
+const prCustQ = () => PR.cust || (prSlideCust() ? "any" : "");  // ค่าลูกค้าที่ใช้กับหน้าสรุปรายพื้นที่ (heatmap)
+const prRtOn = () => (!!PR.cust && PR.cust !== "none") || prSlideCust();  // เลือกลูกค้าอยู่ → รวมหัวข้อ Retort&Store ของลูกค้านั้นด้วย
 function prBase(){
   const q = norm(PR.q);
-  const cm = x => { if(!PR.cust) return true; const L = custList(x.cust); return PR.cust === "any" ? L.length > 0 : PR.cust === "none" ? !L.length : L.includes(PR.cust); };
+  const cm = x => prCustOk(PR.cust, x.cust) && (!prSlideCust() || custList(x.cust).length > 0);
   const src = PR.data ? (prRtOn() ? PR.data.items.concat(PR.data.rt || []) : PR.data.items) : [];
   return src.filter(x => (PR.deck === "all" || x.deck === PR.deck) && cm(x)
     && (PR.reply === "all" || (prState(x) === PR.reply))
@@ -106,7 +114,8 @@ function prDraw(){
     + `<span class="ok">ปิดเคสแล้ว <b>${done}</b></span><span>ยังไม่ปิดเคส <b>${n - done}</b></span>`
     + (prRtOn() ? `<span title="เลือกลูกค้าอยู่ จึงแสดงหัวข้อของลูกค้าทุกกระบวนการ">รวม ${esc((PR.data.rt_procs || ["Retort&Store"]).join(", "))} ของลูกค้านี้แล้ว</span>`
       : `<span title="Present ที่หน้า Retort Analysis › ผลตรวจ PC / GMP">ไม่รวม ${esc((PR.data.rt_procs || ["Retort&Store"]).join(", "))}${PR.data.rt_n ? ` <b>${PR.data.rt_n}</b> รายการ` : ""} · ดูที่ Retort Analysis หรือเลือกลูกค้าเพื่อรวม</span>`);
-  if(!L.length){ $("#prBody").innerHTML = `<div class="pr-empty">ไม่พบรายการในช่วง/ตัวกรองที่เลือก</div>`; prFit(); return; }
+  if(!L.length){ $("#prBody").innerHTML = (PR.view === "slide" ? prSlideCustBar() : "") + `<div class="pr-empty">ไม่พบรายการในช่วง/ตัวกรองที่เลือก${prSlideCust() ? " (แสดงเฉพาะหัวข้อลูกค้า)" : ""}</div>`; prFit(); return; }
+  if(PR.view === "sum") return prDrawSum(L);
   if(PR.view === "slide") return prDrawPick(L);
   if(prCardMode()) return prDrawCards(L);
   const C = prColsView(), cf = PR.cf || {}, CA = prCols(), lim = PR.lim || PR_LIM, LV = L.slice(0, lim);
@@ -164,11 +173,15 @@ function prDrawPick(L0){
   const days = [...new Set(L.map(x => x.round))].sort().reverse();
   if(!PR.pick) PR.pick = new Set(days);
   const sel = L.filter(x => PR.pick.has(x.round));
-  $("#prBody").innerHTML = `<div class="pr-pick"><div class="pr-ph"><b>เลือกวันที่จะ Present</b><span>แตะวันที่เพื่อเลือก/ไม่เลือก</span>
+  $("#prBody").innerHTML = prSlideCustBar() + `<div class="pr-pick"><div class="pr-ph"><b>เลือกวันที่จะ Present</b><span>แตะวันที่เพื่อเลือก/ไม่เลือก</span>
       <button type="button" class="btn ghost sm" data-prall="1">เลือกทั้งหมด</button><button type="button" class="btn ghost sm" data-prall="0">ไม่เลือก</button></div>
     <div class="pr-days">${days.map(d => { const k = L.filter(x => x.round === d).length; return `<button type="button" data-prday="${d}" class="${PR.pick.has(d) ? "on" : ""}"><b>${thDate(d)}</b><span>${k} เรื่อง</span></button>`; }).join("")}</div>
     <button type="button" class="btn pr-go" id="prGo" ${sel.length ? "" : "disabled"}>▶ เริ่ม Present (${sel.length} เรื่อง)</button>
     <p class="muted-s">ระหว่าง Present ใช้ปุ่ม ‹ › หรือลูกศรบนคีย์บอร์ดเพื่อเปลี่ยนสไลด์ · กด F เพื่อเต็มจอ · Esc เพื่อปิด</p></div>`;
+}
+// แถบเลือก: Present เฉพาะหัวข้อลูกค้า (ค่าเริ่มต้น) หรือทุกหัวข้อ
+function prSlideCustBar(){
+  return `<label class="pr-slcust"><input type="checkbox" data-prslcust="1" ${PR.slideAll ? "" : "checked"}><span><b>Present เฉพาะหัวข้อลูกค้า</b> (${CUST_MENU.join(", ")}) · Check List ลูกค้าลิงก์ข้อมูลกับ Check List ทั่วไป จึงไม่แสดงซ้ำ · ติ๊กออกเพื่อแสดงทุกหัวข้อ</span></label>`;
 }
 // ลำดับสไลด์: GMP ก่อน → Process Control → Retort · ในแต่ละหมวดเรียงตามกระบวนการ (ไม่ระบุกระบวนการต่อท้าย) · หัวข้อเพิ่มเติมไว้หลังสุดของหมวด
 function prSlideSort(L){
@@ -234,7 +247,7 @@ ${x.late ? kv("หมายเหตุการส่ง", "ส่งย้อ�
 function prCoverHtml(L, start, end, days){
   const n = L.length;
   const d1 = days[0] || start, d2 = days[days.length - 1] || end, rng = d1 === d2 ? thDate(d1) : `${thDate(d1)} – ${thDate(d2)}`;
-  const cu = PR.cust && PR.cust !== "any" && PR.cust !== "none" ? custTxt(PR.cust) : "";
+  const cu = prCustName(PR.cust) || (prSlideCust() ? CUST_MENU.join(", ") : "");
   const ic = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6a1 1 0 0 1 1 1v1H8V5a1 1 0 0 1 1-1z"/><path d="M16 5h2a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2"/><path d="m8.5 13.5 2.3 2.3 4.7-4.8"/></svg>';
   return `<div class="pfc"><div class="pfc-bg"><i class="g1"></i><i class="g2"></i><i class="g3"></i><i class="st"></i><i class="sw"></i><svg class="pfc-wv" viewBox="0 0 2880 320" preserveAspectRatio="none"><path class="w1" d="M0 190Q360 110 720 190T1440 190T2160 190T2880 190V320H0Z"/><path class="w2" d="M0 240Q360 300 720 240T1440 240T2160 240T2880 240V320H0Z"/></svg>${Array.from({length: 18}, (_, i) => `<b style="--x:${(i * 37 + 7) % 100}%;--s:${6 + (i * 7) % 14}px;--t:${9 + (i * 5) % 9}s;--dl:-${(i * 13) % 17}s;--c:${["#38bdf8", "#f97316", "#2563eb", "#fdba74"][i % 4]}"></b>`).join("")}</div>
     <div class="pfc-art"><i class="r1"></i><i class="r2"></i><i class="r3"></i><div class="pfc-ic">${ic}</div></div>
@@ -373,7 +386,10 @@ ckGo(store.get("pc_ckpg", "present"), true);
 /* ----- ค้างปิดเคสทั้งหมด (ทุกวันที่) · กรอง/เรียงตาม PD Supervisor: ใช้ได้ทั้งตารางและการ์ดบนมือถือ ----- */
 $("#prPend").onclick = () => { PR.pend = !PR.pend; if(PR.pend){ PR.reply = "wait"; PR.start = PR.end = ""; } else PR.reply = "all"; PR.lim = PR_LIM; prLoad(true); };
 /* ----- Present เฉพาะลูกค้า (ใช้กับตาราง · สไลด์ · Excel/PDF) ----- */
-$("#prCust").innerHTML = [["", "ทั้งหมด"], ["any", "เฉพาะหัวข้อลูกค้า (ทุกลูกค้า)"], ...CUSTS.map(c => [c, c]), ["none", "ไม่มีลูกค้า"]].map(([v, l]) => `<option value="${v}">${l}</option>`).join("");
+$("#prCust").innerHTML = [["", "ทั้งหมด"], ["any", "เฉพาะหัวข้อลูกค้า (MARS, Smucker, Weruva)"]].map(([v, l]) => `<option value="${v}">${l}</option>`).join("")
+  + `<optgroup label="มีลูกค้านี้ (รวมหัวข้อที่ใช้หลายลูกค้า)">${CUST_MENU.map(c => `<option value="${c}">${c}</option>`).join("")}</optgroup>`
+  + `<optgroup label="เฉพาะลูกค้าเดียว">${CUST_MENU.map(c => `<option value="only:${c}">เฉพาะ ${c}</option>`).join("")}</optgroup>`
+  + `<option value="none">ไม่มีลูกค้า</option>`;
 $("#prCust").value = PR.cust; if($("#prCust").selectedIndex < 0){ PR.cust = ""; $("#prCust").value = ""; }
 $("#prCust").onchange = e => { PR.cust = e.target.value; store.set("pc_prcust", PR.cust); PR.pick = null; PR.lim = PR_LIM; prDraw(); };
 $("#prSup").onchange = e => { const v = e.target.value; PR.cf = PR.cf || {}; if(e.target.selectedIndex === 0) delete PR.cf.supervisor; else PR.cf.supervisor = new Set([v]); PR.lim = PR_LIM; prDraw(); };

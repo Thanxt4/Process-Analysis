@@ -41,7 +41,7 @@ $("#formRoundDate").addEventListener("change", e => { const v = e.target.value, 
   if(![...sel.options].some(o => o.value === v)) sel.insertAdjacentHTML("beforeend", `<option value="${v}">${thDate(v)} (ดูอย่างเดียว)</option>`);
   sel.value = v; sel.dispatchEvent(new Event("change")); });
 $("#formRoundSel").addEventListener("change", async e => {
-  formRound = e.target.value; curZone = null; curGroup = null; curSub = null;
+  formRound = e.target.value; curZone = null; curGroup = null; curSub = null; curList = null;
   FSTATUS = formRound !== CFG.current_round ? await api("/api/status?round="+formRound) : null;
   renderForm();
 });
