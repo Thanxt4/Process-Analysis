@@ -202,11 +202,11 @@ async def api_pd_case_info(sid: str, request: Request):
 
 @app.post("/api/pd/case/{sid}/close")
 async def api_pd_case_close(sid: str, request: Request):
-    """PD หรือ QC ถ่ายรูป / วิดีโอ (อย่างน้อย 1 ไฟล์) แล้วปิดเคส · เก็บว่าบัญชีไหน / แผนกอะไรเป็นคนถ่าย · ฟิลด์ฟอร์ม: images_0 (รูป) · videos_0 + vposters_0 (วิดีโอ + ภาพหน้าปก) · รวมไม่เกิน MAX_IMAGES ไฟล์"""
+    """PD หรือ QC ถ่ายรูป / วิดีโอ (PD อย่างน้อย 1 ไฟล์ · QC ไม่แนบก็ได้) แล้วปิดเคส · เก็บว่าบัญชีไหน / แผนกอะไรเป็นคนถ่าย · ฟิลด์ฟอร์ม: images_0 (รูป) · videos_0 + vposters_0 (วิดีโอ + ภาพหน้าปก) · รวมไม่เกิน MAX_IMAGES ไฟล์"""
     u = _close_user(request)
     form = await request.form()
     files = [f for f in form.getlist("images_0") + form.getlist("videos_0") if getattr(f, "filename", None)]
-    if not files:
+    if not files and u.get("dept") != "QC":  # QC ปิดเคสเองได้โดยไม่ต้องแนบรูป · PD ต้องมีรูป / วิดีโออย่างน้อย 1 ไฟล์
         raise HTTPException(400, "กรุณาถ่ายรูปหรือวิดีโออย่างน้อย 1 ไฟล์ก่อนปิดเคส")
     if len(files) > MAX_IMAGES:
         raise HTTPException(400, f"แนบรูป/วิดีโอได้ไม่เกิน {MAX_IMAGES} ไฟล์")
@@ -219,14 +219,19 @@ async def api_pd_case_close(sid: str, request: Request):
     if pdr_of(dict(row)).get("closed"):
         raise HTTPException(400, "เคสนี้ปิดไปแล้ว")
     rd = date.fromisoformat(row["round_date"])
-    photos = await save_media(form, 0, rd, f"{sid}_pd{uuid.uuid4().hex[:4]}")
+    photos = await save_media(form, 0, rd, f"{sid}_pd{uuid.uuid4().hex[:4]}") if files else []
     ts = now().isoformat(timespec="seconds")
     out = {"closed": True, "by": u["name"], "by_id": u["emp_id"], "dept": u["dept"], "at": ts, "photos": photos}
     note = _clean(str(form.get("note") or ""))[:1000]  # ข้อความตอนปิดเคส (ไม่บังคับ)
     if note:
         out["note"] = note
+    # QC ปิดเคสเอง: ข้อความ "การแก้ไข (QC)" ของผลตรวจ → แสดงเป็น Remark ของเคส (ถ้ายังไม่มี Remark) · เปิดเคสอีกครั้ง = เอาออก
+    remark = row["pd_remark"] or ""
+    act = (row["action"] or "").strip()
+    if u.get("dept") == "QC" and act and not remark.strip():
+        remark, out["remark_auto"] = act, True
     with db() as con:
-        con.execute("UPDATE submissions SET pd_reply=?, pd_by=?, pd_at=? WHERE id=?", (json.dumps(out, ensure_ascii=False), u["name"], ts, sid))
+        con.execute("UPDATE submissions SET pd_reply=?, pd_by=?, pd_at=?, pd_remark=? WHERE id=?", (json.dumps(out, ensure_ascii=False), u["name"], ts, remark, sid))
         row = con.execute("SELECT * FROM submissions WHERE id=?", (sid,)).fetchone()
     regen_if_closed(rd)
     return {"ok": True, "case": _pd_case(dict(row))}
@@ -244,6 +249,8 @@ def api_pd_case_reopen(sid: str, request: Request):
             raise HTTPException(403, "เคสนี้อยู่คนละโรงงาน")
         old = pdr_of(dict(row))
         con.execute("UPDATE submissions SET pd_reply='', pd_cause='', pd_action='', pd_by='', pd_at='' WHERE id=?", (sid,))
+        if old.get("remark_auto") and (row["pd_remark"] or "") == (row["action"] or "").strip():  # Remark ที่ได้จากการแก้ไข (QC) ตอน QC ปิดเคส → เอาออก
+            con.execute("UPDATE submissions SET pd_remark='' WHERE id=?", (sid,))
         row = con.execute("SELECT * FROM submissions WHERE id=?", (sid,)).fetchone()
     for fn in old.get("photos") or []:
         _remove_media(fn)
