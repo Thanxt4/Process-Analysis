@@ -49,6 +49,8 @@ function pdcApply(sid, c){
   setTimeout(loadNotif, 300);
 }
 const pdcDueTag = c => c.due_date && typeof dueTag === "function" ? dueTag({due_date: c.due_date, status: c.status || "พบปัญหา", pdr: c.closed ? {closed: true} : {}}) : "";
+// ช่อง Due date แสดงเป็น วัน/เดือน/ปี (พ.ศ.) เสมอ · ช่องเลือกวันที่ของเบราว์เซอร์ซ้อนอยู่ด้านบนแบบโปร่งใส (แตะแล้วเปิดปฏิทินเหมือนเดิม)
+const pdcDmy = iso => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ""); return m ? `${m[3]}/${m[2]}/${+m[1] + 543}` : "วว/ดด/ปปปป"; };
 async function pdcDue(sid, v){
   const c = PDC.items.find(x => x.sid === sid); if(!c) return;
   try{
@@ -69,7 +71,7 @@ function pdcCard(c){
   const dr = PDC.dr[c.sid] || {}, nv = dr.noti ?? c.noti_no, rv = dr.remark ?? c.pd_remark;
   // Noti No / Remark: ไม่บังคับกรอก · PD ใส่ย้อนหลังได้ตลอด (ก่อนหรือหลังปิดเคส)
   // Due date (กำหนดแก้ไขเสร็จ): ช่องเดียวกับที่ QC ใส่ในฟอร์ม · PD / QC ใส่ แก้ หรือลบได้ตลอด → บันทึกทันทีเมื่อเลือกวันที่
-  const due = cbxCan() ? `<div class="pdc-due"><label>Due date <small>กำหนดแก้ไขเสร็จ</small><input type="date" data-pdcdue="${esc(c.sid)}" value="${esc(c.due_date || "")}"></label>${c.due_date ? `<button type="button" class="btn ghost sm" data-pdcdueclr="${esc(c.sid)}">ลบ Due date</button>` : ""}</div>` : "";
+  const due = cbxCan() ? `<div class="pdc-due"><label>Due date <small>กำหนดแก้ไขเสร็จ</small><span class="pdc-dbox"><span class="pdc-dtxt ${c.due_date ? "" : "ph"}">${pdcDmy(c.due_date)}</span>${ic("calendar", 16)}<input type="date" data-pdcdue="${esc(c.sid)}" value="${esc(c.due_date || "")}" aria-label="Due date (วัน/เดือน/ปี)"></span></label>${c.due_date ? `<button type="button" class="btn ghost sm" data-pdcdueclr="${esc(c.sid)}">ลบ Due date</button>` : ""}</div>` : "";
   const edit = can ? `<div class="pdc-edit"><div class="pdc-et">เลข Noti / Remark <small>ไม่บังคับกรอก · ใส่ย้อนหลังได้</small></div>
       <label>Noti No<input type="text" data-pdcnoti="${esc(c.sid)}" maxlength="60" autocomplete="off" value="${esc(nv)}" placeholder="เช่น N-69-123"></label>
       <label>Remark<textarea data-pdcremark="${esc(c.sid)}" rows="2" maxlength="1000" placeholder="หมายเหตุจากฝ่ายผลิต">${esc(rv)}</textarea></label>
@@ -268,6 +270,7 @@ document.addEventListener("change", e => {
   const inp = e.target.closest && e.target.closest("[data-pdcfile]"); if(!inp) return;
   const files = [...inp.files]; inp.value = ""; if(files.length) pdcAddFiles(inp.dataset.pdcfile, files);
 });
+$("#pdcOut").addEventListener("click", e => { const d = e.target.closest("[data-pdcdue]"); if(d && d.showPicker){ try{ d.showPicker(); }catch{} } });  // คอม: คลิกตรงไหนของช่องก็เปิดปฏิทิน
 $("#pdcOut").addEventListener("change", e => { const d = e.target.closest("[data-pdcdue]"); if(d && !PDC.busy) pdcDue(d.dataset.pdcdue, d.value); });
 $("#pdcOut").addEventListener("click", e => { const b = e.target.closest("[data-pdcdueclr]"); if(b && confirm("ลบ Due date ของเคสนี้?")) pdcDue(b.dataset.pdcdueclr, ""); });
 $("#pdcOut").addEventListener("input", e => {  // จำที่พิมพ์ไว้ — การ์ดถูกวาดใหม่ตอนเพิ่ม/เอารูปออก ต้องไม่ทำให้ข้อความหาย
