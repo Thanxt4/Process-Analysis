@@ -25,7 +25,9 @@ function cbxInner(sid){
 }
 const closeBox = sid => cbxCan() ? `<div class="pdc-act cbx" data-cbx="${esc(sid)}">${cbxInner(sid)}</div>` : "";
 const cbxReopen = sid => cbxCan() ? `<div class="cbx-ro"><button type="button" class="btn ghost sm" data-pdcreopen="${esc(sid)}">เปิดเคสอีกครั้ง</button></div>` : "";
-function cbxRefresh(sid){ document.querySelectorAll(".cbx").forEach(el => { if(el.dataset.cbx === sid) el.innerHTML = cbxInner(sid); }); }
+function cbxRefresh(sid){ document.querySelectorAll(".cbx").forEach(el => { if(el.dataset.cbx === sid) el.innerHTML = cbxInner(sid); });
+  const n = (PDC.files[sid] || []).length;  // ปุ่ม "ปิดเคส" ข้างบันทึก Noti / Remark: บอกจำนวนไฟล์ที่แนบไว้
+  cbxBtns("data-pdcqclose", sid).forEach(b => { b.disabled = PDC.busy; if(!PDC.busy) b.textContent = "ปิดเคส" + (n ? ` (${n} ไฟล์)` : ""); }); }
 // เคสถูกปิด / เปิดใหม่ (c = เคสจากเซิร์ฟเวอร์) → อัปเดตทุกที่ที่แสดงเคสนี้อยู่ โดยไม่ต้องโหลดหน้าใหม่
 function pdcApply(sid, c){
   const pdr = c.closed ? {closed: true, by: c.closed_by, dept: c.closed_dept, at: c.closed_at, note: c.close_note || "", photos: (c.photos || []).map(m => m.file)} : {};
@@ -71,7 +73,7 @@ function pdcCard(c){
   const edit = can ? `<div class="pdc-edit"><div class="pdc-et">เลข Noti / Remark <small>ไม่บังคับกรอก · ใส่ย้อนหลังได้</small></div>
       <label>Noti No<input type="text" data-pdcnoti="${esc(c.sid)}" maxlength="60" autocomplete="off" value="${esc(nv)}" placeholder="เช่น N-69-123"></label>
       <label>Remark<textarea data-pdcremark="${esc(c.sid)}" rows="2" maxlength="1000" placeholder="หมายเหตุจากฝ่ายผลิต">${esc(rv)}</textarea></label>
-      <button type="button" class="btn ghost sm" data-pdcsave="${esc(c.sid)}" ${PDC.busy ? "disabled" : ""}>บันทึก Noti / Remark</button></div>`
+      <div class="pdc-ebtn"><button type="button" class="btn ghost sm" data-pdcsave="${esc(c.sid)}" ${PDC.busy ? "disabled" : ""}>บันทึก Noti / Remark</button>${c.closed ? "" : `<button type="button" class="btn sm pdc-qclose" data-pdcqclose="${esc(c.sid)}" ${PDC.busy ? "disabled" : ""}>ปิดเคส${(PDC.files[c.sid] || []).length ? ` (${PDC.files[c.sid].length} ไฟล์)` : ""}</button>`}</div></div>`
     : (c.pd_remark ? `<p class="pdc-n"><b>Remark (PD):</b> ${esc(c.pd_remark)}</p>` : "");
   let foot;
   if(c.closed){
@@ -212,6 +214,20 @@ async function pdcClose(sid){
   }catch(err){ console.error("pd case close error:", err); toast("ปิดเคสไม่สำเร็จ: " + err.message, true); }
   finally{ PDC.busy = false; if(PDC.items.length) pdcDraw(); cbxRefresh(sid); }
 }
+/* ปุ่ม "ปิดเคส" ข้างปุ่มบันทึก Noti / Remark: บันทึก Noti / Remark ที่พิมพ์ค้างไว้ก่อน แล้วปิดเคสด้วยรูป / วิดีโอที่แนบไว้
+   ยังไม่ได้แนบ → บอกให้ถ่ายรูป / วิดีโอก่อน (ปิดเคสต้องมีรูปหรือวิดีโออย่างน้อย 1 ไฟล์) */
+async function pdcQuickClose(sid){
+  if(PDC.busy) return;
+  if(!(PDC.files[sid] || []).length){
+    toast("ถ่ายรูป / วิดีโอ หรือเลือกจากเครื่องอย่างน้อย 1 ไฟล์ก่อนปิดเคส", true);
+    const box = [...document.querySelectorAll(".cbx")].find(el => el.dataset.cbx === sid);
+    if(box){ box.scrollIntoView({behavior: "smooth", block: "center"}); box.classList.remove("pdc-flash"); void box.offsetWidth; box.classList.add("pdc-flash"); }
+    return;
+  }
+  const d = PDC.dr[sid], c = PDC.items.find(x => x.sid === sid) || {};
+  if(d && ((d.noti ?? c.noti_no) !== c.noti_no || (d.remark ?? c.pd_remark) !== c.pd_remark)) await pdcSave(sid);
+  pdcClose(sid);
+}
 async function pdcSave(sid){
   if(PDC.busy) return;
   const noti = document.querySelector(`[data-pdcnoti="${sid}"]`), rem = document.querySelector(`[data-pdcremark="${sid}"]`); if(!noti || !rem) return;
@@ -266,6 +282,7 @@ document.addEventListener("click", e => {
   else if(cl) pdcClose(cl.dataset.pdcclose);
   else if(ro) pdcReopen(ro.dataset.pdcreopen);
   else if(sv) pdcSave(sv.dataset.pdcsave);
+  else if(e.target.closest("[data-pdcqclose]")) pdcQuickClose(e.target.closest("[data-pdcqclose]").dataset.pdcqclose);
 });
 document.querySelector('nav.tabs [data-tab="pd"]').addEventListener("click", () => { if(PDC.mode !== "q" && !PDC.busy && !Object.keys(PDC.files).length) pdcBrowse(); });  // เปิดแท็บ = แสดงรายการเคสเลย
 // บัญชี PD: เข้าระบบแล้วไปแท็บ PD ทันที (ใส่เลข Noti ได้เลย) · เรียกจากขั้นตอนเปิดหน้าเว็บหลังเข้าสู่ระบบ

@@ -112,3 +112,9 @@ html body .zgrid.pdn-grid .zbtn.fc.pdn-ok{border:2.5px solid #16a34a!important;b
 #pdStat{display:none!important}
 /* การ์ดที่ไม่มีเคสเลย: ไม่แสดงแถบ 0/0 (ซ่อนแต่เว้นที่ไว้ ปุ่ม Open ยังตรงแนวกับการ์ดอื่น) */
 html body .zgrid.pdn-grid .zbtn.fc .zrow.pdn-none{visibility:hidden}
+/* ปุ่มบันทึก Noti / Remark + ปุ่มปิดเคส วางคู่กัน */
+.pdc-ebtn{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pdc-ebtn .btn.pdc-qclose{background:var(--green-600,#16a34a);color:#fff;border-color:transparent;font-weight:800}
+.pdc-ebtn .btn.pdc-qclose:disabled{background:var(--slate-400)}
+.cbx.pdc-flash{animation:pdcflash 1.4s ease}
+@keyframes pdcflash{0%,60%{background:#fef3c7;box-shadow:0 0 0 3px #fbbf24;border-radius:12px}100%{background:transparent;box-shadow:none}}
