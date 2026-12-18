@@ -75,6 +75,12 @@ function chemZones(deck, src){
 const zLabel = z => z.chem ? (z.cdeck && z.cdeck !== "pc" ? deckName(z.cdeck) + " · " : "") + z.name : deckOf(z) === "pc" ? z.name : deckName(deckOf(z)) + " · " + z.name;
 let curSub = null;    // กลุ่มย่อยในหัวข้อ เช่น "WH" (WH1, WH5, ...)
 let curGroup = null;  // "pc" / "gmp" = กำลังดูพื้นที่ในหัวข้อนั้น (null = หน้าเลือกหัวข้อ)
+let curList = null;   // ในพื้นที่ที่มีหัวข้อลูกค้า: null = หน้าเลือกเมนู · "gen" = Check List ทั่วไป · "cust" = Check List ลูกค้า (MARS, Smucker, Weruva)
+let inSubList = false;  // กำลังดู Check List ทั่วไป / ลูกค้า ของพื้นที่ที่มีทั้งสองเมนู (ปุ่มย้อนกลับ → หน้าเลือกเมนู)
+let curCust = "";     // Check List ลูกค้า: กรองเฉพาะลูกค้าเดียว (ว่าง = ทุกลูกค้า)
+/* Check List ลูกค้า = หัวข้อที่มีป้ายลูกค้า (หัวข้อเดียวกับใน Check List ทั่วไป · ผลตรวจชุดเดียวกัน ส่งที่เมนูไหนก็ขึ้นทั้งสองเมนู) */
+const CUST_MENU = ["MARS", "Smucker", "Weruva"];  // ลำดับที่แสดงในเมนูลูกค้า
+const isCustItem = it => !!it && !it.extra && custList(it.cust).length > 0;
 let curZone = null, viewRound = null, filter = "pending", sortMode = store.get("pc_sort","default");
 let sheetItem = null, sheetStatus = "ปกติ", pages = [];
 

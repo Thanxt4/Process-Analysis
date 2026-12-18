@@ -11,7 +11,7 @@ async function prOvLoad(L){
   if(end > CFG.current_round) end = CFG.current_round;
   if(daysBetween(start, end) > 61) start = shiftDay(end, -61);  // ตารางรายวันยาวสุด ~2 เดือน
   if(start > end) start = end;
-  const cq = PR.cust ? "&cust=" + encodeURIComponent(PR.cust) : "";
+  const cq = prCustQ() ? "&cust=" + encodeURIComponent(prCustQ()) : "";
   let H; try{ H = await api(`/api/heatmap?start=${start}&end=${end}${cq}`); }catch{ return []; }
   // ตัดวันอาทิตย์ออก (เหมือน Dashboard)
   const keep = H.rounds.map((r, i) => [r, i]).filter(([r]) => new Date(r + "T00:00:00").getDay() !== 0).map(([, i]) => i);

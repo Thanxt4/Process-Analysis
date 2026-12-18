@@ -29,8 +29,13 @@ def api_heatmap(days: int = Query(14, ge=3, le=62), start: Optional[str] = None,
             pass
     # เลือกลูกค้า: นับเฉพาะหัวข้อของลูกค้านั้น (รวมหัวข้อที่เป็นของทั้งสองลูกค้า)
     # any = ลูกค้าทั้งหมด (ไม่รวมหัวข้อที่ไม่มีลูกค้า) · none = เฉพาะหัวข้อที่ไม่มีลูกค้า
+    # only:ชื่อลูกค้า = เฉพาะหัวข้อของลูกค้านั้นอย่างเดียว (ไม่รวมหัวข้อที่ใช้หลายลูกค้า)
+    only = cust[5:] if cust.startswith("only:") and cust[5:] in CUSTOMERS else ""
+    if cust.startswith("only:") and not only:
+        cust = ""
     has_cust = lambda it: bool(_cust_list(it.get("cust")))
-    cust_ok = (lambda it: True) if cust not in CUST_FILTERS else \
+    cust_ok = (lambda it: _cust_list(it.get("cust")) == [only]) if only else \
+        (lambda it: True) if cust not in CUST_FILTERS else \
         has_cust if cust == "any" else (lambda it: not has_cust(it)) if cust == "none" else \
         (lambda it: cust in _cust_list(it.get("cust")))
     zones = []
@@ -96,7 +101,7 @@ def api_heatmap(days: int = Query(14, ge=3, le=62), start: Optional[str] = None,
                     pdstat["overdue"] += 1
                 elif due and due <= (cur + timedelta(days=3)).isoformat():
                     pdstat["soon"] += 1
-    return {"rounds": rounds, "current": cur.isoformat(), "zones": zones, "extras": extras, "pdstat": pdstat, "cust": cust if cust in CUST_FILTERS else ""}
+    return {"rounds": rounds, "current": cur.isoformat(), "zones": zones, "extras": extras, "pdstat": pdstat, "cust": cust if cust in CUST_FILTERS or only else ""}
 
 
 def plant_of_zone(zid) -> str:
