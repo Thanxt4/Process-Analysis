@@ -6,6 +6,17 @@
 # แท็บ PD แสดงเฉพาะเคสตั้งแต่วันที่เริ่มใช้งาน (18 ธ.ค. 2569) เป็นต้นไป · เปลี่ยนได้ด้วย PD_SINCE=YYYY-MM-DD ใน settings_local.bat
 PD_SINCE = (os.environ.get("PD_SINCE") or "2026-12-18").strip()[:10]
 
+_PD_SKIP_RE = re.compile(r"\bWH\d*\b|warehouse", re.I)
+
+
+def _pd_ok(aid) -> bool:
+    """เคสที่แสดงในแท็บ PD: หัวข้อของโรงงานผู้ใช้ และไม่ใช่พื้นที่คลังสินค้า (WH / Warehouse ทั้ง GMP และ Process Control)"""
+    if not item_in_fac(aid):
+        return False
+    zid = (ITEM_MAP.get(aid) or {}).get("zone_id", "")
+    z = next((x for x in AREAS["zones"] if x.get("id") == zid), None) or {}
+    return not (str(z.get("sub") or "").strip().upper() == "WH" or _PD_SKIP_RE.search(str(z.get("name") or "")))
+
 
 def _pd_case(r: dict) -> dict:
     it = ITEM_MAP.get(r["area_id"], {})
@@ -80,14 +91,14 @@ def api_pd_case(request: Request, q: str = ""):
         rows = [dict(r) for r in con.execute(
             f"SELECT * FROM submissions WHERE status='พบปัญหา' AND round_date>=? AND ({noti}=? OR {code}=? OR case_no=?) ORDER BY created_at DESC LIMIT 60",
             (PD_SINCE, key, code_key, num))]
-        rows = [r for r in rows if item_in_fac(r["area_id"])]
+        rows = [r for r in rows if _pd_ok(r["area_id"])]
         if not rows and len(key) >= 3:  # ค้นบางส่วน
             esc_ = lambda t: t.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
             like, like_code = "%" + esc_(key) + "%", "%" + esc_(key.replace("-", "")) + "%"
             rows = [dict(r) for r in con.execute(
                 f"SELECT * FROM submissions WHERE status='พบปัญหา' AND round_date>=? AND ({code} LIKE ? ESCAPE '\\' OR {noti} LIKE ? ESCAPE '\\') "
                 "ORDER BY created_at DESC LIMIT 200", (PD_SINCE, like_code, like))]
-            rows = [r for r in rows if item_in_fac(r["area_id"])]
+            rows = [r for r in rows if _pd_ok(r["area_id"])]
     if not rows:  # ไม่ใช่เลขเคส / เลข Noti → ค้นจากหัวข้อ / รายละเอียดของเคส (พิมพ์หลายคำ = ต้องมีครบทุกคำ)
         terms = [t for t in str(q or "").lower().split() if t][:8]
         if terms and sum(len(t) for t in terms) >= 2:
@@ -95,7 +106,7 @@ def api_pd_case(request: Request, q: str = ""):
                 cand = [dict(r) for r in con.execute("SELECT * FROM submissions WHERE status='พบปัญหา' AND round_date>=? ORDER BY created_at DESC LIMIT 3000", (PD_SINCE,))]
             hit = []
             for r in cand:
-                if item_in_fac(r["area_id"]):
+                if _pd_ok(r["area_id"]):
                     hay = _pd_hay(r)
                     if all(t in hay for t in terms):
                         hit.append(r)
@@ -128,7 +139,7 @@ def api_pd_cases(request: Request, deck: str = "", plant: str = "", state: str =
     aset = {a for a in str(aids or "").split(",") if a} if aids else None  # การ์ดพื้นที่ในแท็บ PD: เฉพาะหัวข้อของพื้นที่นั้น
     out, plants, cnt = [], set(), {"open": 0, "closed": 0}
     for r in rows:
-        if not item_in_fac(r["area_id"]):
+        if not _pd_ok(r["area_id"]):
             continue
         dk, pl = _pd_zone_info(r["area_id"])
         if pl:
@@ -160,7 +171,7 @@ def api_pd_case_counts(request: Request):
     by = {}
     for r in rows:
         r = dict(r)
-        if not item_in_fac(r["area_id"]):
+        if not _pd_ok(r["area_id"]):
             continue
         if r["area_id"] not in by:
             by[r["area_id"]] = [0, 0, (ITEM_MAP.get(r["area_id"]) or {}).get("zone_id", ""), _pd_zone_info(r["area_id"])[0]]
