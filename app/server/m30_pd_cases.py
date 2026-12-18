@@ -3,8 +3,8 @@
 # สถานะ "ปิดแล้ว" เก็บใน submissions.pd_reply = {"closed": true, "by": ชื่อบัญชีที่ถ่ายรูปปิดเคส, "by_id": รหัสพนักงาน, "dept": PD/QC, "at", "photos": [ไฟล์รูป/วิดีโอ]}
 # (รูปของ QC อยู่ที่ตาราง images เหมือนเดิม) · ปิด / เปิดเคสอีกครั้งได้ทั้งแผนก PD และ QC (QC ปิดเคสเองได้) · ใส่ Noti / Remark เฉพาะ PD
 
-# แท็บ PD แสดงเฉพาะเคสตั้งแต่วันที่เริ่มใช้งาน (16 ธ.ค. 2569) เป็นต้นไป · เปลี่ยนได้ด้วย PD_SINCE=YYYY-MM-DD ใน settings_local.bat
-PD_SINCE = (os.environ.get("PD_SINCE") or "2026-12-16").strip()[:10]
+# แท็บ PD แสดงเฉพาะเคสตั้งแต่วันที่เริ่มใช้งาน (18 ธ.ค. 2569) เป็นต้นไป · เปลี่ยนได้ด้วย PD_SINCE=YYYY-MM-DD ใน settings_local.bat
+PD_SINCE = (os.environ.get("PD_SINCE") or "2026-12-18").strip()[:10]
 
 
 def _pd_case(r: dict) -> dict:
