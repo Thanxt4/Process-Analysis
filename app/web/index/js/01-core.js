@@ -80,7 +80,6 @@ let inSubList = false;  // กำลังดู Check List ทั่วไป /
 let curCust = "";     // Check List ลูกค้า: กรองเฉพาะลูกค้าเดียว (ว่าง = ทุกลูกค้า)
 /* Check List ลูกค้า = หัวข้อที่มีป้ายลูกค้า (หัวข้อเดียวกับใน Check List ทั่วไป · ผลตรวจชุดเดียวกัน ส่งที่เมนูไหนก็ขึ้นทั้งสองเมนู) */
 const CUST_MENU = ["MARS", "Smucker", "Weruva"];  // ลำดับที่แสดงในเมนูลูกค้า
-const isCustItem = it => !!it && !it.extra && custList(it.cust).length > 0;
 let curZone = null, viewRound = null, filter = "pending", sortMode = store.get("pc_sort","default");
 let sheetItem = null, sheetStatus = "ปกติ", pages = [];
 

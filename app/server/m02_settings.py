@@ -475,6 +475,83 @@ def _migrate_title_v1():
     AREAS, ITEM_MAP = load_areas()
 
 
+# ---- Check List ลูกค้า (MARS, Smucker, Weruva) = สำเนาหัวข้อ เก็บแยกใน zone["citems"] (Check List ทั่วไป = zone["items"])
+# สำเนาแต่ละข้อลิงก์กับหัวข้อใน Check List ทั่วไป: links = [id หัวข้อทั่วไป, ...]
+# → ผลตรวจที่ส่งจากเมนูไหนก็บันทึกที่หัวข้อทั่วไปที่ลิงก์ไว้ (ข้อมูลชุดเดียว · เลขเคสเดียว · ไม่นับซ้ำ)
+# สำเนาแก้ชื่อ / เลขที่ / ลำดับ / ลูกค้า ได้เอง ไม่กระทบ Check List ทั่วไป
+def clean_citems(raw, valid_ids: dict, new_id) -> list:
+    """ตรวจรายการสำเนาจากหน้าแก้ไข · valid_ids = {id หัวข้อทั่วไปที่ลิงก์ได้: หัวข้อ} · ลิงก์ที่หัวข้อถูกลบแล้ว → ตัดทิ้ง"""
+    out, seen = [], set()
+    for c in raw if isinstance(raw, list) else []:
+        if not isinstance(c, dict):
+            continue
+        links = []
+        for l in c.get("links") or []:
+            if l in valid_ids and l not in links:
+                links.append(l)
+        if not links:
+            continue
+        first = valid_ids[links[0]]
+        cust = _cust_norm(c.get("cust")) or _cust_norm(first.get("cust"))
+        if not cust:
+            continue
+        cid = c.get("id") if isinstance(c.get("id"), str) and c["id"].startswith("C") and c["id"] not in seen else new_id("C")
+        seen.add(cid)
+        no = str(c.get("no") if c.get("no") is not None else "").strip()[:8]
+        name = str(c.get("name") or "").strip()[:200] or first.get("name", "")
+        row = {"id": cid, "links": links, "no": int(no) if no.isdigit() else (no or first.get("no", "-")), "name": name, "cust": cust}
+        proc = str(c.get("proc") if c.get("proc") is not None else first.get("proc") or "").strip()
+        if proc in process_tags():
+            row["proc"] = proc
+        out.append(row)
+    return out
+
+
+def clink_cust(zones=None) -> dict:
+    """id หัวข้อทั่วไป → ลูกค้าของสำเนาใน Check List ลูกค้าที่ลิงก์อยู่"""
+    m = {}
+    for z in zones if zones is not None else AREAS["zones"]:
+        for c in z.get("citems") or []:
+            for l in c.get("links") or []:
+                m.setdefault(l, []).extend(_cust_list(c.get("cust")))
+    return m
+
+
+def eff_cust(it, cmap) -> str:
+    """ลูกค้าของหัวข้อ = ป้ายลูกค้าของหัวข้อเอง + ลูกค้าของสำเนาที่ลิงก์อยู่ (ใช้กรอง/Present ตามลูกค้า)"""
+    if not it or it.get("extra"):
+        return ""
+    got = set(_cust_list(it.get("cust"))) | set(cmap.get(it.get("id"), []))
+    return _cust_norm(",".join(c for c in CUSTOMERS if c in got))
+
+
+def _migrate_cust_checklist_v1():
+    """ครั้งเดียว: คัดลอกหัวข้อที่มีป้ายลูกค้า (MARS, Smucker, Weruva) ของแต่ละพื้นที่ ไปเป็น Check List ลูกค้า (zone["citems"])
+    สำเนาลิงก์กับหัวข้อเดิม (ผลตรวจชุดเดียวกัน) · สำรองไฟล์ areas.json ก่อนบันทึก · พื้นที่ที่มี citems อยู่แล้วไม่แตะ"""
+    global AREAS, ITEM_MAP
+    if AREAS.get("cust_checklist_v1"):
+        return
+    n = 0
+    for z in AREAS["zones"]:
+        if z.get("hidden") or "citems" in z:
+            continue
+        cs = []
+        for it in z["items"]:
+            if it.get("extra") or it.get("removed") or (it.get("hidden") and not it.get("paused")) or not _cust_list(it.get("cust")):
+                continue
+            row = {"id": "C" + str(it["id"]), "links": [it["id"]], "no": it.get("no", "-"), "name": it.get("name", ""), "cust": _cust_norm(it.get("cust"))}
+            if it.get("proc"):
+                row["proc"] = it["proc"]
+            cs.append(row)
+        if cs:
+            z["citems"] = cs
+            n += len(cs)
+    AREAS["cust_checklist_v1"] = True
+    print(f"[areas] คัดลอกหัวข้อลูกค้าไป Check List ลูกค้า {n} หัวข้อ (ลิงก์กับหัวข้อเดิม)", flush=True)
+    _save_areas(AREAS, "cust_checklist_v1")
+    AREAS, ITEM_MAP = load_areas()
+
+
 def clean_qty_cfg(q):
     """ตั้งค่าช่องนับจำนวนของหัวข้อ: {unit, label, rooms[]}"""
     if not isinstance(q, dict):

@@ -53,7 +53,7 @@ function prCols(){
   ];
 }
 const PRV = (c, x) => String(c.v(x) ?? "");
-/* Present สไลด์: แสดงเฉพาะหัวข้อที่มีป้ายลูกค้า (หัวข้อเดียวกับใน Check List ทั่วไป ข้อมูลชุดเดียวกัน) · ติ๊กออกได้เพื่อดูทุกหัวข้อ */
+/* Present สไลด์: แสดงเฉพาะหัวข้อลูกค้า (มีป้ายลูกค้า หรือลิงก์กับ Check List ลูกค้า · ข้อมูลชุดเดียวกัน) · ติ๊กออกได้เพื่อดูทุกหัวข้อ */
 const prSlideCust = () => PR.view === "slide" && !PR.slideAll;
 // ตัวเลือกลูกค้า: "" ทั้งหมด · any ทุกลูกค้า · none ไม่มีลูกค้า · ชื่อลูกค้า = หัวข้อที่มีลูกค้านั้น · only:ชื่อ = หัวข้อของลูกค้านั้นอย่างเดียว
 const prCustOk = (v, cust) => { if(!v) return true; const L = custList(cust);
@@ -181,7 +181,7 @@ function prDrawPick(L0){
 }
 // แถบเลือก: Present เฉพาะหัวข้อลูกค้า (ค่าเริ่มต้น) หรือทุกหัวข้อ
 function prSlideCustBar(){
-  return `<label class="pr-slcust"><input type="checkbox" data-prslcust="1" ${PR.slideAll ? "" : "checked"}><span><b>Present เฉพาะหัวข้อลูกค้า</b> (${CUST_MENU.join(", ")}) · หัวข้อเดียวกับใน Check List ทั่วไป จึงไม่แสดงซ้ำ · ติ๊กออกเพื่อแสดงทุกหัวข้อ</span></label>`;
+  return `<label class="pr-slcust"><input type="checkbox" data-prslcust="1" ${PR.slideAll ? "" : "checked"}><span><b>Present เฉพาะหัวข้อลูกค้า</b> (${CUST_MENU.join(", ")}) · Check List ลูกค้าลิงก์ข้อมูลกับ Check List ทั่วไป จึงไม่แสดงซ้ำ · ติ๊กออกเพื่อแสดงทุกหัวข้อ</span></label>`;
 }
 // ลำดับสไลด์: GMP ก่อน → Process Control → Retort · ในแต่ละหมวดเรียงตามกระบวนการ (ไม่ระบุกระบวนการต่อท้าย) · หัวข้อเพิ่มเติมไว้หลังสุดของหมวด
 function prSlideSort(L){

@@ -94,8 +94,8 @@ function renderForm(){
   if(!curZone) return;
   const z = FS().zones.find(z=>z.id===curZone) || DECK_LIST.flatMap(g => chemZones(g.key)).find(z=>z.id===curZone);
   if(!z){ curZone = null; return renderForm(); }
-  // พื้นที่ที่มีหัวข้อลูกค้า → เลือกเมนูก่อน: Check List ทั่วไป / Check List ลูกค้า (MARS, Smucker, Weruva)
-  const czItems = z.items.filter(isCustItem), hasCust = czItems.length > 0;
+  // พื้นที่ที่มี Check List ลูกค้า (สำเนาหัวข้อ MARS, Smucker, Weruva ที่ลิงก์กับหัวข้อทั่วไป) → เลือกเมนูก่อน
+  const czItems = z.citems || [], hasCust = czItems.length > 0;
   if(!hasCust) curList = null;
   const view = hasCust ? curList : "gen";
   inSubList = hasCust && !!view;
@@ -113,7 +113,7 @@ function renderForm(){
       <span class="lp-go">›</span></button>`;
     $("#itemList").innerHTML = `<div class="lpicks">${card("gen", "gen", "Check List ทั่วไป", "ทุกหัวข้อของพื้นที่นี้", gd, gt, z.items.filter(it => !it.extra).length)}
       ${card("cust", "cust", "Check List ลูกค้า", `${cs.map(c => `<span class="ctag c-${c.toLowerCase()}">${esc(c)}</span>`).join(" ")}`, cd, ct, czItems.length)}</div>
-      <p class="lp-note">หัวข้อลูกค้าเป็นหัวข้อเดียวกับใน Check List ทั่วไป · ส่งผลตรวจที่เมนูไหนก็ขึ้นทั้งสองเมนู</p>`;
+      <p class="lp-note">Check List ลูกค้าเป็นสำเนาหัวข้อที่ลิงก์กับ Check List ทั่วไป · ส่งผลตรวจที่เมนูไหนก็ขึ้นทั้งสองเมนู และนับเป็นเคสเดียว</p>`;
     return;
   }
   let list = z.items;
@@ -134,7 +134,7 @@ function renderForm(){
     const hasG = !!String((CFG.zones.flatMap(z => z.items).find(x => x.id === it.id) || {}).guide || "").trim();
     const sub = (it.checked ? `${esc(it.last_inspector)} · ${hm(it.last_time)} น.${it.images?` · รูป ${it.images}`:""}` : "แตะเพื่อกรอกผลการตรวจ") + (hasG ? ` <span class="gmark">${ic("book", 13)} มีวิธีตรวจ</span>` : "");
     return `<button class="item" data-a="${it.id}"><span class="mark ${cls}">${it.issue?"!":it.checked?"✓":""}</span>
-      <span class="t"><b><span class="no">${it.no}</span>${esc(it.name)}${procTag(it)}</b><span>${it._src ? `<em class="chsrc">${esc(it._src)}</em> · ` : ""}${sub}</span></span>${pill}</button>`;
+      <span class="t"><b><span class="no">${it.no}</span>${esc(it.name)}${procTag(it)}${it.cid ? custTag(it) : ""}</b><span>${it._src ? `<em class="chsrc">${esc(it._src)}</em> · ` : ""}${it.cid && it.src_name && it.src_name !== it.name ? `<em class="chsrc">${ic("link", 12)} ${esc(it.src_name)}</em> · ` : ""}${sub}</span></span>${pill}</button>`;
   }).join(""));
 }
 /* การ์ด Retort Analysis: หน้าบันทึกปัญหา Retort + วิเคราะห์ (หน้าแยก /retort.html) */

@@ -27,25 +27,38 @@ function edTools(){
       <select id="edSort" aria-label="เรียงพื้นที่"><option value="orig" ${ED.sort === "orig" ? "selected" : ""}>เรียงพื้นที่: ลำดับเดิม</option><option value="name" ${ED.sort === "name" ? "selected" : ""}>เรียงพื้นที่: ชื่อ ก → ฮ</option><option value="count" ${ED.sort === "count" ? "selected" : ""}>เรียงพื้นที่: หัวข้อมาก → น้อย</option></select></div>
     <div class="edt-r"><input type="search" id="edQ" value="${esc(ED.q)}" placeholder="ค้นหาหัวข้อ / เลขลำดับ / กระบวนการ" autocomplete="off"><span class="edt-n" id="edN"></span></div>`;
 }
-/* ----- คอลัมน์ "Check List ลูกค้า": หัวข้อที่ติดป้ายลูกค้า = อยู่ใน Check List ลูกค้าด้วย (หัวข้อเดียวกัน ผลตรวจชุดเดียวกัน)
-   หัวข้อที่ยังไม่มีลูกค้า: เลือกว่าเป็นหัวข้อเดียวกับ Check List ของลูกค้าไหน แล้วกด "ส่งไป Check List ลูกค้า" (ลิงก์ข้อมูล ไม่สร้างหัวข้อซ้ำ) ----- */
+/* ----- Check List ลูกค้า (MARS, Smucker, Weruva) = สำเนาหัวข้อ เก็บแยกใน z.citems · แต่ละข้อลิงก์กับหัวข้อใน Check List ทั่วไป (links)
+   ผลตรวจที่ส่งจากเมนูไหนก็บันทึกที่หัวข้อทั่วไปที่ลิงก์ไว้ (ข้อมูลชุดเดียว เคสเดียว) · สำเนาแก้ชื่อ/เลขที่/ลำดับ/ลูกค้าได้เอง ----- */
 const edKey = t => edNorm(t).replace(/^\d+[.)\s]*/, "").replace(/[\s.,:;()\-–—]+/g, "");
-function edTwin(z, it){  // หัวข้อชื่อเดียวกันที่มีป้ายลูกค้าแล้ว (พื้นที่เดียวกันก่อน แล้วพื้นที่อื่นในหมวดเดียวกัน)
-  const k = edKey(it.name); if(!k) return null; const dk = z.deck || "pc";
-  const hit = zz => zz.items.find(x => x !== it && !x.extra && custList(x.cust).length && edKey(x.name) === k);
-  const same = hit(z); if(same) return {z, it: same};
-  for(const zz of editZones){ if(zz === z || (zz.deck || "pc") !== dk) continue; const h = hit(zz); if(h) return {z: zz, it: h}; }
-  return null;
-}
+const edCit = z => (z.citems = Array.isArray(z.citems) ? z.citems : []);
+const edCitLbl = c => `ข้อ ${c.no ?? ""} ${c.name || ""}`.trim();
 function edLinkCell(z, it){
-  const L = custList(it.cust);
-  if(L.length) return `<div class="e-link on" title="หัวข้อนี้แสดงทั้งใน Check List ทั่วไป และ Check List ลูกค้า (ผลตรวจชุดเดียวกัน)"><span>${ic("link", 14)} อยู่ใน Check List ลูกค้า <b>${esc(L.join(", "))}</b></span><button type="button" class="e-unlink" title="เอาออกจาก Check List ลูกค้า (ยังอยู่ใน Check List ทั่วไป)">ยกเลิกลิงก์</button></div>`;
-  const tw = edTwin(z, it), pre = it._lc != null ? it._lc : tw ? custVal(custList(tw.it.cust)) : "";
-  const opts = [["", "— ไม่มีใน Check List ลูกค้า —"]].concat(CUST_MENU.map(c => [c, c]));
-  if(pre && !opts.some(([v]) => v === pre)) opts.push([pre, custTxt(pre)]);
-  return `<div class="e-link"><label><span>เป็นหัวข้อเดียวกับ Check List ลูกค้า</span><select class="e-lcust" aria-label="เป็นหัวข้อเดียวกับ Check List ลูกค้าไหน">${opts.map(([v, l]) => `<option value="${esc(v)}" ${v === pre ? "selected" : ""}>${esc(l)}</option>`).join("")}</select></label>
-    <button type="button" class="e-send" ${pre ? "" : "disabled"} title="ส่งหัวข้อนี้ไปอยู่ใน Check List ลูกค้าที่เลือก (ลิงก์ข้อมูลกัน)">${ic("link", 13)} ส่งไป Check List ลูกค้า</button>
-    ${tw ? `<small class="e-twin">ชื่อเดียวกับ ${esc(tw.z.name || "")} ข้อ ${esc(tw.it.no)} (${esc(custText(tw.it))})</small>` : ""}</div>`;
+  if(!it.id) return `<div class="e-link"><small class="e-twin">กด บันทึกการแก้ไข ก่อน แล้วจึงส่งหัวข้อนี้ไป Check List ลูกค้าได้</small></div>`;
+  const C = edCit(z), linked = C.filter(c => (c.links || []).includes(it.id));
+  if(linked.length) return `<div class="e-link on" title="ผลตรวจของหัวข้อนี้แสดงที่ Check List ลูกค้าด้วย (บันทึกครั้งเดียว นับเคสเดียว)"><span>${ic("link", 14)} ลิงก์กับ Check List ลูกค้า</span>
+    ${linked.map(c => `<b>${esc(edCitLbl(c))} <span class="ctag c-${custKey(c).toLowerCase()}">${esc(custText(c))}</span></b>`).join("")}
+    <button type="button" class="e-unlink" title="เลิกลิงก์ (หัวข้อในทั้งสอง Check List ยังอยู่ · ผลตรวจเดิมไม่หาย)">ยกเลิกลิงก์</button></div>`;
+  const k = edKey(it.name), twin = k ? C.find(c => edKey(c.name) === k) : null, own = custVal(custList(it.cust));
+  const pre = it._lc != null ? it._lc : twin ? "link:" + C.indexOf(twin) : own ? "new:" + own : "";
+  const opt = (v, l) => `<option value="${esc(v)}" ${v === pre ? "selected" : ""}>${esc(l)}</option>`;
+  return `<div class="e-link"><label><span>เป็นหัวข้อเดียวกับ Check List ลูกค้า</span><select class="e-lcust" aria-label="ส่งหัวข้อนี้ไป Check List ลูกค้า">${opt("", "— ไม่มีใน Check List ลูกค้า —")}
+      ${C.length ? `<optgroup label="ลิงก์กับหัวข้อที่มีใน Check List ลูกค้า">${C.map((c, ci) => opt("link:" + ci, `${edCitLbl(c)} (${custText(c)})`)).join("")}</optgroup>` : ""}
+      <optgroup label="คัดลอกเป็นหัวข้อใหม่ใน Check List ลูกค้า">${(own && !CUST_MENU.includes(own) ? [own] : []).concat(CUST_MENU).map(c => opt("new:" + c, `ใหม่ · ${custTxt(c)}`)).join("")}</optgroup></select></label>
+    <button type="button" class="e-send" ${pre ? "" : "disabled"} title="ส่งข้อมูลหัวข้อนี้ไป Check List ลูกค้า (ลิงก์ข้อมูลกัน)">${ic("link", 13)} ส่งไป Check List ลูกค้า</button>
+    ${twin ? `<small class="e-twin">ชื่อเดียวกับ ${esc(edCitLbl(twin))} ใน Check List ลูกค้า (${esc(custText(twin))})</small>` : ""}</div>`;
+}
+// รายการ Check List ลูกค้าของพื้นที่ (ใต้ Check List ทั่วไป)
+function edCitBlock(z, zi){
+  const C = edCit(z), name = id => { const g = z.items.find(x => x.id === id); return g ? `ข้อ ${g.no} ${g.name}` : "(หัวข้อถูกลบ)"; };
+  return `<div class="ecl"><div class="ecl-h">${ic("users", 15)} <b>Check List ลูกค้า</b> <span>สำเนาหัวข้อ MARS, Smucker, Weruva · ${C.length} หัวข้อ · ผลตรวจมาจากหัวข้อใน Check List ทั่วไปที่ลิงก์ไว้</span></div>
+    ${C.length ? C.map((c, ci) => `<div class="ecr" data-z="${zi}" data-c="${ci}">
+      <input type="text" class="e-cno" value="${esc(c.no ?? "")}" placeholder="ลำดับ">
+      <textarea class="e-cname" rows="1" placeholder="ชื่อหัวข้อใน Check List ลูกค้า">${esc(c.name || "")}</textarea>
+      <button type="button" class="e-cust c-${custKey(c).toLowerCase()}" title="ลูกค้าของหัวข้อนี้ · แตะเพื่อติ๊กเลือก"><span>${esc(custText(c) || "เลือกลูกค้า")}</span><i>▾</i></button>
+      <div class="ecr-l">${ic("link", 13)} ลิงก์กับ ${(c.links || []).map(l => `<b>${esc(name(l))}</b>`).join(" · ") || "—"}</div>
+      <div class="acts"><button type="button" class="cup" ${ci === 0 ? "disabled" : ""} title="เลื่อนขึ้น">▲</button><button type="button" class="cdown" ${ci >= C.length - 1 ? "disabled" : ""} title="เลื่อนลง">▼</button>
+        <button type="button" class="cdel" title="เอาออกจาก Check List ลูกค้า (หัวข้อใน Check List ทั่วไปยังอยู่)"><svg class="ic" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></button></div>
+    </div>`).join("") : `<p class="ecl-empty">ยังไม่มีหัวข้อ · เลือกที่คอลัมน์ "Check List ลูกค้า" ของหัวข้อด้านบน แล้วกด ส่งไป Check List ลูกค้า</p>`}</div>`;
 }
 function edGrow(t){ t.style.height = "auto"; t.style.height = t.scrollHeight + 2 + "px"; }
 function renderEditor(){
@@ -78,7 +91,7 @@ function renderEditor(){
       <input type="text" class="e-sub" value="${esc(z.sub || "")}" placeholder="กลุ่มย่อย เช่น WH" title="พื้นที่ที่ใส่กลุ่มย่อยเดียวกัน จะรวมเป็นการ์ดเดียว กดแล้วเห็นจุดย่อยข้างใน">
       <button type="button" class="zcopy" title="คัดลอกพื้นที่นี้ (พร้อมรายการตรวจ)"><svg class="ic" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button>
       <button type="button" class="del zdel" title="ลบพื้นที่นี้"><svg class="ic" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></button></div>
-      ${rows}<button type="button" class="additem">＋ เพิ่มรายการ</button></div>`;
+      ${rows}<button type="button" class="additem">＋ เพิ่มรายการ</button>${(z.deck || "pc") === "retort" ? "" : edCitBlock(z, zi)}</div>`;
   };
   const sect = (deck, title) => `<div class="ed-grp"><span>${title}</span><span class="ed-bulk">ลูกค้าทุกหัวข้อ: <button type="button" data-bulk="${deck}" data-v="">ไม่มีลูกค้า</button><button type="button" data-bulk="${deck}" data-v="${BOTH}">${BOTH_CUST}</button><button type="button" data-bulk="${deck}" data-v="Weruva,Smucker,MARS">Weruva, Smucker, MARS</button></span><span class="ed-bulk"><button type="button" data-psort="${deck}" title="${esc((CFG.process_tags || []).join(" → "))}">เรียงตามกระบวนการ</button></span></div>` +
     editZones.map((z, zi) => ({z, zi})).filter(({z, zi}) => (z.deck || "pc") === deck && (ED.zone === "all" || String(ED.zone) === String(zi)) && (!q || edNorm(z.name).includes(q) || z.items.some(hitIt)))
@@ -87,7 +100,7 @@ function renderEditor(){
     `<button type="button" class="btn ghost addpage addzone" data-deck="${deck}">＋ เพิ่มพื้นที่${deck==="pc"?"":" " + deckName(deck)}</button>`;
   const show = d => ED.deck === "all" || ED.deck === d;
   $("#editZones").innerHTML = (show("pc") ? sect("pc", "Process Control") : "") + (show("gmp") ? sect("gmp", "GMP") : "") + (show("retort") && editZones.some(z => z.deck === "retort") ? sect("retort", "Retort Analysis (แบบเก่า)") : "");
-  $("#editZones").querySelectorAll("textarea.e-name").forEach(edGrow);
+  $("#editZones").querySelectorAll("textarea.e-name,textarea.e-cname").forEach(edGrow);
   $("#edN").textContent = q || ED.zone !== "all" ? `แสดง ${shownN} หัวข้อ` : "";
 }
 $("#edTools").addEventListener("click", e => { const b = e.target.closest("[data-ed]"); if(!b) return; ED.deck = b.dataset.ed; ED.zone = "all"; store.set("pc_eddeck", ED.deck); renderEditor(); $("#editBg .sheet").scrollTop = 0; });
@@ -102,6 +115,9 @@ $("#editZones").addEventListener("input", e => {
   if(e.target.classList.contains("e-zname")) z.name = e.target.value;
   else if(e.target.classList.contains("e-owner")) z.owner = e.target.value;
   else if(e.target.classList.contains("e-sub")) z.sub = e.target.value;
+  else if(e.target.closest(".ecr")){ const c = edCit(z)[+e.target.closest(".ecr").dataset.c];
+    if(e.target.classList.contains("e-cno")) c.no = e.target.value;
+    else if(e.target.classList.contains("e-cname")){ if(/\n/.test(e.target.value)) e.target.value = e.target.value.replace(/\n+/g, " "); c.name = e.target.value; edGrow(e.target); } }
   else { const er = e.target.closest(".er"); const it = z.items[+er.dataset.i];
     if(e.target.classList.contains("e-no")) it.no = e.target.value;
     else if(e.target.classList.contains("e-proc")) it.proc = e.target.value;
@@ -159,7 +175,7 @@ document.addEventListener("keydown", e => { if(e.key === "Escape") custPopClose(
 $("#editZones").addEventListener("click", e => {
   const b = e.target.closest("button"); if(!b) return;
   if(b.dataset.resp != null){ const z = editZones[+b.dataset.resp]; if($("#custPop") && $("#custPop")._btn === b) custPopClose(); else respPopOpen(b, z); return; }
-  if(b.classList.contains("e-cust")){ const z = editZones[+b.closest(".ez").dataset.z], it = z.items[+b.closest(".er").dataset.i];
+  if(b.classList.contains("e-cust")){ const z = editZones[+b.closest(".ez").dataset.z], cr = b.closest(".ecr"), it = cr ? edCit(z)[+cr.dataset.c] : z.items[+b.closest(".er").dataset.i];
     if($("#custPop") && $("#custPop")._btn === b) custPopClose(); else { custPopOpen(b, it); $("#custPop")._btn = b; } return; }
   if(b.dataset.bulk != null){  // ตั้งลูกค้าของทุกหัวข้อในกลุ่มนี้ (ยังไม่บันทึกจนกว่าจะกด บันทึกการแก้ไข)
     let n = 0; editZones.forEach(z => { if((z.deck || "pc") === b.dataset.bulk) z.items.forEach(it => { if(!it.extra){ it.cust = b.dataset.v; n++; } }); });
@@ -189,14 +205,25 @@ $("#editZones").addEventListener("click", e => {
     if(pos<0) z.items.push(item); else z.items.splice(pos,0,item);
     renderEditor(); const inp = $("#editZones").querySelectorAll(`.ez[data-z="${zi}"] .e-name`); (pos<0?inp[inp.length-1]:inp[pos]).focus(); return;
   }
+  const cr = b.closest(".ecr");
+  if(cr){ const C = edCit(z), ci = +cr.dataset.c, c = C[ci];
+    if(b.classList.contains("cup") && ci > 0){ [C[ci - 1], C[ci]] = [C[ci], C[ci - 1]]; renderEditor(); }
+    if(b.classList.contains("cdown") && ci < C.length - 1){ [C[ci + 1], C[ci]] = [C[ci], C[ci + 1]]; renderEditor(); }
+    if(b.classList.contains("cdel") && confirm(`เอา "${c.name}" ออกจาก Check List ลูกค้า?\n(หัวข้อใน Check List ทั่วไปยังอยู่ · ผลตรวจเดิมไม่หาย)`)){ C.splice(ci, 1); renderEditor(); }
+    return; }
   const er = b.closest(".er"); if(!er) return; const ii = +er.dataset.i;
-  if(b.classList.contains("e-send")){ const it = z.items[ii], v = it._lc != null ? it._lc : (er.querySelector(".e-lcust") || {}).value;
-    if(!v) return; it.cust = custVal(custList(v)); delete it._lc; renderEditor();
-    toast(`ส่ง "${it.name}" ไป Check List ลูกค้า ${custText(it)} แล้ว · กด บันทึกการแก้ไข เพื่อยืนยัน`); return; }
-  if(b.classList.contains("e-unlink")){ const it = z.items[ii];
-    if(!confirm(`เอา "${it.name}" ออกจาก Check List ลูกค้า ${custText(it)}?\n(หัวข้อยังอยู่ใน Check List ทั่วไป · ผลตรวจเดิมไม่หาย)`)) return;
-    it.cust = ""; delete it._lc; renderEditor(); toast("ยกเลิกลิงก์แล้ว · กด บันทึกการแก้ไข เพื่อยืนยัน"); return; }
-  if(b.classList.contains("del")){ if(!z.items[ii].name || confirm(`ลบรายการ "${z.items[ii].name}"?`)){ z.items.splice(ii,1); renderEditor(); } }
+  if(b.classList.contains("e-send")){ const it = z.items[ii], v = it._lc != null ? it._lc : (er.querySelector(".e-lcust") || {}).value, C = edCit(z);
+    if(!v || !it.id) return;
+    if(v.startsWith("link:")){ const c = C[+v.slice(5)]; if(!c) return; c.links = (c.links || []).concat(it.id); delete it._lc; renderEditor();
+      toast(`ลิงก์ "${it.name}" กับ ${edCitLbl(c)} ใน Check List ลูกค้าแล้ว · กด บันทึกการแก้ไข เพื่อยืนยัน`); return; }
+    const cust = v.slice(4), nos = C.map(c => parseInt(c.no)).filter(n => !isNaN(n));
+    C.push({id: "", links: [it.id], no: nos.length ? Math.max(...nos) + 1 : 1, name: it.name, cust, proc: it.proc || ""}); delete it._lc; renderEditor();
+    toast(`คัดลอก "${it.name}" ไป Check List ลูกค้า ${custTxt(cust)} แล้ว (ลิงก์ข้อมูลกัน) · กด บันทึกการแก้ไข เพื่อยืนยัน`); return; }
+  if(b.classList.contains("e-unlink")){ const it = z.items[ii], C = edCit(z);
+    if(!confirm(`ยกเลิกลิงก์ "${it.name}" กับ Check List ลูกค้า?\n(ผลตรวจใหม่ของหัวข้อนี้จะไม่ขึ้นใน Check List ลูกค้า · สำเนาที่ไม่มีหัวข้อลิงก์เหลือจะถูกเอาออก)`)) return;
+    C.forEach(c => { c.links = (c.links || []).filter(l => l !== it.id); }); z.citems = C.filter(c => c.links.length); renderEditor(); toast("ยกเลิกลิงก์แล้ว · กด บันทึกการแก้ไข เพื่อยืนยัน"); return; }
+  if(b.classList.contains("del")){ if(!z.items[ii].name || confirm(`ลบรายการ "${z.items[ii].name}"?`)){ const gone = z.items[ii].id; z.items.splice(ii,1);
+    if(gone){ edCit(z).forEach(c => { c.links = (c.links || []).filter(l => l !== gone); }); z.citems = z.citems.filter(c => c.links.length); } renderEditor(); } }
   if(b.classList.contains("hidet")){ const it = z.items[ii]; it.paused = !it.paused; renderEditor();
     toast(it.paused ? `ซ่อน "${it.name}" · กด บันทึกการแก้ไข เพื่อยืนยัน` : `แสดง "${it.name}" อีกครั้ง · กด บันทึกการแก้ไข เพื่อยืนยัน`); return; }
   if(b.classList.contains("guidet")){ const it = z.items[ii]; it._gopen = !it._gopen || !!it.guide; renderEditor();

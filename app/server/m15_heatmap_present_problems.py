@@ -33,11 +33,13 @@ def api_heatmap(days: int = Query(14, ge=3, le=62), start: Optional[str] = None,
     only = cust[5:] if cust.startswith("only:") and cust[5:] in CUSTOMERS else ""
     if cust.startswith("only:") and not only:
         cust = ""
-    has_cust = lambda it: bool(_cust_list(it.get("cust")))
-    cust_ok = (lambda it: _cust_list(it.get("cust")) == [only]) if only else \
+    cmap = clink_cust()  # ลูกค้าของหัวข้อ = ป้ายของหัวข้อเอง + สำเนาใน Check List ลูกค้าที่ลิงก์อยู่
+    cl = lambda it: _cust_list(eff_cust(it, cmap))
+    has_cust = lambda it: bool(cl(it))
+    cust_ok = (lambda it: cl(it) == [only]) if only else \
         (lambda it: True) if cust not in CUST_FILTERS else \
         has_cust if cust == "any" else (lambda it: not has_cust(it)) if cust == "none" else \
-        (lambda it: cust in _cust_list(it.get("cust")))
+        (lambda it: cust in cl(it))
     zones = []
     for z in fac_zones():
         visible = not z.get("hidden")
@@ -304,6 +306,7 @@ def api_problems(start: Optional[str] = None, end: Optional[str] = None, all: in
         a = b - timedelta(days=400)
     zdeck = {z["id"]: zone_deck(z) for z in AREAS["zones"]}
     out = []
+    cmap = clink_cust()  # ลูกค้า = ป้ายของหัวข้อ + สำเนาใน Check List ลูกค้าที่ลิงก์อยู่
     with db() as con:
         rows = [dict(r) for r in con.execute(
             ("SELECT * FROM submissions WHERE round_date BETWEEN ? AND ? ORDER BY (status='พบปัญหา') DESC, created_at DESC LIMIT 5000" if all else
@@ -331,7 +334,7 @@ def api_problems(start: Optional[str] = None, end: Optional[str] = None, all: in
                         "qty": (q or {}).get("total") if isinstance(q, dict) else None, "qty_unit": ((it.get("qty") or {}).get("unit") or "") if it.get("qty") else "",
                         "qty_label": ((it.get("qty") or {}).get("label") or "") if it.get("qty") else "", "qty_rooms": ((q or {}).get("rooms") or {}) if isinstance(q, dict) else {}, "round": r["round_date"], "at": r["created_at"], "area_id": r["area_id"],
                         "no": it.get("no", ""), "name": it.get("name", r["area_id"]), "zone": it.get("zone", ""),
-                        "deck": zdeck.get(it.get("zone_id"), "pc"), "proc": it.get("proc", ""), "cust": _cust_norm(it.get("cust")), "inspector": r["inspector"],
+                        "deck": zdeck.get(it.get("zone_id"), "pc"), "proc": it.get("proc", ""), "cust": eff_cust(it, cmap), "inspector": r["inspector"],
                         "topic": r.get("topic") or "", "note": "\n".join(n for n in notes if n.strip()) or (r.get("note") or ""),
                         "cause": r.get("cause") or "", "action": r.get("action") or "", "remark": r.get("remark") or "",
                         "resp": r.get("resp") or "", "pd_cause": r.get("pd_cause") or "", "pd_action": r.get("pd_action") or "", "pd_by": r.get("pd_by") or "", "pd_at": r.get("pd_at") or "",
@@ -352,7 +355,7 @@ def api_problems(start: Optional[str] = None, end: Optional[str] = None, all: in
                 continue
             it = ITEM_MAP.get(aid, {})
             oks[aid] = {"area_id": aid, "no": it.get("no", ""), "name": it.get("name", aid), "zone": it.get("zone", ""),
-                        "deck": zdeck.get(it.get("zone_id"), "pc"), "proc": it.get("proc", ""), "cust": _cust_norm(it.get("cust")), "n": 1,
+                        "deck": zdeck.get(it.get("zone_id"), "pc"), "proc": it.get("proc", ""), "cust": eff_cust(it, cmap), "n": 1,
                         "last": r["created_at"], "round": r["round_date"], "sid": r["id"], "inspector": r["inspector"]}
     return {"start": a.isoformat(), "end": b.isoformat(), "items": out, "ok": list(oks.values()), "rt_procs": RT_PC_PROC}
 

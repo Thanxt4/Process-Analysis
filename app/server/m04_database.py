@@ -207,13 +207,14 @@ def fetch_submissions(rd: date, area_id: Optional[str] = None):
             s["_img"] = [(r["page"], r["filename"]) for r in con.execute(
                 "SELECT page, filename FROM images WHERE submission_id=? ORDER BY page, seq", (s["id"],))]
     subs = [s for s in subs if item_in_fac(s["area_id"])]  # เฉพาะ Checklist ของโรงงานผู้ใช้
+    cmap = clink_cust()
     for s in subs:
         it = ITEM_MAP.get(s["area_id"], {})
         s["area_name"] = it.get("name", s["area_id"])
         s["zone"] = it.get("zone", "")
         s["zone_id"] = it.get("zone_id", "")
         s["proc"] = it.get("proc", "")  # ป้ายกระบวนการ (Rawmat / จุดเตรียม / ...)
-        s["cust"] = it.get("cust", "")  # ลูกค้า: Weruva / Smucker / both (ว่าง = ไม่มีลูกค้า)
+        s["cust"] = eff_cust(it, cmap)  # ลูกค้า: ป้ายของหัวข้อ + สำเนาใน Check List ลูกค้าที่ลิงก์อยู่ (ว่าง = ไม่มีลูกค้า)
         s["pdr"] = pdr_of(s)
         try:
             s["qty"] = json.loads(s.get("qty") or "null")

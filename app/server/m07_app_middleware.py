@@ -28,6 +28,7 @@ def _start():
         _migrate_new_items_v1()
         _migrate_proc_order_v1()
         _migrate_title_v1()
+        _migrate_cust_checklist_v1()
         _migrate_heal_items()
     except Exception as e:  # noqa
         print("[areas] backfill error:", e, flush=True)
