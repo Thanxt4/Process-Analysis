@@ -90,7 +90,8 @@ function pdcCard(c){
 /* ดูเคสแบบการ์ด (เหมือนหน้า QC): ประเภท (Process Control / GMP) → พื้นที่ (PF1, PF2, WH, ห้องเคมี …) → รายการเคสของพื้นที่นั้น
    แต่ละพื้นที่เลือกดู รอปิดเคส / ปิดแล้ว / ทั้งหมด และเรียง ใหม่ → เก่า / เก่า → ใหม่ ได้ · แต่ละเคสแนบรูป / วิดีโอแล้วปิดเคสได้เลย */
 const PDN = {g: null, c: null, by: null};
-const pdnZones = () => (typeof CFG !== "undefined" && CFG && CFG.zones) || [];  // CFG ยังไม่โหลด (เพิ่งเข้าระบบ) = ยังไม่มีพื้นที่
+const pdnSkip = z => String(z.sub || "").trim().toUpperCase() === "WH" || /\bWH\d*\b|warehouse/i.test(z.name || "");  // แท็บ PD ไม่แสดงพื้นที่คลังสินค้า (WH / Warehouse) · เซิร์ฟเวอร์ก็ไม่ส่งเคสของพื้นที่นี้มา
+const pdnZones = () => ((typeof CFG !== "undefined" && CFG && CFG.zones) || []).filter(z => !pdnSkip(z));  // CFG ยังไม่โหลด (เพิ่งเข้าระบบ) = ยังไม่มีพื้นที่
 const pdnSum = aids => aids.reduce((a, k) => { const c = (PDN.by || {})[k]; if(c){ a[0] += c[0]; a[1] += c[1]; } return a; }, [0, 0]);
 function pdnCards(g){  // การ์ดพื้นที่ในประเภท g · โครงเดียวกับหน้า QC (พื้นที่เดี่ยว · กลุ่มย่อย เช่น WH · ห้องเคมี)
   const by = PDN.by || {}, aidsOf = zids => Object.keys(by).filter(k => zids.includes(by[k][2]));
