@@ -3,6 +3,9 @@
 # สถานะ "ปิดแล้ว" เก็บใน submissions.pd_reply = {"closed": true, "by": ชื่อบัญชีที่ถ่ายรูปปิดเคส, "by_id": รหัสพนักงาน, "dept": PD/QC, "at", "photos": [ไฟล์รูป/วิดีโอ]}
 # (รูปของ QC อยู่ที่ตาราง images เหมือนเดิม) · ปิด / เปิดเคสอีกครั้งได้ทั้งแผนก PD และ QC (QC ปิดเคสเองได้) · ใส่ Noti / Remark เฉพาะ PD
 
+# แท็บ PD แสดงเฉพาะเคสตั้งแต่วันที่เริ่มใช้งาน (16 ธ.ค. 2569) เป็นต้นไป · เปลี่ยนได้ด้วย PD_SINCE=YYYY-MM-DD ใน settings_local.bat
+PD_SINCE = (os.environ.get("PD_SINCE") or "2026-12-16").strip()[:10]
+
 
 def _pd_case(r: dict) -> dict:
     it = ITEM_MAP.get(r["area_id"], {})
@@ -14,7 +17,7 @@ def _pd_case(r: dict) -> dict:
     notes = [p if isinstance(p, str) else str((p or {}).get("note", "")) for p in pages]
     with db() as con:
         qc_imgs = [x["filename"] for x in con.execute("SELECT filename FROM images WHERE submission_id=? ORDER BY page, seq LIMIT 40", (r["id"],))]
-    return {"sid": r["id"], "case_no": r.get("case_no"), "case_code": r.get("case_code") or "", "noti_no": r.get("noti_no") or "", "pd_remark": r.get("pd_remark") or "", "round": r["round_date"], "at": r["created_at"],
+    return {"sid": r["id"], "case_no": r.get("case_no"), "case_code": r.get("case_code") or "", "noti_no": r.get("noti_no") or "", "pd_remark": r.get("pd_remark") or "", "due_date": r.get("due_date") or "", "status": r.get("status") or "", "round": r["round_date"], "at": r["created_at"],
             "area": f'{it.get("no", "")} {it.get("name", r["area_id"])}'.strip(), "zone": it.get("zone", ""), "topic": r.get("topic") or "",
             "inspector": r.get("inspector") or "", "notify_to": r.get("notify_to") or "", "supervisor": r.get("supervisor") or "",
             "note": "\n".join(n for n in notes if n.strip()) or (r.get("note") or ""), "qc_media": [media_info(f) for f in qc_imgs],
@@ -75,21 +78,21 @@ def api_pd_case(request: Request, q: str = ""):
     code = "REPLACE(UPPER(COALESCE(case_code,'')), '-', '')"
     with db() as con:
         rows = [dict(r) for r in con.execute(
-            f"SELECT * FROM submissions WHERE status='พบปัญหา' AND ({noti}=? OR {code}=? OR case_no=?) ORDER BY created_at DESC LIMIT 60",
-            (key, code_key, num))]
+            f"SELECT * FROM submissions WHERE status='พบปัญหา' AND round_date>=? AND ({noti}=? OR {code}=? OR case_no=?) ORDER BY created_at DESC LIMIT 60",
+            (PD_SINCE, key, code_key, num))]
         rows = [r for r in rows if item_in_fac(r["area_id"])]
         if not rows and len(key) >= 3:  # ค้นบางส่วน
             esc_ = lambda t: t.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
             like, like_code = "%" + esc_(key) + "%", "%" + esc_(key.replace("-", "")) + "%"
             rows = [dict(r) for r in con.execute(
-                f"SELECT * FROM submissions WHERE status='พบปัญหา' AND ({code} LIKE ? ESCAPE '\\' OR {noti} LIKE ? ESCAPE '\\') "
-                "ORDER BY created_at DESC LIMIT 200", (like_code, like))]
+                f"SELECT * FROM submissions WHERE status='พบปัญหา' AND round_date>=? AND ({code} LIKE ? ESCAPE '\\' OR {noti} LIKE ? ESCAPE '\\') "
+                "ORDER BY created_at DESC LIMIT 200", (PD_SINCE, like_code, like))]
             rows = [r for r in rows if item_in_fac(r["area_id"])]
     if not rows:  # ไม่ใช่เลขเคส / เลข Noti → ค้นจากหัวข้อ / รายละเอียดของเคส (พิมพ์หลายคำ = ต้องมีครบทุกคำ)
         terms = [t for t in str(q or "").lower().split() if t][:8]
         if terms and sum(len(t) for t in terms) >= 2:
             with db() as con:
-                cand = [dict(r) for r in con.execute("SELECT * FROM submissions WHERE status='พบปัญหา' ORDER BY created_at DESC LIMIT 3000")]
+                cand = [dict(r) for r in con.execute("SELECT * FROM submissions WHERE status='พบปัญหา' AND round_date>=? ORDER BY created_at DESC LIMIT 3000", (PD_SINCE,))]
             hit = []
             for r in cand:
                 if item_in_fac(r["area_id"]):
@@ -121,7 +124,7 @@ def api_pd_cases(request: Request, deck: str = "", plant: str = "", state: str =
         if until < since:
             since, until = until, since
     with db() as con:
-        rows = [dict(r) for r in con.execute("SELECT * FROM submissions WHERE status='พบปัญหา' AND round_date>=? AND round_date<=? ORDER BY created_at DESC LIMIT 3000", (since, until))]
+        rows = [dict(r) for r in con.execute("SELECT * FROM submissions WHERE status='พบปัญหา' AND round_date>=? AND round_date<=? ORDER BY created_at DESC LIMIT 3000", (max(since, PD_SINCE), until))]
     aset = {a for a in str(aids or "").split(",") if a} if aids else None  # การ์ดพื้นที่ในแท็บ PD: เฉพาะหัวข้อของพื้นที่นั้น
     out, plants, cnt = [], set(), {"open": 0, "closed": 0}
     for r in rows:
@@ -153,7 +156,7 @@ def api_pd_case_counts(request: Request):
     if not _me(request):
         raise HTTPException(401, "LOGIN_REQUIRED")
     with db() as con:
-        rows = con.execute("SELECT area_id, pd_reply FROM submissions WHERE status='พบปัญหา'").fetchall()
+        rows = con.execute("SELECT area_id, pd_reply FROM submissions WHERE status='พบปัญหา' AND round_date>=?", (PD_SINCE,)).fetchall()
     by = {}
     for r in rows:
         r = dict(r)
@@ -163,7 +166,7 @@ def api_pd_case_counts(request: Request):
             by[r["area_id"]] = [0, 0, (ITEM_MAP.get(r["area_id"]) or {}).get("zone_id", ""), _pd_zone_info(r["area_id"])[0]]
         c = by[r["area_id"]]
         c[1 if pdr_of(r).get("closed") else 0] += 1
-    return {"by_aid": by}
+    return {"by_aid": by, "since": PD_SINCE}
 
 
 @app.post("/api/pd/case/{sid}/info")

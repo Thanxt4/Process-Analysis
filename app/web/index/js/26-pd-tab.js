@@ -46,16 +46,28 @@ function pdcApply(sid, c){
   if(typeof loadHeatmap === "function") loadHeatmap();
   setTimeout(loadNotif, 300);
 }
+const pdcDueTag = c => c.due_date && typeof dueTag === "function" ? dueTag({due_date: c.due_date, status: c.status || "พบปัญหา", pdr: c.closed ? {closed: true} : {}}) : "";
+async function pdcDue(sid, v){
+  const c = PDC.items.find(x => x.sid === sid); if(!c) return;
+  try{
+    const r = await api(`/api/submissions/${sid}/due`, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({due_date: v, by: typeof getMyName === "function" ? getMyName() : ""})});
+    c.due_date = r.due_date || ""; toast(c.due_date ? "บันทึก Due date แล้ว ✓" : "ลบ Due date แล้ว");
+    if(typeof PR !== "undefined") PR.key = "";  // Present โหลดใหม่ครั้งหน้า (เห็น Due date ที่แก้)
+  }catch(err){ console.error("pd due save error:", err); toast("บันทึก Due date ไม่สำเร็จ: " + err.message, true); }
+  pdcDraw();
+}
 function pdcCard(c){
   const can = pdcCan();
   const qcPh = (c.qc_media || []).length ? `<div class="thumbs pdc-ph">${c.qc_media.map(m => `<div><img src="${m.thumb || m.poster}" data-full="${m.kind === "video" ? m.poster : m.url}" loading="lazy" alt=""></div>`).join("")}</div>` : "";
   const head = `<div class="pdc-h"><b class="pdc-no">เคส ${esc(caseLbl(c) || "#-")}</b>${c.noti_no ? `<span class="pdc-noti">Noti ${esc(c.noti_no)}</span>` : `<span class="pdc-noti none">ไม่มีเลข Noti</span>`}
-    <span class="pdc-st ${c.closed ? "done" : "open"}">${c.closed ? "ปิดเคสแล้ว" : "รอปิดเคส"}</span></div>`;
+    ${pdcDueTag(c)}<span class="pdc-st ${c.closed ? "done" : "open"}">${c.closed ? "ปิดเคสแล้ว" : "รอปิดเคส"}</span></div>`;
   const info = `<div class="pdc-i"><b>${esc(c.area)}</b>${c.topic ? ` · ${esc(c.topic)}` : ""}<small>${esc(c.zone)}${c.zone ? " · " : ""}ผู้ตรวจ ${nmd(c.inspector)} · ${pdcFmt(c.at)}</small>
     ${c.notify_to || c.supervisor ? `<small>ผู้รับแจ้ง ${esc(c.notify_to || "–")} · PD Supervisor ${esc(c.supervisor || "–")}</small>` : ""}</div>`;
   const note = c.note ? `<p class="pdc-n">${esc(c.note)}</p>` : "";
   const dr = PDC.dr[c.sid] || {}, nv = dr.noti ?? c.noti_no, rv = dr.remark ?? c.pd_remark;
   // Noti No / Remark: ไม่บังคับกรอก · PD ใส่ย้อนหลังได้ตลอด (ก่อนหรือหลังปิดเคส)
+  // Due date (กำหนดแก้ไขเสร็จ): ช่องเดียวกับที่ QC ใส่ในฟอร์ม · PD / QC ใส่ แก้ หรือลบได้ตลอด → บันทึกทันทีเมื่อเลือกวันที่
+  const due = cbxCan() ? `<div class="pdc-due"><label>Due date <small>กำหนดแก้ไขเสร็จ</small><input type="date" data-pdcdue="${esc(c.sid)}" value="${esc(c.due_date || "")}"></label>${c.due_date ? `<button type="button" class="btn ghost sm" data-pdcdueclr="${esc(c.sid)}">ลบ Due date</button>` : ""}</div>` : "";
   const edit = can ? `<div class="pdc-edit"><div class="pdc-et">เลข Noti / Remark <small>ไม่บังคับกรอก · ใส่ย้อนหลังได้</small></div>
       <label>Noti No<input type="text" data-pdcnoti="${esc(c.sid)}" maxlength="60" autocomplete="off" value="${esc(nv)}" placeholder="เช่น N-69-123"></label>
       <label>Remark<textarea data-pdcremark="${esc(c.sid)}" rows="2" maxlength="1000" placeholder="หมายเหตุจากฝ่ายผลิต">${esc(rv)}</textarea></label>
@@ -69,7 +81,7 @@ function pdcCard(c){
   }else{
     foot = `<p class="pdc-hint">เฉพาะแผนก PD หรือ QC ปิดเคสได้</p>`;
   }
-  return `<article class="pdc ${c.closed ? "closed" : ""}" data-pdcase="${esc(c.sid)}">${head}${info}${note}${qcPh}${edit}${foot}</article>`;
+  return `<article class="pdc ${c.closed ? "closed" : ""}" data-pdcase="${esc(c.sid)}">${head}${info}${note}${qcPh}${due}${edit}${foot}</article>`;
 }
 /* ดูเคสแบบการ์ด (เหมือนหน้า QC): ประเภท (Process Control / GMP) → พื้นที่ (PF1, PF2, WH, ห้องเคมี …) → รายการเคสของพื้นที่นั้น
    แต่ละพื้นที่เลือกดู รอปิดเคส / ปิดแล้ว / ทั้งหมด และเรียง ใหม่ → เก่า / เก่า → ใหม่ ได้ · แต่ละเคสแนบรูป / วิดีโอแล้วปิดเคสได้เลย */
@@ -107,7 +119,7 @@ function pdcBrDraw(){  // แถบด้านบน + การ์ด / ตั
   if(PDC.mode === "q"){ grid.hidden = true; bar.innerHTML = `<div class="zbar-top pdn-bar"><button type="button" class="back" data-pdnback aria-label="กลับ">${pdnBackIc}</button><div class="t"><b>ผลการค้นหา “${esc(PDC.q)}”</b><span>กดย้อนกลับเพื่อดูเคสตามพื้นที่</span></div></div>`; return; }
   if(PDN.c && !C){ PDN.c = null; }
   if(!G){  // หน้าแรก: การ์ดประเภท
-    bar.innerHTML = "";
+    bar.innerHTML = PDN.since ? `<p class="pdn-since">แสดงเคสตั้งแต่ ${thDate(PDN.since)} (วันที่เริ่มใช้งาน) เป็นต้นไป</p>` : "";
     grid.hidden = false; grid.className = "zgrid groups pdn-grid";
     grid.innerHTML = pdnGroups().map(g => { const zs = pdnCards(g.key), aids = [...new Set(zs.filter(x => x.key !== "chem").flatMap(x => x.aids))];
       return pdnCard(`data-pdng="${g.key}"`, g.key === "gmp" ? "b" : "o", esc(g.name), `${zs.filter(x => x.key !== "chem" && x.key !== "old").length} พื้นที่`, "", aids, "grp"); }).join("") + (typeof retortCard === "function" ? retortCard() : "");
@@ -132,7 +144,7 @@ function pdcBrDraw(){  // แถบด้านบน + การ์ด / ตั
 }
 const pdnBackIc = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M15 18l-6-6 6-6"/></svg>`;
 async function pdnLoadCounts(){
-  try{ const r = await api("/api/pd/case_counts"); PDN.by = r.by_aid || {}; }catch(err){ console.error("pd case counts error:", err); PDN.by = PDN.by || {}; }
+  try{ const r = await api("/api/pd/case_counts"); PDN.by = r.by_aid || {}; PDN.since = r.since || ""; }catch(err){ console.error("pd case counts error:", err); PDN.by = PDN.by || {}; }
   for(let i = 0; i < 50 && !pdnZones().length; i++) await new Promise(ok => setTimeout(ok, 200));  // รอข้อมูลพื้นที่ (CFG) โหลดเสร็จก่อนวาดการ์ด
   if(PDC.mode !== "q") pdcBrDraw();
 }
@@ -240,6 +252,8 @@ document.addEventListener("change", e => {
   const inp = e.target.closest && e.target.closest("[data-pdcfile]"); if(!inp) return;
   const files = [...inp.files]; inp.value = ""; if(files.length) pdcAddFiles(inp.dataset.pdcfile, files);
 });
+$("#pdcOut").addEventListener("change", e => { const d = e.target.closest("[data-pdcdue]"); if(d && !PDC.busy) pdcDue(d.dataset.pdcdue, d.value); });
+$("#pdcOut").addEventListener("click", e => { const b = e.target.closest("[data-pdcdueclr]"); if(b && confirm("ลบ Due date ของเคสนี้?")) pdcDue(b.dataset.pdcdueclr, ""); });
 $("#pdcOut").addEventListener("input", e => {  // จำที่พิมพ์ไว้ — การ์ดถูกวาดใหม่ตอนเพิ่ม/เอารูปออก ต้องไม่ทำให้ข้อความหาย
   const n = e.target.closest("[data-pdcnoti]"), r = e.target.closest("[data-pdcremark]");
   if(n) (PDC.dr[n.dataset.pdcnoti] = PDC.dr[n.dataset.pdcnoti] || {}).noti = n.value;
