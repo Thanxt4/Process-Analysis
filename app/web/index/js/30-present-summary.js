@@ -43,5 +43,5 @@ $("#prBody").addEventListener("click", e => {
 /* Present สไลด์: ติ๊ก/ไม่ติ๊ก "เฉพาะหัวข้อลูกค้า" */
 $("#prBody").addEventListener("change", e => {
   const c = e.target.closest("[data-prslcust]"); if(!c) return;
-  PR.slideAll = !c.checked; store.set("pc_prslall", PR.slideAll ? "1" : "0"); PR.pick = null; prDraw();
+  PR.cust = c.checked ? "any" : ""; store.set("pc_prcust", PR.cust); $("#prCust").value = PR.cust; PR.pick = null; PR.lim = PR_LIM; prDraw();
 });
