@@ -37,7 +37,7 @@ article.pdc.closed{border-left-color:var(--green-600)}
 .pdc-st.open,.pdc-st.done{white-space:nowrap}
 .pdr-h .pdc-st{margin-left:auto}
 .pdr-ph{margin-top:8px}
-@media(min-width:900px){#tab-pd{max-width:760px;margin:0 auto}}
+@media(min-width:900px){#tab-pd #pdcOut{max-width:900px;margin:0 auto}}
 .pdc-edit{margin-top:12px;padding:12px;border-radius:12px;background:var(--slate-50,#f8fafc);border:1px solid var(--slate-200)}
 .pdc-et{font-weight:800;font-size:15px;color:var(--ink-strong);margin-bottom:8px}.pdc-et small{font-weight:500;color:var(--ink-muted);margin-left:6px}
 .pdc-edit label{display:block;font-weight:700;font-size:14px;margin-bottom:8px}
@@ -65,7 +65,7 @@ article.pdc.closed{border-left-color:var(--green-600)}
 .pr-t td .pr-closebtn{background:var(--green-600);color:#fff;border:0;border-radius:8px;padding:6px 12px;font-weight:800;font-size:13px;cursor:pointer;white-space:nowrap}
 .pdc-cn{margin:6px 0;padding:8px 10px;border-radius:10px;background:#f0f9ff;border-left:3px solid #0ea5e9;font-size:13.5px;color:#0f172a;white-space:pre-wrap;overflow-wrap:anywhere}
 /* แท็บ PD: ดูเคสตามประเภท / พื้นที่ / สถานะ */
-.pdc-br{margin:14px 0 0;padding:14px 0 0;border-top:1px dashed var(--slate-300,#cbd5e1)}
+.pdc-br:empty{display:none}
 .pdc-bh{display:flex;flex-direction:column;gap:2px;margin-bottom:8px}.pdc-bh b{font-size:15px;color:#0f172a}.pdc-bh small{font-size:12.5px;color:#64748b}
 .pdc-fs{display:flex;flex-wrap:wrap;gap:8px}
 .pdc-seg{flex-wrap:wrap}.pdc-seg button{font-size:13px;padding:6px 11px}
@@ -81,7 +81,20 @@ article.pdc.closed{border-left-color:var(--green-600)}
   .pdc-dd select:focus{outline:2px solid #93c5fd;border-color:#3b82f6}
 }
 /* คอม: ทุกอย่างเรียงเป็นแถวเดียว (กรอบค้นหา + ตัวกรอง → การ์ดเคส 1 แถว 1 ใบ) */
-@media(min-width:1100px){#tab-pd{max-width:960px;margin-left:auto;margin-right:auto}}
+
 #pdcOut{display:block}
 .pdc-more{display:block;width:100%;margin:2px 0 14px;padding:14px;font-size:16px}
 .pdc-cnt{margin:2px 4px 12px;color:var(--ink-muted);font-size:14px}
+
+/* แท็บ PD แบบการ์ด (เหมือนหน้า QC): ประเภท → พื้นที่ → เคส */
+#pdcGrid[hidden]{display:none!important}
+#tab-pd .pdn-grid{margin-bottom:14px}
+#tab-pd .pdn-bar .zcount{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.pdn-o{font-style:normal;font-size:12.5px;font-weight:800;color:#9a3412;background:#fff7ed;border:1px solid #fdba74;border-radius:99px;padding:2px 9px}
+.pdn-tools{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 12px}
+.pdn-tools .pdc-seg{flex-wrap:wrap}
+.pdn-tools .pdc-seg button b{margin-left:3px}
+.pdn-sort{display:flex;align-items:center;gap:6px;margin-left:auto;font-size:13px;font-weight:700;color:#475569}
+.pdn-sort select{padding:7px 10px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;font:inherit;font-size:14px;font-weight:600;color:#0f172a}
+@media(min-width:900px){.pdn-tools{max-width:860px;margin:0 auto 12px}}
+@media(max-width:699px){.pdn-tools .pdc-seg{width:100%}.pdn-tools .pdc-seg button{flex:1;padding:8px 4px}.pdn-sort{margin-left:0}}

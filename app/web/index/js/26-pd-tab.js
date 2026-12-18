@@ -1,7 +1,7 @@
 /* ---------- แท็บ PD: ใส่เลข Noti / เลขเคส → เห็นเคส → ถ่ายรูป → ปิดเคส ----------
    เคส = ผลตรวจที่พบปัญหา · เลข Noti QC กรอกในฟอร์ม QC · เลขเคสวิ่งอัตโนมัติ · ไม่มีหัวข้อให้ PD ตอบ (ถ่ายรูป + ปิดเคสเท่านั้น) */
 const PDC_PAGE = 30;  // แสดงเคสทีละกี่ใบ (กด "แสดงเพิ่ม" เพื่อดูต่อ)
-const PDC = { items: [], files: {}, dr: {}, notes: {}, q: "", busy: false, mode: "", shown: PDC_PAGE, f: (() => { let o = {}; try{ o = JSON.parse(store.get("pc_pdcf", "{}")) || {}; }catch{} return {deck: o.deck || "", plant: o.plant || "", state: o.state || "open"}; })(), counts: null, plants: [] };  // files: sid → [{kind: "image"|"video", file, url, vurl?, poster?}] ที่เลือกไว้ รอปิดเคส · dr: sid → {noti, remark} ที่พิมพ์ค้างไว้ (ไม่หายเมื่อวาดการ์ดใหม่)
+const PDC = { items: [], files: {}, dr: {}, notes: {}, q: "", busy: false, mode: "", shown: PDC_PAGE, f: (() => { let o = {}; try{ o = JSON.parse(store.get("pc_pdcf", "{}")) || {}; }catch{} return {state: o.state || "open", sort: o.sort === "old" ? "old" : "new"}; })(), counts: null, plants: [] };  // files: sid → [{kind: "image"|"video", file, url, vurl?, poster?}] ที่เลือกไว้ รอปิดเคส · dr: sid → {noti, remark} ที่พิมพ์ค้างไว้ (ไม่หายเมื่อวาดการ์ดใหม่)
 const pdcCan = () => !!(ME && ME.dept === "PD");  // ใส่เลข Noti / Remark: เฉพาะ PD
 const cbxCan = () => !!(ME && (ME.dept === "PD" || ME.dept === "QC"));  // ถ่ายรูป/วิดีโอ + ปิดเคส / เปิดเคสอีกครั้ง: PD และ QC (QC ปิดเคสเองได้)
 const pdcFmt = iso => iso ? `${thDate(bizISO(iso))} ${hm(iso)} น.` : "";
@@ -31,6 +31,7 @@ function pdcApply(sid, c){
   const pdr = c.closed ? {closed: true, by: c.closed_by, dept: c.closed_dept, at: c.closed_at, note: c.close_note || "", photos: (c.photos || []).map(m => m.file)} : {};
   PDC.items = PDC.items.map(x => x.sid === sid ? c : x);
   if(PDC.items.some(x => x.sid === sid)) pdcDraw();
+  if(typeof PDN !== "undefined" && PDN.by && PDC.mode === "b") pdnLoadCounts();  // ตัวเลขบนการ์ด / ปุ่มสถานะ
   if(typeof prevSubs !== "undefined" && prevSubs[sid]){  // ฟอร์ม QC: กล่องสถานะเคสใต้ผลตรวจ (รวมสำเนาในหน้าต่างขยายเต็มจอ)
     prevSubs[sid].pdr = pdr; document.querySelectorAll(".pdr[data-pdr]").forEach(el => { if(el.dataset.pdr === sid) el.outerHTML = pdPanel(prevSubs[sid]); });
   }
@@ -70,27 +71,87 @@ function pdcCard(c){
   }
   return `<article class="pdc ${c.closed ? "closed" : ""}" data-pdcase="${esc(c.sid)}">${head}${info}${note}${qcPh}${edit}${foot}</article>`;
 }
-/* ดูเคสตามประเภท / พื้นที่ / สถานะ (เฉพาะผลตรวจที่พบปัญหา) · แต่ละเคสแนบรูป + พิมพ์ข้อความ แล้วปิดเคสได้เลย */
-function pdcBrDraw(){
-  const f = PDC.f, c = PDC.counts, on = (k, v) => PDC.mode === "b" && String(f[k]) === String(v),
-    seg = (k, opts, lab) => `<div class="seg pdc-seg">${opts.map(([v, l]) => `<button type="button" data-pdcf="${k}" data-v="${esc(v)}" class="${on(k, v) ? "on" : ""}">${l}</button>`).join("")}</div>`
-      + `<label class="pdc-dd"><span>${lab}</span><select data-pdcs="${k}">${PDC.mode === "b" ? "" : `<option value="" selected disabled>—</option>`}${opts.map(([v, l]) => `<option value="${esc(v)}" ${on(k, v) ? "selected" : ""}>${l}</option>`).join("")}</select></label>`;
-  const pls = [...new Set(["PF1", "PF2", ...(PDC.plants || [])])].sort();
-  $("#pdcBr").innerHTML = `<div class="pdc-bh"><b>ดูเคสที่พบปัญหา</b><small>เลือกประเภท / พื้นที่ แล้วแนบรูป / วิดีโอเพื่อปิดเคส</small></div>
-    <div class="pdc-fs">${seg("deck", [["", "ทั้งหมด"], ["pc", "Process Control"], ["gmp", "GMP"]], "ประเภท")}${seg("plant", [["", "ทุกพื้นที่"], ...pls.map(p => [p, p])], "พื้นที่")}
-      ${seg("state", [["open", `รอปิดเคส${c ? ` (${c.open})` : ""}`], ["closed", `ปิดแล้ว${c ? ` (${c.closed})` : ""}`], ["all", "ทั้งหมด"]], "สถานะ")}</div>`;
+/* ดูเคสแบบการ์ด (เหมือนหน้า QC): ประเภท (Process Control / GMP) → พื้นที่ (PF1, PF2, WH, ห้องเคมี …) → รายการเคสของพื้นที่นั้น
+   แต่ละพื้นที่เลือกดู รอปิดเคส / ปิดแล้ว / ทั้งหมด และเรียง ใหม่ → เก่า / เก่า → ใหม่ ได้ · แต่ละเคสแนบรูป / วิดีโอแล้วปิดเคสได้เลย */
+const PDN = {g: null, c: null, by: null};
+const pdnZones = () => (typeof CFG !== "undefined" && CFG && CFG.zones) || [];  // CFG ยังไม่โหลด (เพิ่งเข้าระบบ) = ยังไม่มีพื้นที่
+const pdnSum = aids => aids.reduce((a, k) => { const c = (PDN.by || {})[k]; if(c){ a[0] += c[0]; a[1] += c[1]; } return a; }, [0, 0]);
+function pdnCards(g){  // การ์ดพื้นที่ในประเภท g · โครงเดียวกับหน้า QC (พื้นที่เดี่ยว · กลุ่มย่อย เช่น WH · ห้องเคมี)
+  const by = PDN.by || {}, aidsOf = zids => Object.keys(by).filter(k => zids.includes(by[k][2]));
+  const zs = pdnZones().filter(z => deckOf(z) === g), out = [], seen = new Set();
+  zs.forEach(z => {
+    if(!z.sub){ out.push({key: "z:" + z.id, name: z.name, sub: z.owner || "", aids: aidsOf([z.id])}); return; }
+    if(seen.has(z.sub)) return; seen.add(z.sub);
+    const m = zs.filter(x => x.sub === z.sub);
+    out.push({key: "s:" + z.sub, name: z.sub, chip: `${m.length} จุด`, aids: aidsOf(m.map(x => x.id))});
+  });
+  const CZ = chemZones(g, {zones: pdnZones()});
+  if(CZ.length){ const ids = new Set(CZ.flatMap(z => z.items.map(it => it.id)));
+    out.splice(Math.min(3, out.length), 0, {key: "chem", name: CHEM_SUB, chip: `${CZ.length} จุด`, aids: Object.keys(by).filter(k => ids.has(k))}); }
+  const live = new Set(pdnZones().map(z => z.id)), old = Object.keys(by).filter(k => by[k][3] === g && !live.has(by[k][2]));
+  if(old.length) out.push({key: "old", name: "พื้นที่เดิม", sub: "พื้นที่ที่ถูกลบ / ย้ายแล้ว", aids: old});
+  return out;
 }
-async function pdcBrowse(){
-  PDC.mode = "b"; PDC.shown = PDC_PAGE; pdcBrDraw(); pdcDraw("กำลังโหลดเคส…");
-  const f = PDC.f;
+function pdnCard(attr, color, title, chip, sub, aids, cls){
+  const [o, c] = pdnSum(aids), t = o + c;
+  return `<button type="button" class="zbtn fc fc-${color} ${cls || ""}" ${attr}>
+      <span class="fc-panel"><b class="fc-t">${title}${chip ? `<span class="gtag">${chip}</span>` : ""}</b>${sub ? `<span class="fc-sub">${sub}</span>` : ""}
+        <span class="badge ${o ? "" : "ok"}">${!PDN.by ? "กำลังโหลด…" : o ? `รอปิดเคส ${o} เคส` : t ? "ปิดเคสครบแล้ว ✓" : "ไม่มีเคส ✓"}</span>
+        <span class="zrow"><span class="bar"><i style="width:${t ? c / t * 100 : 0}%"></i></span><em title="ปิดแล้ว / ทั้งหมด">${c}/${t}</em></span>
+        <span class="fc-go">Open</span></span></button>`;
+}
+const pdnGroups = () => DECK_LIST.filter(g => g.key !== "retort").filter(g => pdnZones().some(z => deckOf(z) === g.key) || Object.values(PDN.by || {}).some(v => v[3] === g.key));
+function pdnCur(){ return PDN.g && PDN.c ? pdnCards(PDN.g).find(x => x.key === PDN.c) : null; }
+function pdcBrDraw(){  // แถบด้านบน + การ์ด / ตัวเลือกสถานะของพื้นที่ที่เปิดอยู่
+  const grid = $("#pdcGrid"), bar = $("#pdcBr"), C = pdnCur(), G = PDN.g && DECK_LIST.find(g => g.key === PDN.g);
+  if(PDC.mode === "q"){ grid.hidden = true; bar.innerHTML = `<div class="zbar-top pdn-bar"><button type="button" class="back" data-pdnback aria-label="กลับ">${pdnBackIc}</button><div class="t"><b>ผลการค้นหา “${esc(PDC.q)}”</b><span>กดย้อนกลับเพื่อดูเคสตามพื้นที่</span></div></div>`; return; }
+  if(PDN.c && !C){ PDN.c = null; }
+  if(!G){  // หน้าแรก: การ์ดประเภท
+    bar.innerHTML = "";
+    grid.hidden = false; grid.className = "zgrid groups pdn-grid";
+    grid.innerHTML = pdnGroups().map(g => { const zs = pdnCards(g.key), aids = [...new Set(zs.filter(x => x.key !== "chem").flatMap(x => x.aids))];
+      return pdnCard(`data-pdng="${g.key}"`, g.key === "gmp" ? "b" : "o", esc(g.name), `${zs.filter(x => x.key !== "chem" && x.key !== "old").length} พื้นที่`, "", aids, "grp"); }).join("") + (typeof retortCard === "function" ? retortCard() : "");
+    return;
+  }
+  const back = `<button type="button" class="back" data-pdnback aria-label="ย้อนกลับ">${pdnBackIc}</button>`;
+  if(!C){  // การ์ดพื้นที่ในประเภทนั้น
+    const zs = pdnCards(G.key), aids = [...new Set(zs.filter(x => x.key !== "chem").flatMap(x => x.aids))], [o, c] = pdnSum(aids);
+    bar.innerHTML = `<div class="zbar-top pdn-bar">${back}<div class="t"><b>${esc(G.name)}</b><span>เลือกพื้นที่เพื่อดูเคส</span></div><div class="zcount" title="ปิดแล้ว / ทั้งหมด">${o ? `<i class="pdn-o">รอปิด ${o}</i>` : ""}${c}/${o + c}</div></div>`;
+    grid.hidden = false; grid.className = "zgrid pdn-grid";
+    grid.innerHTML = zs.map((x, i) => pdnCard(`data-pdnc="${esc(x.key)}"`, ["o", "b", "c", "v"][i % 4], esc(x.name), x.chip || "", esc(x.sub || ""), x.aids, x.chip ? "grp sub" : "")).join("");
+    return;
+  }
+  // รายการเคสของพื้นที่: เลือกสถานะ + เรียงวันที่
+  const [o, c] = pdnSum(C.aids), st = PDC.f.state, so = PDC.f.sort || "new";
+  const seg = [["open", `รอปิดเคส <b>${o}</b>`], ["closed", `ปิดแล้ว <b>${c}</b>`], ["all", `ทั้งหมด <b>${o + c}</b>`]]
+    .map(([v, l]) => `<button type="button" data-pdcf="state" data-v="${v}" class="${st === v ? "on" : ""}">${l}</button>`).join("");
+  bar.innerHTML = `<div class="zbar-top pdn-bar">${back}<div class="t"><b>${esc(G.name)} · ${esc(C.name)}</b><span>เคสที่พบปัญหาในพื้นที่นี้</span></div><div class="zcount">${c}/${o + c}</div></div>
+    <div class="pdn-tools"><div class="seg pdc-seg">${seg}</div>
+      <label class="pdn-sort">เรียง<select data-pdcs="sort"><option value="new" ${so === "new" ? "selected" : ""}>ใหม่ → เก่า</option><option value="old" ${so === "old" ? "selected" : ""}>เก่า → ใหม่</option></select></label></div>`;
+  grid.hidden = true;
+}
+const pdnBackIc = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M15 18l-6-6 6-6"/></svg>`;
+async function pdnLoadCounts(){
+  try{ const r = await api("/api/pd/case_counts"); PDN.by = r.by_aid || {}; }catch(err){ console.error("pd case counts error:", err); PDN.by = PDN.by || {}; }
+  for(let i = 0; i < 50 && !pdnZones().length; i++) await new Promise(ok => setTimeout(ok, 200));  // รอข้อมูลพื้นที่ (CFG) โหลดเสร็จก่อนวาดการ์ด
+  if(PDC.mode !== "q") pdcBrDraw();
+}
+async function pdcBrowse(){  // เปิดแท็บ / กลับจากการค้นหา / เปลี่ยนสถานะ → วาดหน้าตามตำแหน่งที่อยู่ (การ์ด หรือ รายการเคสของพื้นที่)
+  PDC.mode = "b"; PDC.shown = PDC_PAGE; pdcBrDraw();
+  const C = pdnCur();
+  if(!C){ PDC.items = []; $("#pdcOut").innerHTML = ""; pdnLoadCounts(); return; }
+  pdcDraw("กำลังโหลดเคส…");
+  const f = PDC.f, key = C.key;
+  if(!C.aids.length){ PDC.items = []; pdcDraw("ยังไม่มีเคสในพื้นที่นี้"); return; }
   try{
-    const r = await api(`/api/pd/cases?deck=${encodeURIComponent(f.deck)}&plant=${encodeURIComponent(f.plant)}&state=${f.state}&days=3650&sort=new`);
-    if(PDC.mode !== "b") return;
-    PDC.items = r.items || []; PDC.counts = r.counts; PDC.plants = r.plants || []; pdcBrDraw();
-    pdcDraw(PDC.items.length ? "" : (f.state === "open" ? "ไม่มีเคสที่รอปิด" : "ไม่มีเคส"));
-    if(r.total > PDC.items.length) $("#pdcOut").insertAdjacentHTML("beforeend", `<p class="pdc-msg">แสดง ${PDC.items.length} จาก ${r.total} เคส · เลือกประเภท / พื้นที่ให้แคบลงเพื่อดูเคสที่เหลือ</p>`);
+    const r = await api(`/api/pd/cases?state=${f.state}&days=3650&sort=${f.sort === "old" ? "old" : "new"}&aids=${encodeURIComponent(C.aids.join(","))}`);
+    if(PDC.mode !== "b" || PDN.c !== key) return;
+    PDC.items = r.items || [];
+    pdcDraw(PDC.items.length ? "" : (f.state === "open" ? "ไม่มีเคสที่รอปิดในพื้นที่นี้ ✓" : f.state === "closed" ? "ยังไม่มีเคสที่ปิดแล้ว" : "ไม่มีเคส"));
+    if(r.total > PDC.items.length) $("#pdcOut").insertAdjacentHTML("beforeend", `<p class="pdc-msg">แสดง ${PDC.items.length} จาก ${r.total} เคส</p>`);
   }catch(err){ console.error("pd cases error:", err); pdcDraw(`โหลดเคสไม่สำเร็จ: ${esc(err.message)}`); }
 }
+function pdnGo(g, c){ PDN.g = g; PDN.c = c; $("#pdcQ").value = ""; PDC.q = ""; pdcBrowse(); scrollTo({top: 0}); }
 function pdcDraw(msg){
   const out = $("#pdcOut");
   if(msg){ out.innerHTML = `<p class="pdc-msg">${msg}</p>`; return; }
@@ -160,11 +221,19 @@ async function pdcReopen(sid){
   }catch(err){ console.error("pd case reopen error:", err); toast(err.message, true); }
 }
 $("#pdcGo").addEventListener("click", pdcSearch);
-$("#pdcBr").addEventListener("click", e => { const b = e.target.closest("[data-pdcf]"); if(!b) return;
-  PDC.f[b.dataset.pdcf] = b.dataset.v; store.set("pc_pdcf", JSON.stringify(PDC.f)); $("#pdcQ").value = ""; pdcBrowse(); });
+$("#pdcBr").addEventListener("click", e => {
+  if(e.target.closest("[data-pdnback]")){
+    if(PDC.mode === "q"){ $("#pdcQ").value = ""; PDC.q = ""; pdcBrowse(); }
+    else pdnGo(PDN.c ? PDN.g : null, null);
+    return; }
+  const b = e.target.closest("[data-pdcf]"); if(!b) return;
+  PDC.f[b.dataset.pdcf] = b.dataset.v; store.set("pc_pdcf", JSON.stringify(PDC.f)); pdcBrowse(); });
 $("#pdcBr").addEventListener("change", e => {
   const sel = e.target.closest("[data-pdcs]"); if(!sel) return;
-  PDC.f[sel.dataset.pdcs] = sel.value; store.set("pc_pdcf", JSON.stringify(PDC.f)); $("#pdcQ").value = ""; pdcBrowse(); });
+  PDC.f[sel.dataset.pdcs] = sel.value; store.set("pc_pdcf", JSON.stringify(PDC.f)); pdcBrowse(); });
+$("#pdcGrid").addEventListener("click", e => {
+  const g = e.target.closest("[data-pdng]"), c = e.target.closest("[data-pdnc]");
+  if(g) pdnGo(g.dataset.pdng, null); else if(c) pdnGo(PDN.g, c.dataset.pdnc); });
 $("#pdcQ").addEventListener("keydown", e => { if(e.key === "Enter"){ e.preventDefault(); pdcSearch(); } });
 // ฟอมปิดเคสอยู่ได้หลายหน้า (แท็บ PD · ฟอร์ม QC · Present) → รับเหตุการณ์ที่ document
 document.addEventListener("change", e => {

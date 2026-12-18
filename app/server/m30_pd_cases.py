@@ -108,7 +108,7 @@ def _pd_zone_info(aid: str):
 
 
 @app.get("/api/pd/cases")
-def api_pd_cases(request: Request, deck: str = "", plant: str = "", state: str = "open", days: int = 30, sort: str = "new", d1: str = "", d2: str = ""):
+def api_pd_cases(request: Request, deck: str = "", plant: str = "", state: str = "open", days: int = 30, sort: str = "new", d1: str = "", d2: str = "", aids: str = ""):
     """แท็บ PD: รายการเคส (เฉพาะผลตรวจที่พบปัญหา) ของโรงงานผู้ใช้ · กรองประเภท (pc / gmp) · พื้นที่ (PF1 / PF2) · สถานะ (open / closed / all) · ย้อนหลัง N วัน"""
     if not _me(request):
         raise HTTPException(401, "LOGIN_REQUIRED")
@@ -122,6 +122,7 @@ def api_pd_cases(request: Request, deck: str = "", plant: str = "", state: str =
             since, until = until, since
     with db() as con:
         rows = [dict(r) for r in con.execute("SELECT * FROM submissions WHERE status='พบปัญหา' AND round_date>=? AND round_date<=? ORDER BY created_at DESC LIMIT 3000", (since, until))]
+    aset = {a for a in str(aids or "").split(",") if a} if aids else None  # การ์ดพื้นที่ในแท็บ PD: เฉพาะหัวข้อของพื้นที่นั้น
     out, plants, cnt = [], set(), {"open": 0, "closed": 0}
     for r in rows:
         if not item_in_fac(r["area_id"]):
@@ -129,7 +130,7 @@ def api_pd_cases(request: Request, deck: str = "", plant: str = "", state: str =
         dk, pl = _pd_zone_info(r["area_id"])
         if pl:
             plants.add(pl)
-        if (deck and dk != deck) or (plant and pl != plant):
+        if (deck and dk != deck) or (plant and pl != plant) or (aset is not None and r["area_id"] not in aset):
             continue
         closed = bool(pdr_of(r).get("closed"))
         cnt["closed" if closed else "open"] += 1
@@ -144,6 +145,25 @@ def api_pd_cases(request: Request, deck: str = "", plant: str = "", state: str =
         c["deck"], c["plant"] = _pd_zone_info(r["area_id"])
         items.append(c)
     return {"items": items, "total": len(out), "counts": cnt, "plants": sorted(plants)}
+
+
+@app.get("/api/pd/case_counts")
+def api_pd_case_counts(request: Request):
+    """แท็บ PD (หน้าการ์ด): จำนวนเคสของแต่ละหัวข้อ {area_id: [รอปิด, ปิดแล้ว, zone_id, deck]} ทุกช่วงเวลา · ฝั่งหน้าเว็บรวมเป็นการ์ดประเภท / พื้นที่เอง"""
+    if not _me(request):
+        raise HTTPException(401, "LOGIN_REQUIRED")
+    with db() as con:
+        rows = con.execute("SELECT area_id, pd_reply FROM submissions WHERE status='พบปัญหา'").fetchall()
+    by = {}
+    for r in rows:
+        r = dict(r)
+        if not item_in_fac(r["area_id"]):
+            continue
+        if r["area_id"] not in by:
+            by[r["area_id"]] = [0, 0, (ITEM_MAP.get(r["area_id"]) or {}).get("zone_id", ""), _pd_zone_info(r["area_id"])[0]]
+        c = by[r["area_id"]]
+        c[1 if pdr_of(r).get("closed") else 0] += 1
+    return {"by_aid": by}
 
 
 @app.post("/api/pd/case/{sid}/info")
