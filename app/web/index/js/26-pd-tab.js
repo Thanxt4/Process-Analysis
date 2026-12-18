@@ -92,7 +92,7 @@ function pdnCards(g){  // การ์ดพื้นที่ในประเ
   const by = PDN.by || {}, aidsOf = zids => Object.keys(by).filter(k => zids.includes(by[k][2]));
   const zs = pdnZones().filter(z => deckOf(z) === g), out = [], seen = new Set();
   zs.forEach(z => {
-    if(!z.sub){ out.push({key: "z:" + z.id, name: z.name, sub: z.owner || "", aids: aidsOf([z.id])}); return; }
+    if(!z.sub){ out.push({key: "z:" + z.id, name: z.name, aids: aidsOf([z.id])}); return; }
     if(seen.has(z.sub)) return; seen.add(z.sub);
     const m = zs.filter(x => x.sub === z.sub);
     out.push({key: "s:" + z.sub, name: z.sub, chip: `${m.length} จุด`, aids: aidsOf(m.map(x => x.id))});
