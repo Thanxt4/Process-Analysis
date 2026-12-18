@@ -330,6 +330,14 @@ $("#pagesWrap").addEventListener("click", e => {
   if(x){ const j=+x.dataset.j; URL.revokeObjectURL(pages[i].files[j].url); pages[i].files.splice(j,1); renderPageThumbs(i); }
 });
 
+// QC ปิดเคสเองทันทีหลังบันทึกผลตรวจ (ไม่ต้องแนบรูป) · ข้อความในช่องการแก้ไข (QC) แสดงเป็น Remark ของเคส
+async function qcAskClose(sid){
+  if(!confirm("ปิดเคสนี้เลยใช่ไหม?\n\nQC แก้ไขเรียบร้อยแล้ว · ข้อความในช่องการแก้ไข (QC) จะแสดงเป็น Remark\n(กด ยกเลิก = ยังไม่ปิด ให้ PD ปิดเคสภายหลัง)")) return;
+  try{
+    const r = await upload(`/api/pd/case/${sid}/close`, "POST", new FormData(), () => {});
+    toast("ปิดเคสแล้ว ✓"); if(typeof pdcApply === "function") pdcApply(sid, r.case);
+  }catch(err){ console.error("qc close error:", err); toast("ปิดเคสไม่สำเร็จ: " + err.message, true); }
+}
 $("#entryForm").addEventListener("submit", async e => {
   e.preventDefault();
   const name = $("#inspector").value.trim();
@@ -374,6 +382,9 @@ $("#entryForm").addEventListener("submit", async e => {
   if(!used.length) fd.set("page_count", 1);
   const btn = $("#submitBtn"); btn.disabled = true; btn.textContent = "กำลังบันทึก…";
   const wasEditing = editingId;
+  // QC แก้ไขเอง (กรอกช่องการแก้ไข (QC) ในผลตรวจที่พบปัญหา) → หลังบันทึก ถามว่าปิดเคสเลยไหม (ไม่ต้องแนบรูป · การแก้ไขแสดงเป็น Remark)
+  const askClose = sheetStatus === "พบปัญหา" && ME && ME.dept === "QC" && !!$("#action").value.trim()
+    && !(wasEditing && typeof prevSubs !== "undefined" && prevSubs[wasEditing] && !pdrEmpty(prevSubs[wasEditing].pdr));
   const kcInfo = {area: `${sheetItem.extra ? "" : (sheetItem.no || "") + " "}${sheetItem.name || ""}`.trim(), topic: sheetItem.free ? $("#topic").value.trim() : ""};  // เก็บไว้ก่อนฟอร์มถูกล้าง · ใช้แสดงในหน้าต่างเลขเคส
   const prog = (a, t) => { const mb = t/1048576;
     btn.textContent = a < t ? `กำลังอัปโหลด ${Math.round(a/t*100)}%${mb >= 0.5 ? ` (${mb.toFixed(1)} MB)` : ""}` : "กำลังบันทึก…";
@@ -384,6 +395,7 @@ $("#entryForm").addEventListener("submit", async e => {
       const fuWanted = sheetStatus === "พบปัญหา" && sheetResp !== "QC";
       toast("แก้ไขเรียบร้อย ✓"); if(fuWanted) loadFollowups();
       resetForm();
+      if(askClose) await qcAskClose(wasEditing);
       if(er && er.new_case) showCaseNo(er, Object.assign({edited: true, fu: fuWanted}, kcInfo));  // แก้เป็น "พบปัญหา" → ออกเลขเคสใหม่ → แสดงเลขเคส
       await Promise.all([formRound && formRound !== CFG.current_round ? api("/api/status?round="+formRound).then(r => FSTATUS = r) : null,
         loadStatus(), renderPrev()]);
@@ -391,6 +403,7 @@ $("#entryForm").addEventListener("submit", async e => {
     }
     const r = await upload("/api/submissions", "POST", fd, prog);
     if(r.fu) loadFollowups();
+    if(askClose && r.id) await qcAskClose(r.id);
     if(r.case_code || r.case_no) showCaseNo(r, Object.assign({}, kcInfo));  // พบปัญหา → เปิดหน้าต่างแสดงเลขเคส (คัดลอกได้)
     else if(r.late) toast(`บันทึกย้อนหลังของรอบ ${thDate(r.round)} แล้ว ✓`);
     else if(r.round !== CFG.current_round){ await loadConfig(); toast("บันทึกแล้ว (เข้ารอบใหม่หลังตัดรอบ "+CFG.cutoff+" น.)"); }

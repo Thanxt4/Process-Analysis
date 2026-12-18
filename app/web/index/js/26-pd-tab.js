@@ -2,6 +2,7 @@
    เคส = ผลตรวจที่พบปัญหา · เลข Noti QC กรอกในฟอร์ม QC · เลขเคสวิ่งอัตโนมัติ · ไม่มีหัวข้อให้ PD ตอบ (ถ่ายรูป + ปิดเคสเท่านั้น) */
 const PDC_PAGE = 30;  // แสดงเคสทีละกี่ใบ (กด "แสดงเพิ่ม" เพื่อดูต่อ)
 const PDC = { items: [], files: {}, dr: {}, notes: {}, q: "", busy: false, mode: "", shown: PDC_PAGE, f: (() => { let o = {}; try{ o = JSON.parse(store.get("pc_pdcf", "{}")) || {}; }catch{} return {state: o.state || "open", sort: o.sort === "old" ? "old" : "new"}; })(), counts: null, plants: [] };  // files: sid → [{kind: "image"|"video", file, url, vurl?, poster?}] ที่เลือกไว้ รอปิดเคส · dr: sid → {noti, remark} ที่พิมพ์ค้างไว้ (ไม่หายเมื่อวาดการ์ดใหม่)
+const pdcQC = () => !!(ME && ME.dept === "QC");  // QC ปิดเคสเองได้โดยไม่ต้องแนบรูป
 const pdcCan = () => !!(ME && ME.dept === "PD");  // ใส่เลข Noti / Remark: เฉพาะ PD
 const cbxCan = () => !!(ME && (ME.dept === "PD" || ME.dept === "QC"));  // ถ่ายรูป/วิดีโอ + ปิดเคส / เปิดเคสอีกครั้ง: PD และ QC (QC ปิดเคสเองได้)
 const pdcFmt = iso => iso ? `${thDate(bizISO(iso))} ${hm(iso)} น.` : "";
@@ -21,7 +22,8 @@ function cbxInner(sid){
       <label class="btn ghost"><input type="file" accept="image/*,video/*" multiple data-pdcfile="${k}" hidden>เลือกรูป / วิดีโอจากเครื่อง</label></div>
     <small class="pdc-lim">วิดีโอยาวไม่เกิน ${CFG.max_video_sec || 15} วินาที · แนบรวมไม่เกิน ${CFG.max_images || 8} ไฟล์</small>
     <div class="pdc-pvs">${pdcPreview(sid)}</div>
-    ${n ? `<button type="button" class="btn pdc-close" data-pdcclose="${k}" ${PDC.busy ? "disabled" : ""}>ปิดเคส (${n} ไฟล์${nvid ? ` · วิดีโอ ${nvid}` : ""})</button>` : ""}`;
+    ${n ? `<button type="button" class="btn pdc-close" data-pdcclose="${k}" ${PDC.busy ? "disabled" : ""}>ปิดเคส (${n} ไฟล์${nvid ? ` · วิดีโอ ${nvid}` : ""})</button>`
+      : pdcQC() ? `<button type="button" class="btn pdc-close" data-pdcclose="${k}" ${PDC.busy ? "disabled" : ""}>ปิดเคส (ไม่แนบรูป)</button>` : ""}`;
 }
 const closeBox = sid => cbxCan() ? `<div class="pdc-act cbx" data-cbx="${esc(sid)}">${cbxInner(sid)}</div>` : "";
 const cbxReopen = sid => cbxCan() ? `<div class="cbx-ro"><button type="button" class="btn ghost sm" data-pdcreopen="${esc(sid)}">เปิดเคสอีกครั้ง</button></div>` : "";
@@ -203,8 +205,8 @@ async function pdcAddFiles(sid, list){
 }
 const cbxBtns = (attr, sid) => [...document.querySelectorAll(`[${attr}]`)].filter(b => b.getAttribute(attr) === sid);
 async function pdcClose(sid){
-  const L = PDC.files[sid] || []; if(!L.length || PDC.busy) return;
-  if(!confirm("ปิดเคสนี้?")) return;
+  const L = PDC.files[sid] || []; if((!L.length && !pdcQC()) || PDC.busy) return;
+  if(!confirm(pdcQC() ? `ปิดเคสนี้เลยใช่ไหม?${L.length ? "" : "\n(ไม่แนบรูป · ข้อความในช่องการแก้ไข (QC) จะแสดงเป็น Remark)"}` : "ปิดเคสนี้?")) return;
   const fd = new FormData();
   L.forEach(f => { if(f.kind === "video"){ fd.append("videos_0", f.file, f.file.name || "video.mp4"); fd.append("vposters_0", f.poster || new Blob(), "poster.jpg"); }
     else fd.append("images_0", f.file, f.file.name || "photo.jpg"); });
@@ -221,7 +223,7 @@ async function pdcClose(sid){
    ยังไม่ได้แนบ → บอกให้ถ่ายรูป / วิดีโอก่อน (ปิดเคสต้องมีรูปหรือวิดีโออย่างน้อย 1 ไฟล์) */
 async function pdcQuickClose(sid){
   if(PDC.busy) return;
-  if(!(PDC.files[sid] || []).length){
+  if(!(PDC.files[sid] || []).length && !pdcQC()){
     toast("ถ่ายรูป / วิดีโอ หรือเลือกจากเครื่องอย่างน้อย 1 ไฟล์ก่อนปิดเคส", true);
     const box = [...document.querySelectorAll(".cbx")].find(el => el.dataset.cbx === sid);
     if(box){ box.scrollIntoView({behavior: "smooth", block: "center"}); box.classList.remove("pdc-flash"); void box.offsetWidth; box.classList.add("pdc-flash"); }
