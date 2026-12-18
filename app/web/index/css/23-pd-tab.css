@@ -110,3 +110,5 @@ article.pdc.closed{border-left-color:var(--green-600)}
 /* การ์ดที่ไม่มีเคสรอปิด → กรอบเขียว ดูง่ายว่าพื้นที่ไหนเรียบร้อย */
 html body .zgrid.pdn-grid .zbtn.fc.pdn-ok{border:2.5px solid #16a34a!important;box-shadow:0 0 0 3px rgba(22,163,74,.14),0 18px 40px -24px rgba(21,128,61,.55)!important;background:linear-gradient(180deg,rgba(240,253,244,.92),rgba(255,255,255,.78))!important}
 #pdStat{display:none!important}
+/* การ์ดที่ไม่มีเคสเลย: ไม่แสดงแถบ 0/0 (ซ่อนแต่เว้นที่ไว้ ปุ่ม Open ยังตรงแนวกับการ์ดอื่น) */
+html body .zgrid.pdn-grid .zbtn.fc .zrow.pdn-none{visibility:hidden}
