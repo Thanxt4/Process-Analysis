@@ -174,12 +174,13 @@ function prDrawPick(L0){
   document.documentElement.classList.remove("prlock");
   const days = [...new Set(L.map(x => x.round))].sort().reverse();
   if(!PR.pick) PR.pick = new Set(days);
-  const sel = L.filter(x => PR.pick.has(x.round));
+  const sel = L.filter(x => PR.pick.has(x.round)), G = prGroups(prSlideSort(sel)), rep = G.filter(g => g.length > 1).length;
   $("#prBody").innerHTML = prSlideCustBar() + `<div class="pr-pick"><div class="pr-ph"><b>เลือกวันที่จะ Present</b><span>แตะวันที่เพื่อเลือก/ไม่เลือก</span>
       <button type="button" class="btn ghost sm" data-prall="1">เลือกทั้งหมด</button><button type="button" class="btn ghost sm" data-prall="0">ไม่เลือก</button></div>
     <div class="pr-days">${days.map(d => { const k = L.filter(x => x.round === d).length; return `<button type="button" data-prday="${d}" class="${PR.pick.has(d) ? "on" : ""}"><b>${thDate(d)}</b><span>${k} เรื่อง</span></button>`; }).join("")}</div>
-    <button type="button" class="btn pr-go" id="prGo" ${sel.length ? "" : "disabled"}>▶ เริ่ม Present (${sel.length} เรื่อง)</button>
-    <p class="muted-s">ระหว่าง Present ใช้ปุ่ม ‹ › หรือลูกศรบนคีย์บอร์ดเพื่อเปลี่ยนสไลด์ · กด F เพื่อเต็มจอ · Esc เพื่อปิด</p></div>`;
+    <button type="button" class="pr-grp ${prGrpOn() ? "on" : ""}" data-prgrp aria-pressed="${prGrpOn()}"><i class="sw"></i><span><b>รวมหัวข้อเดียวกันเป็นสไลด์เดียว</b><small>หัวข้อที่พบซ้ำหลายครั้งจะอยู่สไลด์เดียว มีปุ่มวันที่ให้กดดูแต่ละครั้ง${rep ? ` · ตอนนี้มี ${rep} หัวข้อที่พบซ้ำ` : ""}</small></span></button>
+    <button type="button" class="btn pr-go" id="prGo" ${sel.length ? "" : "disabled"}>▶ เริ่ม Present (${prGrpOn() && G.length !== sel.length ? `${G.length} สไลด์ · ${sel.length} เรื่อง` : `${sel.length} เรื่อง`})</button>
+    <p class="muted-s">ระหว่าง Present ใช้ปุ่ม ‹ › หรือลูกศรบนคีย์บอร์ดเพื่อเปลี่ยนสไลด์ · ลูกศร ↑ ↓ หรือกดปุ่มวันที่ เพื่อดูครั้งอื่นของหัวข้อเดียวกัน · กด F เพื่อเต็มจอ · Esc เพื่อปิด</p></div>`;
 }
 // แถบเลือก: Present เฉพาะหัวข้อลูกค้า (ค่าเริ่มต้น) หรือทุกหัวข้อ
 function prSlideCustBar(){
@@ -193,12 +194,23 @@ function prSlideSort(L){
   const no = x => parseFloat(x.no) || 0;
   return [...L].sort((a, b) => dk(a) - dk(b) || pr(a) - pr(b) || String(a.proc || "").localeCompare(String(b.proc || ""), "th") || no(a) - no(b) || (a.round + a.at).localeCompare(b.round + b.at));
 }
+/* รวมหัวข้อเดียวกัน (ประเภท + พื้นที่ + หัวข้อ Checklist · หัวข้อเพิ่มเติมแยกตามเรื่อง) เป็นสไลด์เดียว เหมือน Present ในหน้า Retort
+   ในสไลด์เรียงครั้งที่พบตามเวลา · เปิดมาเห็นครั้งล่าสุด · กดปุ่มวันที่ / ลูกศร ↑ ↓ ดูครั้งอื่น */
+const prGrpOn = () => store.get("pc_prgrp", "1") !== "0";
+function prGroups(L){
+  if(!prGrpOn()) return L.map(x => [x]);
+  const m = new Map(), isX = x => x.extra || (!!x.topic && !x.no);
+  L.forEach(x => { const k = [x.deck, x.zone, x.area_id || x.no + x.name, isX(x) ? x.topic || "" : ""].join("|"); if(!m.has(k)) m.set(k, []); m.get(k).push(x); });
+  const G = [...m.values()]; G.forEach(g => g.sort((a, b) => (a.round + a.at).localeCompare(b.round + b.at))); return G;
+}
 const prSel = () => PR.view === "slide" && PR.pick ? prSlideSort(PR.rows.filter(x => isNG(x) && PR.pick.has(x.round))) : PR.rows;
 /* ----- เต็มจอ: แบบดูรายแถว (case) และแบบสไลด์ (มีหน้าปก) ----- */
 /* ลำดับหน้า (โหมดสไลด์): หน้าปก (PF.i = prLo()) → สรุปรายพื้นที่ (PF.i < 0 · PF.ov) → ทีละเรื่อง (PF.i = 0..n-1) */
-const PF = { list: [], i: 0, cover: false, ph: 0, ov: [], tok: 0 };
+const PF = { list: [], i: 0, cover: false, ph: 0, ov: [], tok: 0, g: null, so: 0 };  // g = กลุ่มหัวข้อเดียวกัน (โหมดสไลด์) · so = ครั้งที่กำลังดูในกลุ่ม
+const pfN = () => PF.g ? PF.g.length : PF.list.length;
+const pfCur = () => PF.g ? (PF.g[PF.i] || [])[PF.so] : PF.list[PF.i];
 const prLo = () => PF.cover ? -(1 + PF.ov.length) : 0;
-function prOpen(list, i, cover){ PF.list = list; PF.cover = !!cover; PF.ov = []; PF.i = cover ? -1 : i; PF.ph = 0; $("#prFull").hidden = false; document.body.style.overflow = "hidden"; prFullDraw();
+function prOpen(list, i, cover){ PF.list = list; PF.cover = !!cover; PF.ov = []; PF.i = cover ? -1 : i; PF.ph = 0; PF.g = cover ? prGroups(list) : null; PF.so = 0; $("#prFull").hidden = false; document.body.style.overflow = "hidden"; prFullDraw();
   if(cover){ const tok = ++PF.tok; prOvLoad(list).then(pages => { if(tok !== PF.tok || $("#prFull").hidden || !pages.length) return;
     const onCover = PF.i < 0; PF.ov = pages; if(onCover) PF.i = prLo(); prFullDraw(); }); } }
 function prClose(){ $("#prFull").hidden = true; $("#prFull").innerHTML = ""; if(!document.querySelector(".sheet-bg.on")) document.body.style.overflow = ""; if(document.fullscreenElement) document.exitFullscreen().catch(() => {}); }
@@ -216,7 +228,7 @@ function prEditsHtml(x){
     ${L.length ? L.map(one).join("") : `<p class="muted-s">ไม่มีบันทึกว่าแก้ช่องไหน (แก้ไขก่อนระบบเริ่มเก็บประวัติการแก้ไข)</p>`}
     <small class="muted-s">ประวัติการแก้ไขผลตรวจโดย QC หลังส่งครั้งแรก (ไม่รวมการตอบกลับของ PD)</small></details>`;
 }
-function prCaseBody(x, big){
+function prCaseBody(x, big, occ){
   const im = prMedia(x), d = x.pdr || {}, na = `<span class="na">–</span>`;
   const b9 = im.slice(0, 9), rest = im.slice(9), n = b9.length, cols = n <= 1 ? 1 : n <= 4 ? 2 : 3, rows = Math.ceil(n / cols) || 1;
   const kv = (l, v, raw) => `<div class="pc-kv"><span>${l}</span><b>${raw ? (v || na) : v ? esc(v) : na}</b></div>`;
@@ -228,7 +240,7 @@ function prCaseBody(x, big){
       ${rest.length ? `<div class="pc-strip"><small>อีก ${prMediaCount(rest)}</small>${rest.map((m, k) => `<span class="pc-st${m.kind === "video" ? " isv" : ""}"><img src="${m.thumb || m.poster}" data-pcbig="${k + 9}" alt="" title="กดเพื่อขยาย">${m.kind === "video" ? "<i>▶</i>" : ""}</span>`).join("")}</div>` : ""}
       ${im.length ? `<small class="pc-hint">${prMediaCount(im)} · กดที่รูป/วิดีโอเพื่อดูเต็มจอ</small>` : ""}</div>
     <div class="pc-info">
-      <div class="pc-ckh"><span>หัวข้อ Checklist</span><b>${esc(`${x.no ? x.no + ". " : ""}${x.name}`)}</b>${x.topic ? `<em>เรื่อง: ${esc(x.topic)}</em>` : ""}</div>
+      <div class="pc-ckh"><span>หัวข้อ Checklist</span><b>${esc(`${x.no ? x.no + ". " : ""}${x.name}`)}</b>${x.topic ? `<em>เรื่อง: ${esc(x.topic)}</em>` : ""}</div>${occ || ""}
       <div class="pc-grid">
         ${kv("วันที่ / เวลาที่ QC ส่งผลตรวจ", `${thDate((x.at || x.round).slice(0, 10))} ${hm(x.at)} น.` + ((x.at || "").slice(0, 10) !== x.round ? ` <small class="pc-rd">(นับเป็นรอบ ${thDate(x.round)}${x.late ? " · ส่งย้อนหลัง" : ""})</small>` : ""), 1)}${kv("กะ", x.shift)}${kv("Plant", x.plant)}${kv("พื้นที่", x.zone)}
         ${kv("ประเภท", x.deck === "gmp" ? "GMP" : x.deck === "retort" ? "Retort" : "Process Control")}${kv("กระบวนการ", x.proc)}
@@ -266,26 +278,33 @@ function prCoverHtml(L, start, end, days){
     </div></div>`;
 }
 function prFullDraw(){
-  const L = PF.list, lo = prLo(), cov = PF.cover && PF.i === lo, ov = PF.i < 0 && !cov ? PF.ov[PF.i + PF.ov.length] : null, x = cov || ov ? null : L[PF.i], n = L.length;
+  const L = PF.list, lo = prLo(), cov = PF.cover && PF.i === lo, ov = PF.i < 0 && !cov ? PF.ov[PF.i + PF.ov.length] : null, n = pfN();
+  const g = !cov && !ov && PF.g ? PF.g[PF.i] : null, N = g ? g.length : 1; if(g) PF.so = Math.max(0, Math.min(PF.so, N - 1));
+  const x = cov || ov ? null : pfCur();
+  const occ = N > 1 ? (() => { const dd = new Set(g.map(y => y.round)).size;
+    return `<div class="pr-occ"><div class="pr-occ-h"><b>พบซ้ำ ${N} ครั้ง${dd !== N ? ` ใน ${dd} วัน` : ""}</b><span>ดูครั้งที่ ${PF.so + 1} / ${N} · ↑ ↓</span></div>
+      <div class="pr-occ-l">${g.map((y, k) => `<button type="button" class="${k === PF.so ? "on" : ""}" data-pfso="${k}" title="${prState(y) === "done" ? "ปิดเคสแล้ว" : "ยังไม่ปิดเคส"}"><i class="${prState(y) === "done" ? "ok" : "ng"}"></i>${thDate(y.round).replace(/ \d{4}$/, "")}<small>${esc(y.shift || "")} ${hm(y.at)}</small></button>`).join("")}</div></div>`; })() : "";
   const {start, end} = prRangeOf(), days = [...new Set(L.map(y => y.round))].sort();
-  const head = `<div class="pf-bar"><span class="pf-n">${cov ? "หน้าปก" : ov ? "สรุป" : `${PF.i + 1} / ${n}`}</span>${!cov && !ov && PF.cover ? `<span class="pf-g">${x.deck === "gmp" ? "GMP" : x.deck === "retort" ? "Retort" : "Process Control"} · ${esc(x.extra || (x.topic && !x.no) ? "หัวข้อเพิ่มเติม" : x.proc || "ไม่ระบุกระบวนการ")}</span>` : ""}<b class="pf-t">${cov ? "Present ปัญหา" : ov ? esc(ov.title) : esc(prTitle(x))}</b>
+  const head = `<div class="pf-bar"><span class="pf-n">${cov ? "หน้าปก" : ov ? "สรุป" : `${PF.i + 1} / ${n}`}</span>${N > 1 ? `<span class="pf-rep">ซ้ำ ${N} ครั้ง</span>` : ""}${!cov && !ov && PF.cover ? `<span class="pf-g">${x.deck === "gmp" ? "GMP" : x.deck === "retort" ? "Retort" : "Process Control"} · ${esc(x.extra || (x.topic && !x.no) ? "หัวข้อเพิ่มเติม" : x.proc || "ไม่ระบุกระบวนการ")}</span>` : ""}<b class="pf-t">${cov ? "Present ปัญหา" : ov ? esc(ov.title) : esc(prTitle(x))}</b>
     <button type="button" data-pf="pdf" title="ส่งออก PDF ทั้งชุด ${n} เรื่อง (ข้อมูลครบเหมือนหน้านี้ · 1 เรื่องต่อหน้า)">⬇ PDF</button><button type="button" data-pf="xlsx" title="ส่งออก Excel ทั้งชุด ${n} เรื่อง (รูปใหญ่ในแถวเดียวกับข้อมูล)">⬇ Excel</button>
     <button type="button" data-pf="fs" title="เต็มจอ (F)">⛶</button><button type="button" data-pf="x" class="x" title="ปิด (Esc)">✕</button></div>`;
-  const body = cov ? prCoverHtml(L, start, end, days) : ov ? prOvHtml(ov) : prCaseBody(x, true);
+  const body = cov ? prCoverHtml(L, start, end, days) : ov ? prOvHtml(ov) : prCaseBody(x, true, occ);
   $("#prFull").innerHTML = `<div class="pf ${PF.cover ? "slide" : "case"}">${head}<div class="pf-body">${body}</div>
     <button type="button" class="pf-nav l" data-pf="prev" ${PF.i <= lo ? "disabled" : ""} aria-label="ก่อนหน้า">‹</button>
     <button type="button" class="pf-nav r" data-pf="next" ${PF.i >= n - 1 ? "disabled" : ""} aria-label="ถัดไป">›</button>
-    <div class="pf-dots">${PF.cover ? `<i class="${cov ? "on" : ""}"></i>` + PF.ov.map((_, k) => `<i class="ov ${PF.i === k - PF.ov.length ? "on" : ""}"></i>`).join("") : ""}${L.length <= 40 ? L.map((_, k) => `<i class="${k === PF.i ? "on" : ""}"></i>`).join("") : ""}</div></div>`;
+    <div class="pf-dots">${PF.cover ? `<i class="${cov ? "on" : ""}"></i>` + PF.ov.map((_, k) => `<i class="ov ${PF.i === k - PF.ov.length ? "on" : ""}"></i>`).join("") : ""}${n <= 40 ? Array.from({length: n}, (_, k) => `<i class="${k === PF.i ? "on" : ""}"></i>`).join("") : ""}</div></div>`;
   if(ov) $("#prFull").querySelectorAll(".pov .hm-wrap").forEach(w => w.scrollLeft = w.scrollWidth);  // จอแคบ: เห็นวันล่าสุดก่อน
 }
-function prStep(d){ const lo = prLo(), j = Math.max(lo, Math.min(PF.list.length - 1, PF.i + d)); if(j !== PF.i){ PF.i = j; PF.ph = 0; prFullDraw(); } }
+function prStep(d){ const lo = prLo(), j = Math.max(lo, Math.min(pfN() - 1, PF.i + d)); if(j !== PF.i){ PF.i = j; PF.ph = 0; PF.so = PF.g && j >= 0 ? PF.g[j].length - 1 : 0; prFullDraw(); } }  // เข้าสไลด์ใหม่ = ดูครั้งล่าสุด
+function prOcc(d){ const g = PF.g && PF.i >= 0 ? PF.g[PF.i] : null; if(!g) return; const k = Math.max(0, Math.min(g.length - 1, PF.so + d)); if(k !== PF.so){ PF.so = k; PF.ph = 0; prFullDraw(); } }
 $("#prFull").addEventListener("click", e => {
   const g = e.target.closest("[data-povgo]"); if(g){ const t = $("#pov-" + g.dataset.povgo), bd = $("#prFull .pf-body"), nv = $("#prFull .pov-nav");
     if(t && bd) bd.scrollTo({top: t.getBoundingClientRect().top - bd.getBoundingClientRect().top + bd.scrollTop - (nv ? nv.offsetHeight : 0) - 8, behavior: "smooth"}); return; }
+  const so = e.target.closest("[data-pfso]"); if(so){ PF.so = +so.dataset.pfso; PF.ph = 0; prFullDraw(); return; }
   const b = e.target.closest("[data-pf],[data-pfgo],[data-pcph],[data-pcbig]"); if(!b) return; const k = b.dataset.pf;
-  if(b.dataset.pfgo != null){ PF.i = +b.dataset.pfgo; PF.ph = 0; prFullDraw(); return; }
+  if(b.dataset.pfgo != null){ PF.i = +b.dataset.pfgo; PF.ph = 0; PF.so = PF.g && PF.i >= 0 ? PF.g[PF.i].length - 1 : 0; prFullDraw(); return; }
   if(b.dataset.pcph != null){ PF.ph = +b.dataset.pcph; prFullDraw(); return; }
-  if(b.dataset.pcbig != null && PF.i >= 0){ const im = prMedia(PF.list[PF.i]); LB.list = im.map(m => ({src: m.kind === "video" ? m.poster : m.url, video: m.kind === "video" ? m.url : ""})); $("#lb").classList.add("on"); lbShow(+b.dataset.pcbig || 0); return; }
+  if(b.dataset.pcbig != null && PF.i >= 0){ const im = prMedia(pfCur()); LB.list = im.map(m => ({src: m.kind === "video" ? m.poster : m.url, video: m.kind === "video" ? m.url : ""})); $("#lb").classList.add("on"); lbShow(+b.dataset.pcbig || 0); return; }
   if(k === "x") prClose(); else if(k === "prev") prStep(-1); else if(k === "next") prStep(1);
   else if(k === "fs"){ const el = $("#prFull"); document.fullscreenElement ? document.exitFullscreen().catch(() => {}) : (el.requestFullscreen ? el.requestFullscreen().catch(() => {}) : 0); }
   else if(k === "pdf") prPdf(PF.list, "slide");   // ทั้งชุดที่กำลัง Present (เรียงตามสไลด์)
@@ -295,6 +314,7 @@ addEventListener("keydown", e => {
   if($("#prFull").hidden || $("#lb").classList.contains("on") || /INPUT|TEXTAREA|SELECT/.test((e.target || {}).tagName || "")) return;
   if(e.key === "ArrowRight" || e.key === "PageDown" || e.key === " "){ e.preventDefault(); prStep(1); }
   else if(e.key === "ArrowLeft" || e.key === "PageUp"){ e.preventDefault(); prStep(-1); }
+  else if((e.key === "ArrowUp" || e.key === "ArrowDown") && PF.g && PF.i >= 0 && PF.g[PF.i].length > 1){ e.preventDefault(); prOcc(e.key === "ArrowUp" ? -1 : 1); }
   else if(e.key === "Escape"){ if(!document.fullscreenElement) prClose(); }
   else if(e.key === "f" || e.key === "F"){ const el = $("#prFull"); document.fullscreenElement ? document.exitFullscreen().catch(() => {}) : (el.requestFullscreen && el.requestFullscreen().catch(() => {})); }
 });
@@ -379,6 +399,7 @@ $("#prPdf").onclick = () => prPdf(PR.view === "slide" ? prSel() : PR.rows, PR.vi
 $("#prBody").addEventListener("click", e => {
   const eye = e.target.closest("[data-pri]"); if(eye){ prOpen(PR.rows, +eye.dataset.pri, false); if(eye.dataset.prpd){ const s = document.querySelector("#prFull .pc-sec.pd"); if(s) s.scrollIntoView({block: "center"}); } return; }
   const dy = e.target.closest("[data-prday]"); if(dy){ const d = dy.dataset.prday; PR.pick.has(d) ? PR.pick.delete(d) : PR.pick.add(d); if(!PR.pick.size) PR.pick.add("-"); prDrawPick(PR.rows); return; }
+  if(e.target.closest("[data-prgrp]")){ store.set("pc_prgrp", prGrpOn() ? "0" : "1"); prDrawPick(PR.rows); return; }  // รวมหัวข้อเดียวกันเป็นสไลด์เดียว (เปิด / ปิด)
   const al = e.target.closest("[data-prall]"); if(al){ PR.pick = new Set(al.dataset.prall === "1" ? PR.rows.map(x => x.round) : ["-"]); prDrawPick(PR.rows); return; }
   if(e.target.closest("#prGo")){ const L = prSel(); if(L.length) prOpen(L, 0, true); }
 });
