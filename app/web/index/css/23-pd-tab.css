@@ -131,3 +131,11 @@ html body .dmy-box input[type=date]{position:absolute;inset:0;width:100%;height:
 .dmy-box input[type=date]::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;cursor:pointer}
 .dmy-box:focus-within{outline:2px solid var(--blue-500,#3b82f6);outline-offset:1px}
 .duebox .dmy-box{display:flex;width:100%;max-width:260px;margin-top:4px}
+/* หน้าต่างถาม 2 ปุ่ม (askChoice) เช่น ยังไม่ปิดเคส / ปิดเคสเลย */
+.ask-bg{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(15,23,42,.45);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+.ask-box{width:100%;max-width:420px;background:#fff;border-radius:18px;padding:22px 20px 18px;box-shadow:0 24px 60px -20px rgba(15,23,42,.55)}
+.ask-t{display:block;font-size:20px;color:#0f172a;margin-bottom:6px}
+.ask-m{margin:0 0 16px;font-size:14.5px;color:#475569;white-space:pre-line;line-height:1.5}
+.ask-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ask-btns .btn{padding:13px 10px;font-size:16px;font-weight:800}
+html body .ask-btns .btn.ask-yes{background:linear-gradient(180deg,#16a34a,#15803d)!important;color:#fff!important;border-color:transparent!important}

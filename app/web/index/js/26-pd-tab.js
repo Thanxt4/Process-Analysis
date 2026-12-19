@@ -206,7 +206,7 @@ async function pdcAddFiles(sid, list){
 const cbxBtns = (attr, sid) => [...document.querySelectorAll(`[${attr}]`)].filter(b => b.getAttribute(attr) === sid);
 async function pdcClose(sid){
   const L = PDC.files[sid] || []; if((!L.length && !pdcQC()) || PDC.busy) return;
-  if(!confirm(pdcQC() ? `ปิดเคสนี้เลยใช่ไหม?${L.length ? "" : "\n(ไม่แนบรูป · ข้อความในช่องการแก้ไข (QC) จะแสดงเป็น Remark)"}` : "ปิดเคสนี้?")) return;
+  if(!await askChoice({title: "ปิดเคสนี้เลยไหม?", msg: pdcQC() && !L.length ? "ไม่แนบรูป · ข้อความในช่องการแก้ไข (QC) จะแสดงเป็น Remark" : `แนบ ${L.length} ไฟล์`, no: "ยังไม่ปิดเคส", yes: "ปิดเคสเลย"})) return;
   const fd = new FormData();
   L.forEach(f => { if(f.kind === "video"){ fd.append("videos_0", f.file, f.file.name || "video.mp4"); fd.append("vposters_0", f.poster || new Blob(), "poster.jpg"); }
     else fd.append("images_0", f.file, f.file.name || "photo.jpg"); });
