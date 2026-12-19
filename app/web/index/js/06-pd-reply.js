@@ -332,7 +332,7 @@ $("#pagesWrap").addEventListener("click", e => {
 
 // QC ปิดเคสเองทันทีหลังบันทึกผลตรวจ (ไม่ต้องแนบรูป) · ข้อความในช่องการแก้ไข (QC) แสดงเป็น Remark ของเคส
 async function qcAskClose(sid){
-  if(!confirm("ปิดเคสนี้เลยใช่ไหม?\n\nQC แก้ไขเรียบร้อยแล้ว · ข้อความในช่องการแก้ไข (QC) จะแสดงเป็น Remark\n(กด ยกเลิก = ยังไม่ปิด ให้ PD ปิดเคสภายหลัง)")) return;
+  if(!await askChoice({title: "ปิดเคสนี้เลยไหม?", msg: "ถ้า QC แก้ไขเรียบร้อยแล้ว กด ปิดเคสเลย · ข้อความในช่องการแก้ไข (QC) จะแสดงเป็น Remark\nถ้ายังไม่ปิด PD จะปิดเคสภายหลัง", no: "ยังไม่ปิดเคส", yes: "ปิดเคสเลย"})) return;
   try{
     const r = await upload(`/api/pd/case/${sid}/close`, "POST", new FormData(), () => {});
     toast("ปิดเคสแล้ว ✓"); if(typeof pdcApply === "function") pdcApply(sid, r.case);
