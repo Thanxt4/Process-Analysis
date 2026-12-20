@@ -8,6 +8,7 @@ function findItem(id){
   return {id, no:"-", name:id, zone:""};
 }
 async function openSheet(areaId, round){
+  DK.flush();  // จดฟอร์มของหัวข้อที่เปิดอยู่ก่อนสลับไปหัวข้ออื่น
   const it = findItem(areaId); sheetItem = {...it, round};
   const editable = canEdit(round), late = round !== CFG.current_round;
   $("#shZone").textContent = it.zone + (!late ? "" : editable ? ` · ส่งย้อนหลัง รอบ ${thDate(round)}` : ` · รอบ ${thDate(round)} (ดูอย่างเดียว เกิน ${CFG.backdate_days} วัน)`);
@@ -19,13 +20,14 @@ async function openSheet(areaId, round){
   $("#entryForm").style.display = editable && canReport() ? "" : "none";
   $("#noRep").hidden = canReport(); $("#noRepD").textContent = (ME && ME.dept) || "";
   resetForm();
+  sheetDraftRestore();  // เปิดหัวข้อเดิมที่เคยพิมพ์ค้างไว้ → คืนข้อความให้
   $("#sheetBg").classList.add("on"); document.body.style.overflow="hidden";
   renderCm(areaId);
   await renderPrev();
 }
 if(store.get("pc_wide","") === "1") document.querySelector(".sheet").classList.add("wide");
 $("#shWide").onclick = () => { const sh = document.querySelector(".sheet"); sh.classList.toggle("wide"); store.set("pc_wide", sh.classList.contains("wide") ? "1" : "0"); };
-function closeSheet(){ $("#sheetBg").classList.remove("on"); document.body.style.overflow=""; }
+function closeSheet(){ DK.flush(); $("#sheetBg").classList.remove("on"); document.body.style.overflow=""; }
 $("#shClose").onclick = closeSheet;
 $("#sheetBg").addEventListener("click", e => { if(e.target.id==="sheetBg") closeSheet(); });
 

@@ -220,7 +220,7 @@ async function submitLog() {
     if (!(await saveItem(r))) { if (btn) { btn.disabled = false; btn.innerHTML = `${I("check")}${wasEdit ? "บันทึกการแก้ไข" : recs.length > 1 ? `บันทึก ${recs.length} ปัญหา` : "บันทึก"}`; } return; }
     r.updatedAt = S.items[r.id].updatedAt;
   }
-  S.editingId = null; S.draft = null;
+  S.editingId = null; S.draft = null; DK.clear(LOG_DK);
   if (wasEdit) { toast("แก้ไขแล้ว"); S.view = "list"; } else S.justSaved = recs;
   render(); window.scrollTo(0, 0);
 }
