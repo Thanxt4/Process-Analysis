@@ -61,6 +61,7 @@ function logSide(all) {
   return side;
 }
 function viewLog() {
+  if (!S.draft && !S.justSaved && !S.editingId && logDraftRestore()) { /* คืนฟอร์มที่กรอกค้างไว้ (49-keep-drafts.js) */ }
   if (!S.draft) { S.draft = newDraft(); S.step = 1; S.more = false; S.catPick = true; }
   if (S.justSaved) return viewSaved();
   const d = S.draft; d.photos = d.photos || []; if (!d.cats) setCats(d, d.category ? [d.category] : []);
@@ -69,6 +70,7 @@ function viewLog() {
   const cats = S.config.categories.filter(c => c.active || d.cats.includes(c.id));
   const editing = !!S.editingId;
   let h = editing ? `<div class="alert a-info">${I("pen")}<div>กำลังแก้ไขรายการที่บันทึกไว้ <button class="ghost sm" id="cancelEdit">ยกเลิก</button></div></div>` : "";
+  if (!editing && logWip()) h += `<div class="alert a-info">${I("pen")}<div>มีข้อมูลที่กรอกค้างไว้ (เก็บในเครื่องนี้) <button class="ghost sm" id="dropDraft">เริ่มใหม่</button></div></div>`;
   h += stepHead(d);
   const all = Object.values(S.items), t0 = todayISO(), w0 = addDays(t0, -6);
   const stat = f => { const L = all.filter(f); return { today: L.filter(x => x.date === t0).length, week: L.filter(x => x.date >= w0 && x.date <= t0).length }; };

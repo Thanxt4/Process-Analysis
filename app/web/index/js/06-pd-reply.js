@@ -408,6 +408,7 @@ $("#entryForm").addEventListener("submit", async e => {
     else if(r.late) toast(`บันทึกย้อนหลังของรอบ ${thDate(r.round)} แล้ว ✓`);
     else if(r.round !== CFG.current_round){ await loadConfig(); toast("บันทึกแล้ว (เข้ารอบใหม่หลังตัดรอบ "+CFG.cutoff+" น.)"); }
     else toast("บันทึกผลการตรวจแล้ว ✓");
+    DK.clear(sheetKey());  // ส่งสำเร็จแล้ว: ล้างข้อความที่จดไว้
     resetForm(); btn.textContent = "บันทึกแล้ว ✓ กำลังอัปเดตรายการ…"; btn.style.background = "";
     // โหลดข้อมูลใหม่พร้อมกัน (ไม่ต้องรอทีละอย่าง)
     await Promise.all([formRound && formRound !== CFG.current_round ? api("/api/status?round="+formRound).then(r => FSTATUS = r) : null,

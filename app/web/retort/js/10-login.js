@@ -18,7 +18,7 @@ $("#logoutBtn").onclick = () => S.role === "en" || S.role === "hp"  // บัญ
   ? confirmBox(`ออกจากระบบ (บัญชี ${S.role === "en" ? "EN" : (MY.acct || {}).dept || "RD / TP"})?`, async () => { try { await fetch("/api/auth/logout", { method: "POST" }); } catch {} lsSet("rt_role", ""); lsSet("rt_fu_cache", null); location.href = "/"; })
   : confirmBox(`ออกจากระบบ (${ROLE_NAME[S.role] || ""})?`, () => {
   authEpoch++; jpost("/api/retort/logout", {}).catch(() => {});  // ไม่ต้องรอเซิร์ฟเวอร์ ออกทันที
-  clearTimeout(cacheT); setRole(""); S.pin = ""; lsSet("rt_fu_cache", null); if (typeof FU !== "undefined") { clearTimeout(fuKeepT); FU.items = []; FU.loaded = false; } S.items = {}; S.loaded = false; lastSync = 0; S.draft = null; S.editingId = null; S.justSaved = null;
+  clearTimeout(cacheT); setRole(""); S.pin = ""; lsSet("rt_fu_cache", null); if (typeof FU !== "undefined") { clearTimeout(fuKeepT); FU.items = []; FU.loaded = false; } S.items = {}; S.loaded = false; lastSync = 0; S.draft = null; DK.clear(LOG_DK); S.editingId = null; S.justSaved = null;
   closeModal(); showLock(true); render();
 });
 function showLock(on) { $("#lock").classList.toggle("hide", !on); if (on) setTimeout(() => $("#lockPin").focus(), 50); }
