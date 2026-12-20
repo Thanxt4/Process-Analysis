@@ -28,7 +28,7 @@ def _pd_case(r: dict) -> dict:
     notes = [p if isinstance(p, str) else str((p or {}).get("note", "")) for p in pages]
     with db() as con:
         qc_imgs = [x["filename"] for x in con.execute("SELECT filename FROM images WHERE submission_id=? ORDER BY page, seq LIMIT 40", (r["id"],))]
-    return {"sid": r["id"], "case_no": r.get("case_no"), "case_code": r.get("case_code") or "", "noti_no": r.get("noti_no") or "", "pd_remark": r.get("pd_remark") or "", "due_date": r.get("due_date") or "", "status": r.get("status") or "", "round": r["round_date"], "at": r["created_at"],
+    return {"sid": r["id"], "aid": r["area_id"], "case_no": r.get("case_no"), "case_code": r.get("case_code") or "", "noti_no": r.get("noti_no") or "", "pd_remark": r.get("pd_remark") or "", "due_date": r.get("due_date") or "", "status": r.get("status") or "", "round": r["round_date"], "at": r["created_at"],
             "area": f'{it.get("no", "")} {it.get("name", r["area_id"])}'.strip(), "zone": it.get("zone", ""), "topic": r.get("topic") or "",
             "inspector": r.get("inspector") or "", "notify_to": r.get("notify_to") or "", "supervisor": r.get("supervisor") or "",
             "note": "\n".join(n for n in notes if n.strip()) or (r.get("note") or ""), "qc_media": [media_info(f) for f in qc_imgs],

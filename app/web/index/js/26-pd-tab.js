@@ -66,7 +66,7 @@ function pdcCard(c){
   const can = pdcCan();
   const qcPh = (c.qc_media || []).length ? `<div class="thumbs pdc-ph">${c.qc_media.map(m => `<div><img src="${m.thumb || m.poster}" data-full="${m.kind === "video" ? m.poster : m.url}" loading="lazy" alt=""></div>`).join("")}</div>` : "";
   const head = `<div class="pdc-h"><b class="pdc-no">เคส ${esc(caseLbl(c) || "#-")}</b>${c.noti_no ? `<span class="pdc-noti">Noti ${esc(c.noti_no)}</span>` : `<span class="pdc-noti none">ไม่มีเลข Noti</span>`}
-    ${pdcDueTag(c)}<span class="pdc-st ${c.closed ? "done" : "open"}">${c.closed ? "ปิดเคสแล้ว" : "รอปิดเคส"}</span></div>`;
+    ${pdcDueTag(c)}<span class="pdc-st ${c.closed ? "done" : "open"}">${c.closed ? "ปิดเคสแล้ว" : "รอปิดเคส"}</span>${c.aid ? `<button type="button" class="pdc-zoom" data-pdczoom="${esc(c.sid)}" title="ดูรายละเอียดผลตรวจแบบเต็มจอ (เหมือนหน้า QC)">${ic("eye", 15)}ดูรายละเอียด</button>` : ""}</div>`;
   const info = `<div class="pdc-i"><b>${esc(c.area)}</b>${c.topic ? ` · ${esc(c.topic)}` : ""}<small>${esc(c.zone)}${c.zone ? " · " : ""}ผู้ตรวจ ${nmd(c.inspector)} · ${pdcFmt(c.at)}</small>
     ${c.notify_to || c.supervisor ? `<small>ผู้รับแจ้ง ${esc(c.notify_to || "–")} · PD Supervisor ${esc(c.supervisor || "–")}</small>` : ""}</div>`;
   const note = c.note ? `<p class="pdc-n">${esc(c.note)}</p>` : "";
@@ -273,6 +273,8 @@ document.addEventListener("change", e => {
   const inp = e.target.closest && e.target.closest("[data-pdcfile]"); if(!inp) return;
   const files = [...inp.files]; inp.value = ""; if(files.length) pdcAddFiles(inp.dataset.pdcfile, files);
 });
+// ดูรายละเอียด → เปิดผลตรวจแบบขยายเต็มจอ หน้าต่างเดียวกับปุ่ม "ขยาย" ของ QC (อ่านอย่างเดียว)
+$("#pdcOut").addEventListener("click", e => { const b = e.target.closest("[data-pdczoom]"); if(!b) return; const c = PDC.items.find(x => x.sid === b.dataset.pdczoom); if(c){ $("#subFull").classList.add("pdv"); pbOpenFull(c.aid, c.round, c.sid).then(() => { if(!$("#subFull").classList.contains("on")) $("#subFull").classList.remove("pdv"); }); } });
 $("#pdcOut").addEventListener("click", e => { const d = e.target.closest("[data-pdcdue]"); if(d && d.showPicker){ try{ d.showPicker(); }catch{} } });  // คอม: คลิกตรงไหนของช่องก็เปิดปฏิทิน
 $("#pdcOut").addEventListener("change", e => { const d = e.target.closest("[data-pdcdue]"); if(d && !PDC.busy) pdcDue(d.dataset.pdcdue, d.value); });
 $("#pdcOut").addEventListener("click", e => { const b = e.target.closest("[data-pdcdueclr]"); if(b && confirm("ลบ Due date ของเคสนี้?")) pdcDue(b.dataset.pdcdueclr, ""); });
