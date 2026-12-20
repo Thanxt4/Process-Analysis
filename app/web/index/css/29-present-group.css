@@ -1,0 +1,16 @@
+/* Present สไลด์: รวมหัวข้อเดียวกันเป็นสไลด์เดียว (สวิตช์ในหน้าเลือกวัน · ป้ายซ้ำ N ครั้ง · ปุ่มวันที่ของแต่ละครั้ง) · แบบเดียวกับ Present ในหน้า Retort */
+.pr-grp{display:flex;align-items:center;gap:12px;width:100%;margin:12px 0 0;padding:10px 12px;border:1.5px solid #dbe5f3;border-radius:12px;background:#f8fbff;cursor:pointer;text-align:left;justify-content:flex-start;min-height:0;font-weight:400}
+.pr-grp .sw{flex:none;position:relative;width:42px;height:24px;border-radius:99px;background:#cbd5e1;transition:background .15s}
+.pr-grp .sw::after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:left .15s}
+.pr-grp.on{border-color:#93c5fd;background:#eff6ff}.pr-grp.on .sw{background:#2563eb}.pr-grp.on .sw::after{left:21px}
+.pr-grp b{display:block;font-size:14.5px;color:#1e3a8a}.pr-grp small{display:block;font-size:12.5px;color:#64748b;margin-top:1px}
+.pcs-go{margin-top:12px}
+.pf-rep{background:#dc2626;color:#fff;border-radius:10px;padding:3px 10px;font-weight:800;font-size:13px;white-space:nowrap}
+.pr-occ{border:1.5px solid #fecaca;background:#fff5f5;border-radius:14px;padding:8px 10px}
+.pr-occ-h{display:flex;align-items:baseline;gap:8px;margin-bottom:6px}.pr-occ-h b{color:#b91c1c;font-size:15px}.pr-occ-h span{margin-left:auto;font-size:12px;color:#64748b;white-space:nowrap}
+.pr-occ-l{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
+.pr-occ-l button{flex:none;display:flex;flex-direction:column;align-items:flex-start;gap:0;position:relative;padding:5px 10px 5px 20px;border:1.5px solid #fecaca;background:#fff;border-radius:10px;font-weight:800;font-size:14px;color:#0f172a;cursor:pointer;min-height:0;line-height:1.25}
+.pr-occ-l button small{font-weight:600;font-size:11px;color:#64748b}
+.pr-occ-l button i{position:absolute;left:8px;top:11px;width:7px;height:7px;border-radius:50%}.pr-occ-l button i.ng{background:#ef4444}.pr-occ-l button i.ok{background:#16a34a}
+.pr-occ-l button.on{background:linear-gradient(135deg,#1d4ed8,#3b82f6);border-color:#1d4ed8;color:#fff}.pr-occ-l button.on small{color:#dbeafe}
+.pr-grp{font:inherit}.pf-rep{margin-right:6px}.pc-info .pr-occ{margin:10px 0}

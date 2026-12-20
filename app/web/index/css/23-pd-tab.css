@@ -139,3 +139,6 @@ html body .dmy-box input[type=date]{position:absolute;inset:0;width:100%;height:
 .ask-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .ask-btns .btn{padding:13px 10px;font-size:16px;font-weight:800}
 html body .ask-btns .btn.ask-yes{background:linear-gradient(180deg,#16a34a,#15803d)!important;color:#fff!important;border-color:transparent!important}
+.pdc-zoom{display:inline-flex;align-items:center;gap:5px;padding:4px 12px;border-radius:10px;border:1px solid var(--blue-200,#bfdbfe);background:#fff;color:var(--blue-700,#1d4ed8);font:inherit;font-weight:800;font-size:13px;cursor:pointer}
+.pdc-zoom:hover{background:var(--blue-50,#eff6ff)}
+#subFull.pdv .pdc-act{display:none}  /* เปิดจากแท็บ PD: ดูอย่างเดียว (แนบรูป/ปิดเคสทำในการ์ด) */

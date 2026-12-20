@@ -93,7 +93,7 @@ function fitSubFull(){
   cells.flat().forEach(d => { d.style.height = Math.floor(best.ch) + "px"; d.style.width = Math.floor(best.cw) + "px"; });
 }
 addEventListener("resize", () => fitSubFull());
-function closeSubFull(){ $("#subFull").classList.remove("on"); $("#subFullBody").innerHTML = "";
+function closeSubFull(){ $("#subFull").classList.remove("on", "pdv"); $("#subFullBody").innerHTML = "";
   if(pbFull){ pbFull = false; closeSheet(); $("#sheetBg").classList.remove("pb-hide"); } }
 $("#subFullX").onclick = closeSubFull;
 $("#subFull").addEventListener("click", e => { if(e.target.id === "subFull") closeSubFull(); });
