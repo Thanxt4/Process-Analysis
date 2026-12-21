@@ -168,7 +168,8 @@ async def api_present_xlsx_post(request: Request):
     """ส่งออกตามที่เห็นบนจอ (หลังกรอง/เรียงตามหัวคอลัมน์): ส่ง sids เรียงตามลำดับ"""
     d = await request.json()
     sids = [str(x) for x in (d.get("sids") or [])][:3000]
-    return api_present_xlsx(request, d.get("start"), d.get("end"), "", "", sids)
+    # ทำในเธรดแยก: ย่อรูปทุกรูปใส่ Excel ใช้เวลานาน · ถ้าทำในลูปหลัก ทุกหน้า/ทุกเครื่องจะค้างรอจนเสร็จ
+    return await run_in_threadpool(api_present_xlsx, request, d.get("start"), d.get("end"), "", "", sids)
 
 
 def _xl_img(path: Path, maxw: int = 900):

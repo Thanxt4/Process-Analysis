@@ -18,6 +18,14 @@ app.add_middleware(_GZipExceptLive)
 
 
 @app.on_event("startup")
+async def _more_threads():
+    # งานที่ใช้เวลานาน (ส่งออก Excel, ย่อรูป, สร้างสไลด์) ทำในเธรด · ค่าเริ่มต้นมี 40 เธรด
+    # ถ้าเต็ม คำขอทั่วไป (เช่น โหลดลายเซ็น/ข้อมูลหน้า) ต้องต่อคิวรอ → เพิ่มเป็น 120
+    import anyio.to_thread
+    anyio.to_thread.current_default_thread_limiter().total_tokens = 120
+
+
+@app.on_event("startup")
 def _start():
     try:
         _backfill_item_dates()
