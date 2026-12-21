@@ -204,9 +204,9 @@ async function submitLog() {
   lsSet("rt_last", { ...lsGet("rt_last", {}), category: d.category, plant: d.plant });
   const wasEdit = !!S.editingId;
   if (cs.length > 1 && !d.grp) d.grp = uid("g");  // แจ้ง 1 ครั้งหลายปัญหา = รายการเดียวกัน
-  if (d.kind === "ir" && d._rows) { const R = d._rows.map(r => ({ b: r.b.trim(), t: r.t.trim() })).filter((r, i) => i === 0 || r.b || r.t);
+  if (d.kind === "ir" && d._rows) { const R = d._rows.map(r => ({ b: r.b.trim(), t: r.t.trim(), a: String(r.a || "").trim() })).filter((r, i) => i === 0 || r.b || r.t || r.a);
     if (/^[A-Za-z]+\d+\/$/.test(R[0].b)) R[0].b = "";
-    d.batch = R[0].b; d.detail = R[0].t; d.irRows = R.length > 1 ? JSON.stringify(R) : ""; }
+    d.batch = R[0].b; d.detail = R[0].t; d.irRows = R.length > 1 || R.some(r => r.a) ? JSON.stringify(R.map(r => r.a ? r : { b: r.b, t: r.t })) : ""; }
   const base = JSON.parse(JSON.stringify(d)); ["cats", "pc", "ids", "ptimes", "_rows"].forEach(k => delete base[k]);
   d.ids = d.ids || [];  // รหัสของแต่ละรายการคงที่ → กดบันทึกซ้ำหลังเน็ตหลุดไม่เกิดรายการซ้ำ
   const recs = cs.map((c, i) => { const pc = d.pc[c.id] || { cause: "", action: "" }, txt = String(pc.cause || "").trim();

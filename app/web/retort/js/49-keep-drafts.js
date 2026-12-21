@@ -10,7 +10,7 @@ function draftDirty(d) {
   const has = v => String(v ?? "").trim() !== "";
   return !!(has(d.retort) || has(d.program) || has(d.product) || has(d.batch) || has(d.detail) || has(d.action) || has(d.cause) || has(d.causeOther) || has(d.holdQty)
     || (d.cats || []).length || (d.photos || []).length || Object.values(d.values || {}).some(has) || Object.values(d.pc || {}).some(x => x && (has(x.cause) || has(x.action)))
-    || (d._rows || []).some(r => has(r.b) || has(r.t)));
+    || (d._rows || []).some(r => has(r.b) || has(r.t) || has(r.a)));
 }
 function logDraftSave() {
   DK.later(LOG_DK, () => {

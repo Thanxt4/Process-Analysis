@@ -19,10 +19,15 @@ function pdDefaults(g) {
     product: x.product || "", code: v.ir_pcode || (x.code ? x.code + (v.ir_market || "") : ""), pack: "", qty: v.ir_qnrft || x.holdQty || "", unit: x.holdUnit || "", ref: x.code || "",
     rtype: pdDetOf(v).rtype || "", rno: [...new Set(g.flatMap(y => irRowsOf(y).map(r => String(r.b || "").trim())).filter(Boolean))].join(", ") || x.retort || "", step: pdDetOf(v).step || "",
     ...Object.fromEntries(PD_PARAMS.flatMap((_, i) => { const r = (pdDetOf(v).p || [])[i] || []; return [["p" + i + "o", r[0] || ""], ["p" + i + "a", r[1] || ""]]; })),
-    p0o: ((pdDetOf(v).p || [])[0] || [])[0] || (cook ? cook[1] : ""), photo_rep: v.ir_pdrep || "", photo_graph: v.ir_pdgraph || "", rep_by: v.ir_pdby || x.by || "", cause: v.ir_pdnote || [causeText(x), x.detail].filter(Boolean).join(" · "), action: v.ir_decision || x.action || ""
+    p0o: ((pdDetOf(v).p || [])[0] || [])[0] || (cook ? cook[1] : ""), photo_rep: v.ir_pdrep || "", photo_graph: v.ir_pdgraph || "", rep_by: v.ir_pdby || x.by || "", cause: v.ir_pdnote || pdCauseDflt(x), action: pdActDflt(x) || v.ir_decision || x.action || ""
   };
   return dflt;
 }
+/* แยกตามหม้อ: รายละเอียดความเบี่ยงเบน / Action taken ที่หน้างานกรอกแต่ละหม้อ → บรรทัดละหม้อ "RC10/1: ..." */
+const pdRowLines = (x, k) => { const R = irRowsOf(x).filter(r => String(r[k] || "").trim()); return R.map(r => (String(r.b || "").trim() && !/\/$/.test(String(r.b).trim()) && irRowsOf(x).length > 1 ? String(r.b).trim() + ": " : "") + String(r[k]).trim()).join("\n"); };
+function pdCauseDflt(x) { const n = irRowsOf(x).length;
+  return n > 1 ? [causeText(x), pdRowLines(x, "t")].filter(Boolean).join("\n") : [causeText(x), x.detail].filter(Boolean).join(" · "); }
+const pdActDflt = x => pdRowLines(x, "a");
 const PD_SIGS = [["ddm", "QC DDM/DM"], ["pa", "Process authority"], ["coo", "COO./Sr. QA Department Manager"]];
 /* ช่อง QC DDM/DM: คนที่ลงนามแทน → มีคำว่า "for" ที่มุมล่างขวาของลายเซ็น · บัญชี Piyawat R. (เจ้าของตำแหน่ง) ไม่ต้องมี */
 const pdNoFor = () => [MY.acct && MY.acct.name, MY.p && MY.p.fullname, S.user].some(n => /^\s*piyawat\s*r\b/i.test(String(n || "")));
@@ -170,7 +175,15 @@ function openPDSheet(g) {
       catch (err) { toast("แนบลายเซ็นไม่สำเร็จ: " + err.message); }
       b.disabled = false; });
     const read = () => { const o = {}; box.querySelectorAll("[data-ps]").forEach(e => o[e.dataset.ps] = e.value.trim()); o.photos = ph.join(","); o.photo_rep = slot.photo_rep.join(","); o.photo_graph = slot.photo_graph.join(","); return o; };
-    box.querySelector("#psPrint").onclick = () => printPDSheet(read());
+    // พิมพ์: มีหลายหม้อ → เลือกว่าจะพิมพ์ของหม้อไหน (หรือทุกหม้อรวมใบเดียว)
+    box.querySelector("#psPrint").onclick = e => { e.stopPropagation(); const o = read(), tags = pdTagsOf(String(o.rno || "").split(",").map(b => ({ b })));
+      const old = box.querySelector(".ps-prpick"); if (old) { old.remove(); return; }
+      if (tags.length < 2) { printPDSheet(o); return; }
+      const pk = document.createElement("div"); pk.className = "ps-prpick";
+      pk.innerHTML = `<b>พิมพ์ของหม้อไหน?</b><button type="button" class="ghost sm" data-prtag="*">ทุกหม้อ <small>(${tags.length} หม้อ รวมใบเดียว)</small></button>${tags.map(t => `<button type="button" class="ghost sm" data-prtag="${esc(t)}">${esc(t)}</button>`).join("")}`;
+      pk.onclick = ev => { const b = ev.target.closest("[data-prtag]"); if (!b) return; pk.remove(); printPDSheet(b.dataset.prtag === "*" ? o : pdForTag(o, b.dataset.prtag, tags)); };
+      box.querySelector(".ps-foot").appendChild(pk);
+      setTimeout(() => document.addEventListener("click", function off(ev) { if (!pk.contains(ev.target)) { pk.remove(); document.removeEventListener("click", off); } }), 0); };
     const save = async (btn, quiet) => {
       const o = read(); if (!o.no) { toast("กรุณากรอก Deviation Number"); box.querySelector('[data-ps="no"]').focus(); return false; }
       if (up || Object.values(busy).some(B => Object.values(B).some(n => n > 0))) { toast("รออัปโหลดรูปให้เสร็จก่อน"); return false; }
@@ -196,6 +209,16 @@ function openPDSheet(g) {
         else toast("บันทึกแล้ว"); }
       closeModal(); if (S.view === "pd") viewPD(); openPDSheet(groupOf(S.items[id])); });
   }, "wide");
+}
+/* Data Sheet เฉพาะหม้อเดียว: Retort no. = หม้อนั้น · บรรทัด "หม้ออื่น: ..." ตัดออก (บรรทัดของหม้อนี้ตัดคำนำหน้าออก) · รูปของหม้ออื่นไม่พิมพ์ */
+function pdForTag(o, tag, tags) {
+  const r = Object.assign({}, o, { rno: tag });
+  const keep = t => String(t || "").split("\n").flatMap(l => { const m = /^\s*([^:]+?)\s*:\s*(.*)$/.exec(l);
+    return m && tags.includes(m[1]) ? (m[1] === tag ? [m[2]] : []) : [l]; }).join("\n");
+  r.cause = keep(o.cause); r.action = keep(o.action);
+  const ph = v => phList(v).filter(e => { const g = phParse(e).tag; return !g || g === tag || !tags.includes(g); }).join(",");
+  r.photo_rep = ph(o.photo_rep); r.photo_graph = ph(o.photo_graph);
+  return r;
 }
 function printPDSheet(o) {
   const v = k => esc(o[k] || ""), d = k => esc(o[k] ? dmy(o[k]) : ""), ml = k => esc(o[k] || "").replace(/\n/g, "<br>");

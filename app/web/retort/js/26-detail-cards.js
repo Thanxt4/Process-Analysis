@@ -9,7 +9,7 @@ function pirLineField(d) {
 }
 function pirHint(d) { return irCodeHint({ doc: d.code, market: pv(d, "market"), productCode: pv(d, "pcode") }); }
 /* IR 1 ใบ มีได้หลายหม้อ: แต่ละแถว = Retort no./รอบหม้อ + รายละเอียดของหม้อนั้น · เพิ่มหม้อ = คัดลอกแถวก่อนหน้ามาแก้ */
-const irRowsOf = x => { try { const L = JSON.parse(x.irRows || "[]"); if (Array.isArray(L) && L.length) return L.map(r => ({ b: String(r.b || ""), t: String(r.t || "") })); } catch {} return [{ b: x.batch || "", t: x.detail || "" }]; };
+const irRowsOf = x => { try { const L = JSON.parse(x.irRows || "[]"); if (Array.isArray(L) && L.length) return L.map(r => ({ b: String(r.b || ""), t: String(r.t || ""), a: String(r.a || "") })); } catch {} return [{ b: x.batch || "", t: x.detail || "", a: "" }]; };
 function irRowsBlock(d) {
   if (!d._rows) d._rows = irRowsOf(d);
   // แถวแรก: ใส่เลขหม้อเดิมให้ (เช่น RC09/) · มีแค่เลขรอบ (เช่น 2) → RC09/2
@@ -17,10 +17,11 @@ function irRowsBlock(d) {
     if (!b0 || (/^[A-Za-z]+\d+\/$/.test(b0) && b0 !== d.retort + "/")) r0.b = String(d.batch || "").trim() && !/^[A-Za-z]+\d+\/$/.test(d.batch) ? d.batch : d.retort + "/";
     if (/^\d+$/.test(String(r0.b).trim())) r0.b = d.retort + "/" + String(r0.b).trim(); }
   const n = d._rows.length;
-  return `<span class="lab">หม้อ / รายละเอียดของปัญหา <small class="sub">(${n} หม้อ · แต่ละหม้อรายละเอียดต่างกันได้)</small></span>
+  return `<span class="lab">หม้อ / รายละเอียดของปัญหา <small class="sub">(${n} หม้อ · กรอกรายละเอียด + Action taken แยกแต่ละหม้อ · ขึ้นใน Data Sheet ให้เอง)</small></span>
     <div class="irrows">${d._rows.map((r, i) => `<div class="irrow2"><em>${i + 1}</em>
       <input data-rf="b" data-ri="${i}" value="${esc(r.b)}" placeholder="RC10/2" autocomplete="off" title="Retort no./รอบหม้อ">
-      <textarea data-rf="t" data-ri="${i}" rows="2" placeholder="รายละเอียด เช่น ช่วงฆ่าเชื้ออุณหภูมิสูงกว่าข้อกำหนด TID 122.9-122.5 C">${esc(r.t)}</textarea>
+      <div class="irr-tx"><label><small>รายละเอียดความเบี่ยงเบน</small><textarea data-rf="t" data-ri="${i}" rows="2" placeholder="รายละเอียด เช่น ช่วงฆ่าเชื้ออุณหภูมิสูงกว่าข้อกำหนด TID 122.9-122.5 C">${esc(r.t)}</textarea></label>
+      <label><small>Action taken <i>(การดำเนินการที่ทำไปแล้ว ของหม้อนี้)</i></small><textarea data-rf="a" data-ri="${i}" rows="2" placeholder="เช่น Hold สินค้า รอผลเช็ค สี กลิ่น เนื้อ">${esc(r.a || "")}</textarea></label></div>
       <div class="irr-b"><button type="button" class="ghost sm" data-rcopy="${i}" title="คัดลอกแถวนี้เป็นหม้อใหม่">${I("plus")}</button>${n > 1 ? `<button type="button" class="ghost sm danger" data-rdel="${i}" title="ลบหม้อนี้">${I("trash")}</button>` : ""}</div></div>`).join("")}</div>
     <button type="button" class="dash blk irr-add" data-radd="1">${I("plus")}เพิ่มหม้อ <small>(คัดลอกจากหม้อล่าสุด แล้วแก้เฉพาะรายละเอียด)</small></button>`;
 }
@@ -199,9 +200,9 @@ function pirOnClick(d, b) {
   const ds = b.dataset; d.values = d.values || {};
   if (ds.radd || ds.rcopy || ds.rdel) { d._rows = d._rows || irRowsOf(d);
     if (ds.rdel) d._rows.splice(+ds.rdel, 1);
-    else { const i = ds.rcopy != null ? +ds.rcopy : d._rows.length - 1, src = d._rows[i] || { b: "", t: "" };
+    else { const i = ds.rcopy != null ? +ds.rcopy : d._rows.length - 1, src = d._rows[i] || { b: "", t: "", a: "" };
       const nb = src.b.replace(/(\/)(\d+)$/, (m0, sl, n) => sl + (+n + 1));  // RC10/2 → RC10/3
-      d._rows.splice(i + 1, 0, { b: nb, t: src.t }); }
+      d._rows.splice(i + 1, 0, { b: nb, t: src.t, a: src.a || "" }); }
     const box = $("#irRowsBox"); if (box) { box.innerHTML = irRowsBlock(d); if (!ds.rdel) { const L = box.querySelectorAll('textarea[data-rf="t"]'), j = ds.rcopy != null ? +ds.rcopy + 1 : L.length - 1; const ta = L[j]; if (ta) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); } } }
     return true; }
   if (ds.pkind) { const first = !d.kind; d.kind = ds.pkind; const y = window.scrollY; viewLog(); window.scrollTo(0, first ? 0 : y); return true; }
