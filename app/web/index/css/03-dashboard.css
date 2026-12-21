@@ -52,7 +52,7 @@ details.dash[open]>:last-child{margin-bottom:14px}
 @media(max-width:699px){.hot-top .ht-ic{font-size:21px}.hot-top .ht-t>b{font-size:20px}.hot-top .ht-s{font-size:12px}}
 .seg.sm button{font-size:12.5px;padding:5px 10px}
 /* กราฟแท่งเปรียบเทียบ 2 ช่วง */
-.hot-bar{--cur:var(--blue-600);--cur2:#60a5fa;--prv:var(--slate-300);border:1px solid #dbe3ee;border-radius:16px;margin-bottom:6px;background:#fff;overflow:hidden;box-shadow:0 1px 3px rgba(15,23,42,.05),0 6px 20px -12px rgba(15,23,42,.18)}
+.hot-bar{--cur:var(--blue-600);--cur2:#60a5fa;--prv:#f87171;--prv2:#fca5a5;border:1px solid #dbe3ee;border-radius:16px;margin-bottom:6px;background:#fff;overflow:hidden;box-shadow:0 1px 3px rgba(15,23,42,.05),0 6px 20px -12px rgba(15,23,42,.18)}
 .hb-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 16px;background:linear-gradient(120deg,var(--blue-800),#25406b 60%,#2d5a96);color:#fff}
 .hb-ic{width:38px;height:38px;border-radius:11px;background:rgba(255,255,255,.14);display:grid;place-items:center;flex:none}
 .hb-ttl{flex:1;min-width:200px}
@@ -73,11 +73,11 @@ details.dash[open]>:last-child{margin-bottom:14px}
 .hb-k small{display:block;font-size:11.5px;color:var(--muted);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hb-k b{display:block;font-size:26px;font-weight:800;line-height:1.15;color:var(--cur)}
 .hb-k span{font-size:12px;color:var(--slate-600)}
-.hb-k.prv b{color:var(--slate-500)}
+.hb-k.prv b{color:var(--red-600,#dc2626)}
 .hb-ring{width:46px;height:46px;flex:none;transform:rotate(-90deg)}
 .hb-ring circle{fill:none;stroke:#eef2f6;stroke-width:4.5}
 .hb-ring circle.v{stroke:var(--cur);stroke-linecap:round}
-.hb-k.prv .hb-ring circle.v{stroke:var(--slate-400)}
+.hb-k.prv .hb-ring circle.v{stroke:var(--prv)}
 .hb-k.chg.up{background:linear-gradient(135deg,#fff1f2,#fff);border-color:#fecdd3}.hb-k.chg.up b{color:var(--red-600)}
 .hb-k.chg.dn{background:linear-gradient(135deg,#ecfdf5,#fff);border-color:var(--green-200)}.hb-k.chg.dn b{color:var(--green-600)}
 .hb-k.chg.eq b{color:var(--slate-500)}
@@ -97,7 +97,7 @@ details.dash[open]>:last-child{margin-bottom:14px}
 .hb-leg{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;font-size:12.5px;font-weight:600;color:var(--slate-700);margin-bottom:6px}
 .hb-leg small{font-weight:500;color:var(--muted)}
 .hb-leg i{display:inline-block;width:16px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
-.hb-leg i.cur{background:linear-gradient(90deg,var(--cur),var(--cur2))}.hb-leg i.prv{background:var(--prv)}
+.hb-leg i.cur{background:linear-gradient(90deg,var(--cur),var(--cur2))}.hb-leg i.prv{background:linear-gradient(90deg,var(--prv),var(--prv2))}
 .hb-note{margin-left:auto;color:var(--muted);font-size:11.5px;font-weight:500}
 .hb-note .r{color:var(--red-600)}.hb-note .g{color:var(--green-600)}
 .hb-row{display:grid;grid-template-columns:minmax(170px,32%) 1fr 92px;gap:14px;align-items:center;padding:9px 8px;border-radius:10px}
@@ -118,9 +118,9 @@ details.dash[open]>:last-child{margin-bottom:14px}
 .hb-b.cur{height:18px}.hb-b.prv{height:11px}
 .hb-b i{position:absolute;left:0;top:0;bottom:0;border-radius:0 6px 6px 0;transition:width .35s ease}
 .hb-b.cur i{background:linear-gradient(90deg,var(--cur),var(--cur2));box-shadow:0 2px 6px -2px rgba(37,99,235,.55)}
-.hb-b.prv i{background:var(--prv);border-radius:0 4px 4px 0}
+.hb-b.prv i{background:linear-gradient(90deg,var(--prv),var(--prv2));border-radius:0 4px 4px 0}
 .hb-b b{position:absolute;top:50%;transform:translateY(-50%);margin-left:7px;font-size:12px;white-space:nowrap;color:var(--slate-900);font-weight:800}
-.hb-b.prv b{font-size:11px;color:var(--slate-500);font-weight:600}
+.hb-b.prv b{font-size:11px;color:var(--red-700,#b91c1c);font-weight:600}
 .hb-chg{text-align:right}
 .hb-d{display:inline-block;font-size:12px;font-weight:800;white-space:nowrap;padding:3px 9px;border-radius:99px}
 .hb-d.up{color:var(--red-700);background:var(--red-100)}.hb-d.dn{color:var(--green-700);background:var(--green-100)}.hb-d.eq{color:var(--slate-500);background:var(--slate-100);font-weight:600}
