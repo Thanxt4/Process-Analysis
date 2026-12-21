@@ -226,3 +226,4 @@ button.big.on .radio{border:7px solid var(--acc)}
 .mb{margin-bottom:14px}
 /* ขนาดเริ่มต้นเหมือนย่อหน้าเว็บ 75% (เฉพาะบนคอม) */
 @media(min-width:821px){html{zoom:.75}}
+:root{--css-ok:1}  /* ตัวเช็กว่าโหลด CSS ครบ (ดูสคริปต์ซ่อมตัวเองใน page.html) */

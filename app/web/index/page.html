@@ -476,6 +476,14 @@
 <div class="prpop" id="prPop" hidden></div>
 <div class="guide" id="prCols" hidden></div>
 <div class="guide" id="guide" hidden></div>
+<script>/* ซ่อมตัวเอง: เครื่องไหนโหลด CSS/JS ไม่ครบ (หน้าเป็นตัวหนังสือล้วน · มักเกิดจากแคชในเครื่องเสีย หรือโหลดตอนเซิร์ฟเวอร์รีสตาร์ท)
+   → ล้างแคช + service worker ของเว็บนี้แล้วโหลดใหม่ให้เอง 1 ครั้ง */
+(function(){var K="pc_heal",ok=function(){return getComputedStyle(document.documentElement).getPropertyValue("--css-ok").trim()==="1"&&typeof ckGo==="function"};
+function heal(){if(ok()){sessionStorage.removeItem(K);return}if(sessionStorage.getItem(K))return;sessionStorage.setItem(K,"1");var p=[];
+if(navigator.serviceWorker)p.push(navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister()}))}));
+if(window.caches)p.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}));
+Promise.all(p).catch(function(){}).then(function(){location.reload()})}
+addEventListener("load",function(){setTimeout(heal,500)});setTimeout(heal,15000)})();</script>
 <script src="/app/keep.js?v={{js:keep}}"></script><script src="/app/index.js?v={{js:index}}"></script>
 <link rel="stylesheet" href="/app/chat.css?v={{css:chat}}"><script src="/app/chat.js?v={{js:chat}}" defer></script><!-- แชทชุมชน -->
 </body>
