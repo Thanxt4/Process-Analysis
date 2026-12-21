@@ -16,7 +16,7 @@ function pdDefaults(g) {
   const pr = x.programDoc ? progByKey(x.programDoc + "#" + x.program) : null, cook = pr && pr.steps.find(s => s[0] === "cook");
   const dflt = {
     no: v.ir_pdno || "", prod: v.ir_pdate || x.date || "", dev: v.ir_pddate || x.date || "", plant: x.plant || "", shift: v.ir_pshift || x.shift || "",
-    product: x.product || "", code: v.ir_pcode || (x.code ? x.code + (v.ir_market || "") : ""), pack: "", qty: v.ir_qnrft || x.holdQty || "", unit: x.holdUnit || "", ref: x.code || "",
+    product: x.product || "", code: v.ir_pcode || (x.code ? x.code + (v.ir_market || "") : ""), pack: pdDetOf(v).pack || "", qty: v.ir_qnrft || x.holdQty || "", unit: x.holdUnit || "", ref: x.code || "",
     rtype: pdDetOf(v).rtype || "", rno: [...new Set(g.flatMap(y => irRowsOf(y).map(r => String(r.b || "").trim())).filter(Boolean))].join(", ") || x.retort || "", step: pdDetOf(v).step || "",
     ...Object.fromEntries(PD_PARAMS.flatMap((_, i) => { const r = (pdDetOf(v).p || [])[i] || []; return [["p" + i + "o", r[0] || ""], ["p" + i + "a", r[1] || ""]]; })),
     p0o: ((pdDetOf(v).p || [])[0] || [])[0] || (cook ? cook[1] : ""), photo_rep: v.ir_pdrep || "", photo_graph: v.ir_pdgraph || "", rep_by: v.ir_pdby || x.by || "", cause: v.ir_pdnote || pdCauseDflt(x), action: pdActDflt(x) || v.ir_decision || x.action || ""

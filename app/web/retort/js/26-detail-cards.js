@@ -42,7 +42,8 @@ function pdDetHtml(d) {
   return `<div class="pd-det"><span class="lab">รายละเอียดการเบี่ยงเบน (Detail of Deviation)</span>
     <div class="pdfields"><label class="f"><span class="lab">Retort type</span>${inp("rtype", "เลือกหรือพิมพ์", "pdRtypes2")}</label>
       <label class="f"><span class="lab">Retort no./Batch</span><input value="${esc(rno)}" disabled title="มาจากช่อง หม้อ / รายละเอียดของปัญหา"></label>
-      <label class="f full"><span class="lab">Deviation step</span>${inp("step", "เช่น Come up / Cooking / Cooling")}</label></div>
+      <label class="f"><span class="lab">Packaging size</span>${inp("pack", "เช่น 70 g / 85 g x 12")}</label>
+      <label class="f"><span class="lab">Deviation step</span>${inp("step", "เช่น Come up / Cooking / Cooling")}</label></div>
     <datalist id="pdRtypes2"><option value="Water Spray"><option value="Water Immersion"><option value="Steam / Air"><option value="Rotary"><option value="Static"></datalist>
     <table class="ps-t pd-pt"><thead><tr><th>Process Parameters</th><th>Official <small>(ค่าที่กำหนด)</small></th><th>Actual <small>(ค่าจริง)</small></th></tr></thead><tbody>
       ${PD_PARAMS.map((p, i) => { const r = P[i] || [], o0 = r[0] != null && r[0] !== "" ? r[0] : (i === 0 && cook ? cook[1] : "");
@@ -53,7 +54,7 @@ document.addEventListener("input", e => {
   d.values = d.values || {}; const D = pdDetOf(d.values);
   if (t.dataset.pdd != null) D[t.dataset.pdd] = t.value;
   else { const [i, j] = t.dataset.pdp.split("|").map(Number); D.p = D.p || []; while (D.p.length <= i) D.p.push(["", ""]); D.p[i][j] = t.value; }
-  const any = String(D.rtype || "").trim() || String(D.step || "").trim() || (D.p || []).some(r => r.some(x => String(x || "").trim()));
+  const any = String(D.rtype || "").trim() || String(D.step || "").trim() || String(D.pack || "").trim() || (D.p || []).some(r => r.some(x => String(x || "").trim()));
   if (any) d.values.ir_pddet = JSON.stringify(D, (k, v) => typeof v === "string" ? v.slice(0, 60) : v); else delete d.values.ir_pddet;
 });
 /* แนบรูปตอนออก Process Deviation (ตามลำดับ): 1 รูปรายงาน · 2 รูปกราฟ · เก็บใน values (ir_pdrep / ir_pdgraph) แล้วไปขึ้นใน Data Sheet ให้เอง */
