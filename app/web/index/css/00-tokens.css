@@ -15,3 +15,4 @@
   --danger:var(--red-600);--danger-soft:var(--red-100);--success:var(--green-600);--success-soft:var(--green-100);
   --ink-strong:var(--slate-900);--ink-muted:var(--slate-500);--surface-muted:var(--slate-50);
 }
+:root{--css-ok:1}  /* ตัวเช็กว่าโหลด CSS ครบ (ดูสคริปต์ซ่อมตัวเองใน page.html) */
