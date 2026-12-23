@@ -116,3 +116,19 @@ function pcLive(){
 document.addEventListener("visibilitychange", () => { if(document.hidden){ if(pcES){ pcES.close(); pcES = null; } } else pcLive(); });
 setInterval(() => { pcLive(); if(pcPend && !$("#sheetBg").classList.contains("on")) pcRefresh(); }, 2000);
 
+/* ส่งออก Excel: ปัญหาที่เห็นบนจอ (ตามช่วงวันที่ / หมวด / กระบวนการ) · คอลัมน์ Do / Don't ว่างไว้ให้ AI เติม + ชีตคำสั่งให้ AI */
+$("#pbDoXl").addEventListener("click", async () => {
+  const b = $("#pbDoXl"), D = PB.data; if(!D || b.disabled) return;
+  const L = D.items.filter(x => (PB.deck === "all" || x.deck === PB.deck) && (PB.proc === "all" || (x.proc || "") === PB.proc))
+    .sort((p, q) => String(q.at).localeCompare(String(p.at)));
+  if(!L.length){ toast("ไม่มีปัญหาให้ส่งออกในช่วงนี้", true); return; }
+  const t0 = b.innerHTML; b.disabled = true; b.innerHTML = `กำลังสร้าง Excel ${L.length} รายการ…`;
+  try{
+    const r = await fetch("/api/problems/export_ai.xlsx", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({start: D.start, end: D.end, sids: L.map(x => x.sid)})});
+    if(!r.ok){ let m = "HTTP " + r.status; try{ m = (await r.json()).detail || m; }catch{} throw new Error(m); }
+    const bl = await r.blob(), u = URL.createObjectURL(bl), a = document.createElement("a");
+    a.href = u; a.download = `DoDont_${D.start}_${D.end}.xlsx`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 5000);
+    toast(`ส่งออก Excel แล้ว ✓ ${L.length} รายการ · แนบไฟล์ให้ AI พร้อมข้อความในชีต "คำสั่งให้ AI"`);
+  }catch(err){ toast("ส่งออกไม่สำเร็จ: " + err.message, true); }
+  finally{ b.disabled = false; b.innerHTML = t0; }
+});
