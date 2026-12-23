@@ -1,5 +1,11 @@
 /* ---------- แถบ Process Deviation: IR ที่ออก Process Deviation ---------- */
-const PDV = { range: "1", from: "", to: "", q: "", sort: lsGet("rt_pdsort", "new"), plant: lsGet("rt_pdplant", "") };  // เปิดหน้ามา = วันนี้ทุกครั้ง
+const PDV = { range: "1", from: "", to: "", q: "", sort: lsGet("rt_pdsort", "new"), plant: lsGet("rt_pdplant", ""), sig: "" };  // เปิดหน้ามา = วันนี้ทุกครั้ง
+// สถานะลงนามแยก QC / TP · นับเอกสารตั้งแต่ 21/12/69 (2026-12-21) กะ NS
+const PD_SIG_FROM = "2026-12-21";
+const pdSigOk = (sh, k) => !!(sh && (String(sh[k + "_img"] || "").trim() || String(sh[k] || "").trim()));
+const pdQCdone = x => pdSigOk(x.pdSheet, "sm_sig") && pdSigOk(x.pdSheet, "ddm_sig"), pdTPdone = x => pdSigOk(x.pdSheet, "pa_sig");
+const pdSinceSig = x => { const d = x.date || ""; return d > PD_SIG_FROM || (d === PD_SIG_FROM && x.shift === "NS" && (!x.time || x.time > U.dsEnd)); };
+const PD_SIGF = { qc0: x => !pdQCdone(x), qc1: pdQCdone, tp0: x => !pdTPdone(x), tp1: pdTPdone, all: () => true };
 function viewPD() {
   if (S.role !== "sup" && S.role !== "en") { S.view = "list"; return render(); }  // เฉพาะรหัสหัวหน้า · บัญชี EN ดูอย่างเดียว
   const ro = isRO();
@@ -7,12 +13,15 @@ function viewPD() {
   const t = todayISO(), cust = PDV.range === "custom";
   const from = cust ? PDV.from : PDV.range === "all" ? "" : addDays(t, -(+PDV.range - 1)), to = cust ? PDV.to : t;
   const pdDay = x => (x.values || {}).ir_pddate || x.date || "";
-  const all = Object.values(S.items).filter(x => isPD(x) && (!from || pdDay(x) >= from) && (!to || pdDay(x) <= to));
-  const rangeTxt = PDV.range === "all" ? "ทั้งหมด" : from === to ? (from === t ? "วันนี้ · " : "") + dmy(from) : `${dmy(from)} – ${dmy(to)}`;
+  const sg = PD_SIGF[PDV.sig] ? PDV.sig : "";
+  const all = Object.values(S.items).filter(x => isPD(x) && (sg ? pdSinceSig(x) : (!from || pdDay(x) >= from) && (!to || pdDay(x) <= to)));
+  const rangeTxt = sg ? `ตั้งแต่ ${dmy(PD_SIG_FROM)} กะ NS` : PDV.range === "all" ? "ทั้งหมด" : from === to ? (from === t ? "วันนี้ · " : "") + dmy(from) : `${dmy(from)} – ${dmy(to)}`;
   // เรียงตามวันที่ออก PD (+ วันเวลาที่บันทึก) · ใหม่ → เก่า หรือ เก่า → ใหม่
   const sk = g => pdDay(g[0]) + " " + (g[0].date || "") + " " + (g[0].time || "") + " " + String(g[0].createdAt || 0).padStart(15, "0");
   const G0 = reportGroups(sortItems(all, "new")).sort((a, b) => (sk(a) < sk(b) ? -1 : sk(a) > sk(b) ? 1 : 0) * (PDV.sort === "old" ? 1 : -1)), q = PDV.q.trim().toLowerCase();
-  const G1 = PDV.plant ? G0.filter(g => g.some(x => (x.plant || "PF2") === PDV.plant)) : G0;  // แยก PF1 / PF2 (บันทึกเก่าไม่มีพื้นที่ = PF2)
+  const GS = reportGroups(sortItems(Object.values(S.items).filter(x => isPD(x) && pdSinceSig(x)), "new")).filter(g => !PDV.plant || g.some(x => (x.plant || "PF2") === PDV.plant));
+  const nS = k => GS.filter(g => PD_SIGF[k](g[0])).length;
+  const G1 = (PDV.plant ? G0.filter(g => g.some(x => (x.plant || "PF2") === PDV.plant)) : G0).filter(g => !sg || PD_SIGF[sg](g[0]));
   const G = q ? G1.filter(g => g.some(x => (itemText(x) + " " + ((x.values || {}).ir_pdno || "") + " " + ((x.values || {}).ir_pdnote || "")).toLowerCase().includes(q))) : G1;
   PDV.order = G.map(g => g[0].id);  // ลำดับตามที่แสดงในรายการ → ปุ่ม ก่อนหน้า / ถัดไป ในหน้าเอกสาร
   const mon = t.slice(0, 7), nMon = reportGroups(Object.values(S.items).filter(x => isPD(x) && pdDay(x).startsWith(mon))).length;
@@ -22,13 +31,16 @@ function viewPD() {
       <div class="pdc-b"><b>${v.ir_irno ? `<span class="kb ir">IR</span>${esc(v.ir_irno)} · ` : ""}${esc(names)}</b>
         <small>${esc([`${x.plant || ""} ${x.retort || ""}`.trim(), `${dmy(x.date)} ${x.time || ""} กะ ${x.shift || ""}`, x.code ? x.code + (v.ir_market || "") : "", x.by].filter(Boolean).join(" · "))}</small>
         ${(t => t ? `<p class="pdc-cause">${esc(t)}</p>` : "")(pdSheetOf(g).cause)}${v.ir_decision ? `<small class="dec"><b>การตัดสินใจ:</b> ${esc(v.ir_decision)}</small>` : ""}
-        <span class="irl-tags">${x.pdSheet ? `${pdApprTags(x.pdSheet)}${(() => { const sh = x.pdSheet, n = phList(sh.photos).length + phList(sh.photo_rep).length + phList(sh.photo_graph).length, miss = [!sh.photo_rep && "รายงาน", !sh.photo_graph && "กราฟ"].filter(Boolean);
+        <span class="irl-tags">${pdSinceSig(x) ? `<span class="tag ${pdQCdone(x) ? "pdok" : "pdno"}">QC ${pdQCdone(x) ? "เซ็นแล้ว" : "ยังไม่เซ็น"}</span><span class="tag ${pdTPdone(x) ? "pdok" : "pdno"}">TP ${pdTPdone(x) ? "เซ็นแล้ว" : "ยังไม่เซ็น"}</span>` : ""}${x.pdSheet ? `${pdApprTags(x.pdSheet)}${(() => { const sh = x.pdSheet, n = phList(sh.photos).length + phList(sh.photo_rep).length + phList(sh.photo_graph).length, miss = [!sh.photo_rep && "รายงาน", !sh.photo_graph && "กราฟ"].filter(Boolean);
           return (n ? `<span class="tag">รูป ${n}</span>` : "") + (miss.length ? `<span class="tag pdno">ยังไม่แนบรูป${miss.join(" / ")}</span>` : ""); })()}` : `<span class="tag pdno">${pdWaitTxt()}</span>`}${apprTag(x)}${x.impact === "hold" ? `<span class="tag hold">${esc(holdTxt(x))}</span>` : ""}</span></div>
       <div class="pdc-a">${ro ? (x.pdSheet ? `<button class="pri sm" data-pdprint="${esc(x.id)}">${I("doc")}ดูเอกสาร</button>` : "") : `<button class="pri sm" data-pdsheet="${esc(x.id)}">${I("doc")}Data Sheet</button>${x.pdSheet ? `<button class="ghost sm" data-pdprint="${esc(x.id)}">${I("printer")}พิมพ์</button>` : ""}`}<button class="ghost sm" data-pdview="${esc(x.id)}">${I("list")}รายละเอียด</button>${ro ? "" : `<button class="ghost sm" data-pdedit="${esc(x.id)}">${I("pen")}แก้ไข</button>`}</div></div>`; };
   $("#main").innerHTML = `<div class="pdv">
     <div class="pdv-head"><div><b>Process Deviation</b><span>${ro ? "รายงาน Process Deviation (F3QCRE18 แก้ไขครั้งที่ 3) · เปิดดู / พิมพ์เอกสารได้" : "กรอก Process Deviation Report (F3QCRE18 แก้ไขครั้งที่ 3) · พิมพ์ตามแบบฟอร์มได้"}</span></div>${ro ? `<span class="pdv-ro">${I("eye")}ดูอย่างเดียว</span>` : `<button class="pdv-new" data-pdnew="1">${I("plus")}ออก Process Deviation</button>`}</div>
     <div class="pdv-kpi"><div><b>${G0.length}</b><span>ฉบับ · ${esc(rangeTxt)}</span></div><div><b>${nMon}</b><span>ออกเดือนนี้</span></div><div class="${nWait ? "w" : ""}"><b>${nWait}</b><span>${pdWaitTxt()}</span></div><div><b>${nRet}</b><span>หม้อที่เกี่ยวข้อง</span></div></div>
-    <div class="pdv-bar"><div class="seg">${[["1", "วันนี้"], ["7", "7 วัน"], ["30", "30 วัน"], ["90", "90 วัน"], ["365", "1 ปี"], ["all", "ทั้งหมด"]].map(([v, l]) => `<button data-pdr="${v}" class="${PDV.range === v ? "on" : ""}">${l}</button>`).join("")}</div>
+    <div class="pdv-sig"><div class="pdv-sig-h"><b>${I("pen")}สถานะลงนาม</b><span>เอกสารตั้งแต่ ${dmy(PD_SIG_FROM)} กะ NS · ${GS.length} ฉบับ</span><button data-pdsig="all" class="${sg === "all" ? "on" : ""}">ดูทั้งหมด</button></div>
+      ${[["qc", "QC", "Section Manager + QC DDM/DM"], ["tp", "TP", "Process authority"]].map(([k, l, d]) => `<div class="pdv-sig-g"><div class="t"><b>${l}</b><small>${d}</small></div>
+        <button data-pdsig="${k}0" class="no ${sg === k + "0" ? "on" : ""}"><b>${nS(k + "0")}</b>ยังไม่เซ็น</button><button data-pdsig="${k}1" class="ok ${sg === k + "1" ? "on" : ""}"><b>${nS(k + "1")}</b>เซ็นแล้ว</button></div>`).join("")}</div>
+    <div class="pdv-bar"><div class="seg">${[["1", "วันนี้"], ["7", "7 วัน"], ["30", "30 วัน"], ["90", "90 วัน"], ["365", "1 ปี"], ["all", "ทั้งหมด"]].map(([v, l]) => `<button data-pdr="${v}" class="${!sg && PDV.range === v ? "on" : ""}">${l}</button>`).join("")}</div>
       <div class="seg pdv-plant" title="แยกตามพื้นที่">${[["", "PF ทั้งหมด"], ["PF1", "PF1"], ["PF2", "PF2"]].map(([v, l]) => `<button data-pdplant="${v}" class="${PDV.plant === v ? "on" : ""}">${l}</button>`).join("")}</div>
       <div class="seg pdv-sort" title="เรียงตามวันที่ออก">${[["new", "ใหม่ → เก่า"], ["old", "เก่า → ใหม่"]].map(([v, l]) => `<button data-pdsort="${v}" class="${PDV.sort === v ? "on" : ""}">${I("calendar")}${l}</button>`).join("")}</div>
       <div class="pdv-dates ${cust ? "on" : ""}"><input type="date" id="pdF" value="${esc(from || "")}" aria-label="ตั้งแต่วันที่"><span>ถึง</span><input type="date" id="pdT" value="${esc(to || t)}" aria-label="ถึงวันที่"><button class="pri sm" id="pdGo">แสดง</button></div>
@@ -36,10 +48,11 @@ function viewPD() {
     <div class="pdv-list">${G.length ? G.map(card).join("") : `<div class="empty"><div class="ic">${I("alert")}</div><h3>${q ? "ไม่พบที่ค้นหา" : "ยังไม่มี Process Deviation ในช่วงนี้"}</h3><p class="sub">กด "ออก Process Deviation" ด้านบนเพื่อเลือก IR แล้วกรอก Data Sheet · หรือเลือกตอนออก IR (ขั้นที่ 5)</p></div>`}</div></div>`;
   const m = $("#main");
   m.onclick = e => { const b = e.target.closest("button"); if (!b) return; const ds = b.dataset;
-    if (ds.pdr) { PDV.range = ds.pdr; viewPD(); }
+    if (ds.pdr) { PDV.range = ds.pdr; PDV.sig = ""; viewPD(); }
+    else if (ds.pdsig) { PDV.sig = PDV.sig === ds.pdsig ? "" : ds.pdsig; viewPD(); }
     else if (ds.pdplant != null) { PDV.plant = ds.pdplant; lsSet("rt_pdplant", PDV.plant); viewPD(); }
     else if (ds.pdsort) { PDV.sort = ds.pdsort; lsSet("rt_pdsort", PDV.sort); viewPD(); }
-    else if (b.id === "pdGo") { let a = $("#pdF").value, z = $("#pdT").value; if (!a || !z) { toast("เลือกวันที่ให้ครบ"); return; } if (a > z) [a, z] = [z, a]; PDV.range = "custom"; PDV.from = a; PDV.to = z; viewPD(); }
+    else if (b.id === "pdGo") { let a = $("#pdF").value, z = $("#pdT").value; if (!a || !z) { toast("เลือกวันที่ให้ครบ"); return; } if (a > z) [a, z] = [z, a]; PDV.range = "custom"; PDV.sig = ""; PDV.from = a; PDV.to = z; viewPD(); }
     else if (ds.pdnew && !ro) openPDNew();
     else if (ds.pdsheet) { const x = S.items[ds.pdsheet]; if (x) openPDSheet(groupOf(x)); }
     else if (ds.pdprint) { const x = S.items[ds.pdprint]; if (x) printPDSheet(pdSheetOf(groupOf(x))); }
