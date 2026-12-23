@@ -18,7 +18,7 @@ const IR_LINE_MASTER = {
   Cup: Array.from({ length: 14 }, (_, i) => "Cup" + (i + 1)),
   Can: ["B", "C", "D", "E", "F", "H", "J", "K", "P", "R", "T", "U", "Y", "Z"].map(x => "Can " + x),
   Pouch: ["Pouch PF1", "Pouch PF2", "Pouch VS", "Pouch Sachet", "Pouch Spout 1", "Pouch Spout 2", "Pouch Spout 3", "Big Spout", "Pouch Jerky",
-    "Auto A", "Auto B", "Auto C", "Auto D", "Auto E", "Auto F", "Auto B+C", "Auto C+D"],
+    "Auto A", "Auto B", "Auto C", "Auto D", "Auto E", "Auto F", "Auto B+C", "Auto C+D", "Auto E+F"],
   "Freeze Dry": ["FD"] };
 const irNormLine = v => String(v || "").replace(/\s+/g, " ").trim().replace(/^cup\s+(\d+)$/i, "Cup$1");
 const irLineType = v => { const n = irNormLine(v).toLowerCase(); if (!n) return "";
