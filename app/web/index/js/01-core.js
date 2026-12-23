@@ -54,7 +54,7 @@ function procTag(it){
   if(!it) return "";
   if(!it.proc) return pilotTag(it) + custTag(it);
   const i = ((CFG && CFG.process_tags) || []).indexOf(it.proc);
-  return pilotTag(it) + `<span class="ptag pt${i < 0 ? 9 : i}">${esc(it.proc)}</span>` + custTag(it);
+  return pilotTag(it) + `<span class="ptag pt${i < 0 ? "x" : i}">${esc(it.proc)}</span>` + custTag(it);
 }
 /* หัวข้อใหญ่ (ชุดสไลด์): Process Control / GMP / Retort Analysis */
 const DECK_LIST = [{key: "pc", name: "Process Control"}, {key: "gmp", name: "GMP"}, {key: "retort", name: "Retort Analysis"}];

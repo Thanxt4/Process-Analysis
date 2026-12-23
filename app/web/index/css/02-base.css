@@ -321,7 +321,10 @@ textarea{min-height:96px;resize:vertical}
 .ptag.pt5{background:#fae8ff;color:#86198f}
 .ptag.pt6{background:#e0e7ff;color:#3730a3}
 .ptag.pt7{background:var(--green-100);color:var(--green-800)}
-.ptag.pt9{background:var(--slate-200);color:var(--slate-700)}
+.ptag.pt8{background:#fef3c7;color:#92400e}
+.ptag.pt9{background:#fce7f3;color:#9d174d}
+.ptag.pt10{background:#e2e8f0;color:#334155}
+.ptag.ptx{background:var(--slate-200);color:var(--slate-700)}
 .er.extra input{border-style:dashed;background:#fffbeb}
 .er .acts{display:flex;gap:4px}
 .er .acts button,.ez-h button{border:1px solid var(--line);background:#fff;border-radius:8px;width:34px;height:34px;font-size:14px;color:var(--muted)}

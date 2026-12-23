@@ -194,7 +194,7 @@ $("#trBody").addEventListener("pointermove", e => {
   tip.style.left = Math.min(Math.max(4, left + 12), bx.width - tip.offsetWidth - 4) + "px"; tip.style.top = "30px";
 });
 $("#trBody").addEventListener("pointerleave", e => { const t = $("#trBody .tr-tip"); if(t) t.style.display = "none"; const xh = $("#trBody .tr-xh"); if(xh) xh.setAttribute("visibility", "hidden"); }, true);
-const PROC_ORDER = ["Rawmat", "จุดเตรียม", "ห้องเคมี", "ห้องอิ้ง", "บรรจุ", "Retort&Store", "Warehouse"];
+const PROC_ORDER = ["จุดเตรียม", "ห้องเย็น1", "บรรจุ", "Seam & Seal", "เรียงสินค้าเข้าฆ่าเชื้อ", "Retort", "Store", "อิ้ง", "ห้องเคมี", "Rawmat", "Warehouse", "ห้องเย็น", "Retort&Store", "ห้องอิ้ง"];
 let hotMode = store.get("pc_hotmode", "zone");  // "zone" = ตามพื้นที่, "proc" = ตามกระบวนการ
 /* จุดที่พบปัญหาบ่อย: แยกตามพื้นที่ (เฉพาะ Process Control) · Top 10 ต่อพื้นที่ · 7 วันทำงานล่าสุด
    ตรวจ = จำนวนครั้งที่ส่ง, พบปัญหา = จำนวนครั้งที่ส่งเป็นพบปัญหา, % = พบปัญหา ÷ ตรวจ */

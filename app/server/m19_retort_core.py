@@ -55,7 +55,7 @@ def _rt_cookie_ok(request: Request) -> bool:
     return bool(t) and ((bool(EDIT_PIN) and t == RT_SUP_TOKEN) or (bool(RETORT_PIN) and t == RT_TOKEN))
 
 
-RT_PC_PROC = [x.strip() for x in os.environ.get("RT_PC_PROC", "Retort&Store").split(",") if x.strip()]
+RT_PC_PROC = [x.strip() for x in os.environ.get("RT_PC_PROC", "Retort,Store,Retort&Store").split(",") if x.strip()]
 
 
 @app.get("/api/retort/pcgmp")

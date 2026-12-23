@@ -368,7 +368,7 @@ let slideOrder = store.get("pc_slideorder", "zone");
 function showSlideOrder(){
   [...$("#slideOrder").children].forEach(b => b.classList.toggle("on", b.dataset.o === slideOrder));
   $("#slideOrderHint").textContent = slideOrder === "proc"
-    ? "Rawmat → จุดเตรียม → ห้องเคมี → ห้องอิ้ง → บรรจุ → Retort&Store → Warehouse"
+    ? ((CFG && CFG.process_tags) || []).join(" → ")
     : "PF2 → PF1 จุดเตรียม → PF1 บรรจุ → ห้องเย็น → …";
 }
 $("#slideOrder").addEventListener("click", e => { const b = e.target.closest("button"); if(!b) return;
