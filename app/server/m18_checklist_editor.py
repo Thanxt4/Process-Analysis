@@ -68,6 +68,7 @@ async def api_admin_save(request: Request):
             no = str(it.get("no") if it.get("no") is not None else "").strip()[:8]
             base.update({"id": iid, "no": int(no) if no.isdigit() else (no or "-"), "name": iname})
             proc = str(it.get("proc") or "").strip()
+            proc = PROC_RENAME_V3.get(proc, proc) if proc not in process_tags() else proc  # หน้าแก้ไขที่เปิดค้างไว้ก่อนอัปเดต ส่งชื่อป้ายเดิมมา → ใช้ชื่อใหม่ (ไม่หลุดป้าย)
             if proc in process_tags() and not base.get("extra"):
                 base["proc"] = proc  # ป้ายกระบวนการ เช่น จุดเตรียม / บรรจุ
             else:
