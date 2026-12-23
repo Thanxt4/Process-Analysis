@@ -27,6 +27,11 @@ async def _more_threads():
 
 @app.on_event("startup")
 def _start():
+    try:  # ป้ายกระบวนการชุดใหม่ (แยกจากตัวอื่น: ตัวอื่นพังก็ยังทำตัวนี้)
+        _migrate_proc_order_v3()
+    except Exception:  # noqa
+        import traceback
+        print("[areas] proc v3 error:", traceback.format_exc(), flush=True)
     try:
         _backfill_item_dates()
         _migrate_gmp_areas()
@@ -36,7 +41,6 @@ def _start():
         _migrate_new_items_v1()
         _migrate_proc_order_v1()
         _migrate_proc_order_v2()
-        _migrate_proc_order_v3()
         _migrate_title_v1()
         _migrate_cust_checklist_v1()
         _migrate_heal_items()

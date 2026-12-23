@@ -486,9 +486,11 @@ def _migrate_proc_order_v3():
     (Rawmat / Warehouse ต่อท้าย) · เปลี่ยนชื่อป้ายเดิม (ห้องเย็น → ห้องเย็น1 · ห้องอิ้ง → อิ้ง · Retort&Store → Retort)
     เรียงหัวข้อในทุกพื้นที่ใหม่ทั้ง GMP และ Process Control (Check List ทั่วไป + ลูกค้า) · แผนผัง HACCP เปลี่ยนชื่อตาม (สำรองไฟล์ก่อนบันทึก)"""
     global AREAS, ITEM_MAP
-    if AREAS.get("proc_order_v3"):
-        return
     rn = PROC_RENAME_V3
+    left = any(t in rn for t in (AREAS.get("process_tags") or [])) or any(
+        it.get("proc") in rn for z in AREAS["zones"] for k in ("items", "citems") for it in (z.get(k) or []) if isinstance(it, dict))
+    if AREAS.get("proc_order_v3") and not left:  # ทำแล้ว และไม่มีชื่อป้ายเดิมหลงเหลือ
+        return
     cur = AREAS.get("process_tags") if isinstance(AREAS.get("process_tags"), list) else []
     extra = [t for t in (rn.get(t, t) for t in cur) if t not in DEFAULT_PROCESS_TAGS]  # ป้ายที่ตั้งเองเพิ่ม → ต่อท้าย
     AREAS["process_tags"] = DEFAULT_PROCESS_TAGS + list(dict.fromkeys(extra))
