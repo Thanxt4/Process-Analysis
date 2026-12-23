@@ -11,7 +11,7 @@ def haccp_data() -> dict:
     except (OSError, ValueError):
         d = {}
     tags = process_tags()
-    main = [x for x in (d.get("main") or []) if isinstance(x, str) and x] or list(tags)
+    main = [x for x in (d.get("main") or []) if isinstance(x, str) and x] or [t for t in tags if t == "Rawmat"] + [t for t in tags if t != "Rawmat"]  # แผนผัง: เริ่มจาก Rawmat
     raw = d.get("alt") if isinstance(d.get("alt"), list) else [["จุดเตรียม", "บรรจุ"]]   # ทางแยก: จุดเตรียม → บรรจุ โดยตรง
     alt = [list(x[:2]) for x in raw if isinstance(x, (list, tuple)) and len(x) >= 2 and x[0] in main and x[1] in main]
     ccp = d.get("ccp") if isinstance(d.get("ccp"), dict) else {}
@@ -19,8 +19,9 @@ def haccp_data() -> dict:
     # ขั้นตอนที่ผูกกับพื้นที่ (zone) โดยตรง: ห้องเย็น = พื้นที่ "ห้องเย็น PF1" (Checklist ทั้งพื้นที่นั้นอยู่ในขั้นตอนนี้)
     zs = [z for z in visible_zones() if zone_deck(z) != "retort"]
     zmap = d.get("zmap") if isinstance(d.get("zmap"), dict) else {}
-    if "ห้องเย็น" in main and "ห้องเย็น" not in zmap:
-        zmap = {**zmap, "ห้องเย็น": [z["id"] for z in zs if "ห้องเย็น" in str(z.get("name") or "")]}
+    for ck in ("ห้องเย็น1", "ห้องเย็น"):
+        if ck in main and ck not in zmap:
+            zmap = {**zmap, ck: [z["id"] for z in zs if "ห้องเย็น" in str(z.get("name") or "")]}
     zname = {z["id"]: z.get("name") or "" for z in zs}
     zmap = {k: [i for i in v if i in zname] for k, v in zmap.items() if isinstance(v, list)}
     labels = d.get("labels") if isinstance(d.get("labels"), dict) else {}

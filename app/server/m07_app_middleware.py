@@ -35,6 +35,8 @@ def _start():
         _migrate_cust_list()
         _migrate_new_items_v1()
         _migrate_proc_order_v1()
+        _migrate_proc_order_v2()
+        _migrate_proc_order_v3()
         _migrate_title_v1()
         _migrate_cust_checklist_v1()
         _migrate_heal_items()

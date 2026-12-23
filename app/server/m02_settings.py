@@ -99,7 +99,9 @@ AREAS, ITEM_MAP = load_areas()
 
 
 # ป้ายบอกว่ารายการตรวจอยู่ในกระบวนการไหน (เลือกได้ในหน้าแก้ไขหัวข้อ) — แก้รายการได้ที่ "process_tags" ใน areas.json
-DEFAULT_PROCESS_TAGS = ["Rawmat", "จุดเตรียม", "ห้องเย็น", "ห้องเคมี", "บรรจุ", "ห้องอิ้ง", "Retort&Store", "Warehouse"]
+DEFAULT_PROCESS_TAGS = ["จุดเตรียม", "ห้องเย็น1", "บรรจุ", "Seam & Seal", "เรียงสินค้าเข้าฆ่าเชื้อ", "Retort", "Store", "อิ้ง", "ห้องเคมี", "Rawmat", "Warehouse"]
+# ชื่อป้ายเดิม → ชื่อใหม่ (v3: Retort&Store แยกเป็น Retort / Store · หัวข้อเดิมไปอยู่ Retort ก่อน แล้วเปลี่ยนเป็น Store เองในหน้าแก้ไขหัวข้อ)
+PROC_RENAME_V3 = {"ห้องเย็น": "ห้องเย็น1", "ห้องอิ้ง": "อิ้ง", "Retort&Store": "Retort"}
 
 
 def process_tags():
@@ -456,6 +458,79 @@ def _migrate_proc_order_v1():
     print(f"[areas] เรียงหัวข้อตามกระบวนการ ({' → '.join(order)}) · ย้ายตำแหน่ง {moved} หัวข้อ", flush=True)
     _save_areas(AREAS, "proc_order_v1")
     AREAS, ITEM_MAP = load_areas()
+
+
+def _migrate_proc_order_v2():
+    """ครั้งเดียว: ลำดับกระบวนการใหม่ จุดเตรียม → ห้องเย็น → บรรจุ → Retort&Store → ห้องอิ้ง → ห้องเคมี (Rawmat หน้าสุด · Warehouse ท้าย)
+    ทั้ง GMP และ Process Control · เรียงหัวข้อในแต่ละพื้นที่ใหม่ตามลำดับนี้ (สำรองไฟล์ก่อนบันทึก)"""
+    global AREAS, ITEM_MAP
+    if AREAS.get("proc_order_v2"):
+        return
+    cur = AREAS.get("process_tags") if isinstance(AREAS.get("process_tags"), list) else None
+    if cur:  # ป้ายที่ตั้งเองเพิ่ม → ต่อท้ายตามลำดับเดิม
+        AREAS["process_tags"] = DEFAULT_PROCESS_TAGS + [t for t in cur if t not in DEFAULT_PROCESS_TAGS]
+    order = process_tags()
+    moved = 0
+    for z in AREAS["zones"]:
+        new = _proc_sort_items(z["items"], order)
+        moved += sum(1 for a, b in zip(z["items"], new) if a is not b)
+        z["items"] = new
+    AREAS["proc_order_v2"] = True
+    print(f"[areas] เรียงหัวข้อตามกระบวนการ v2 ({' → '.join(order)}) · ย้ายตำแหน่ง {moved} หัวข้อ", flush=True)
+    _save_areas(AREAS, "proc_order_v2")
+    AREAS, ITEM_MAP = load_areas()
+
+
+def _migrate_proc_order_v3():
+    """ครั้งเดียว: ป้ายกระบวนการชุดใหม่ จุดเตรียม → ห้องเย็น1 → บรรจุ → Seam & Seal → เรียงสินค้าเข้าฆ่าเชื้อ → Retort → Store → อิ้ง → ห้องเคมี
+    (Rawmat / Warehouse ต่อท้าย) · เปลี่ยนชื่อป้ายเดิม (ห้องเย็น → ห้องเย็น1 · ห้องอิ้ง → อิ้ง · Retort&Store → Retort)
+    เรียงหัวข้อในทุกพื้นที่ใหม่ทั้ง GMP และ Process Control (Check List ทั่วไป + ลูกค้า) · แผนผัง HACCP เปลี่ยนชื่อตาม (สำรองไฟล์ก่อนบันทึก)"""
+    global AREAS, ITEM_MAP
+    if AREAS.get("proc_order_v3"):
+        return
+    rn = PROC_RENAME_V3
+    cur = AREAS.get("process_tags") if isinstance(AREAS.get("process_tags"), list) else []
+    extra = [t for t in (rn.get(t, t) for t in cur) if t not in DEFAULT_PROCESS_TAGS]  # ป้ายที่ตั้งเองเพิ่ม → ต่อท้าย
+    AREAS["process_tags"] = DEFAULT_PROCESS_TAGS + list(dict.fromkeys(extra))
+    order = process_tags()
+    renamed = moved = 0
+    for z in AREAS["zones"]:
+        for key in ("items", "citems"):
+            L = z.get(key)
+            if not isinstance(L, list):
+                continue
+            for it in L:
+                if it.get("proc") in rn:
+                    it["proc"] = rn[it["proc"]]
+                    renamed += 1
+            new = _proc_sort_items(L, order)
+            moved += sum(1 for a, b in zip(L, new) if a is not b)
+            z[key] = new
+    AREAS["proc_order_v3"] = True
+    print(f"[areas] ป้ายกระบวนการ v3 ({' → '.join(order)}) · เปลี่ยนชื่อป้าย {renamed} หัวข้อ · ย้ายตำแหน่ง {moved} หัวข้อ", flush=True)
+    _save_areas(AREAS, "proc_order_v3")
+    AREAS, ITEM_MAP = load_areas()
+    try:  # แผนผัง HACCP ที่บันทึกไว้ (data/haccp.json): เปลี่ยนชื่อขั้นตอนตาม + เพิ่มขั้นตอนใหม่ต่อจากขั้นก่อนหน้า
+        hp = DATA_DIR / "haccp.json"
+        if hp.exists():
+            d = json.loads(hp.read_text(encoding="utf-8"))
+            if isinstance(d, dict):
+                f = lambda t: rn.get(t, t) if isinstance(t, str) else t
+                main = [f(t) for t in (d.get("main") or [])]
+                for new, after in (("Seam & Seal", "บรรจุ"), ("เรียงสินค้าเข้าฆ่าเชื้อ", "Seam & Seal"), ("Store", "Retort")):
+                    if main and new not in main and after in main:
+                        main.insert(main.index(after) + 1, new)
+                d["main"] = main
+                d["alt"] = [[f(a) for a in x] for x in (d.get("alt") or []) if isinstance(x, list)]
+                for k in ("ccp", "notes", "zmap", "labels"):
+                    if isinstance(d.get(k), dict):
+                        d[k] = {f(a): b for a, b in d[k].items()}
+                (DATA_DIR / "areas_backup").mkdir(exist_ok=True)
+                (DATA_DIR / "areas_backup" / f"haccp_{now().strftime('%Y%m%d_%H%M%S')}.json").write_text(hp.read_text(encoding="utf-8"), encoding="utf-8")
+                hp.write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding="utf-8")
+                print("[haccp] เปลี่ยนชื่อขั้นตอนตามป้ายกระบวนการ v3", flush=True)
+    except Exception as e:  # noqa
+        print("[haccp] v3 rename error:", e, flush=True)
 
 
 APP_TITLE = "PROCESS CONTROL & GMP"
