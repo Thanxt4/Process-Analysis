@@ -7,7 +7,7 @@ const pdQCdone = x => pdSigOk(x.pdSheet, "sm_sig") && pdSigOk(x.pdSheet, "ddm_si
 const pdSinceSig = x => { const d = x.date || ""; return d > PD_SIG_FROM || (d === PD_SIG_FROM && x.shift === "NS" && (!x.time || x.time > U.dsEnd)); };
 const PD_SIGF = { qc0: x => !pdQCdone(x), qc1: pdQCdone, tp0: x => !pdTPdone(x), tp1: pdTPdone, all: () => true };
 function viewPD() {
-  if (S.role !== "sup" && S.role !== "en") { S.view = "list"; return render(); }  // เฉพาะรหัสหัวหน้า · บัญชี EN ดูอย่างเดียว
+  if (S.role !== "sup" && S.role !== "en" && S.role !== "staff") { S.view = "list"; return render(); }  // เฉพาะรหัสหัวหน้า · บัญชี EN ดูอย่างเดียว
   const ro = isRO();
   // ช่วงเวลา: วันนี้ / 7 / 30 / 90 วัน / 1 ปี / ทั้งหมด / เลือกเอง · นับตามวันที่ออก PD
   const t = todayISO(), cust = PDV.range === "custom";
