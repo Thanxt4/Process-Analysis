@@ -119,7 +119,7 @@ function bdPgCard(L, shownRets, tag) {
     <ul class="bdr-b bdt-pgl">${rows.map(([k, v]) => { const its = L.filter(x => key(x) === k), h = its.filter(x => x.impact === "hold").length, rr = bdCount(its, x => x.retort || BD_NORET);
       return `<li class="bdt-row" data-bdx="${bdXReg(its, "pg")}" tabindex="0" role="button" title="แตะเพื่อดูรายการที่เกิดจากโปรแกรมนี้"><div><span><b class="bdr-pgn">${esc(nameOf(k))}</b>${its[0].programDoc ? ` <small>(${esc(its[0].programDoc)})</small>` : ""}</span><em><b>${v}</b> ครั้ง · ${bdPct(v, L.length)}%${h ? ` · Hold ${h}` : ""} · ล่าสุด ${dmy(lastOf(its))}</em></div>
         <i><u style="width:${Math.max(4, v / mx * 100)}%;background:${k === PGU ? "#94a3b8" : "#7c3aed"}"></u></i>
-        <p class="bdt-pgr">${rr.slice(0, 8).map(([r, n]) => `<span title="${esc(r)} · ${n} จาก ${v} ครั้งของ ${esc(nameOf(k))}">${esc(r)}<b>${n}</b> <small>(${n / v < .005 ? "&lt;1" : bdPct(n, v)}%)</small></span>`).join("")}${rr.length > 8 ? `<span>+${rr.length - 8} หม้อ</span>` : ""}</p><div class="bdt-x"></div></li>`; }).join("")}</ul></div>`;
+        <p class="bdt-pgr">${rr.map(([r, n]) => `<span title="${esc(r)} · ${n} จาก ${v} ครั้งของ ${esc(nameOf(k))}">${esc(r)}<b>${n}</b> <small>(${n / v < .005 ? "&lt;1" : bdPct(n, v)}%)</small></span>`).join("")}</p><div class="bdt-x"></div></li>`; }).join("")}</ul></div>`;
 }
 /* การ์ด "สาเหตุของปัญหานี้" (หน้าเต็มแนวโน้ม) · แตกเป็นสาเหตุ: กี่ครั้ง · กี่ % · หม้อที่เจอ · ไม่กรอกสาเหตุ = "ไม่ระบุสาเหตุ" */
 function bdCauseCard(L, tag) {
