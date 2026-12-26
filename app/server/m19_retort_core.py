@@ -267,6 +267,14 @@ async def api_retort_save(request: Request):
                 x[k] = od[k]
         if "pdSheet" not in x and od.get("pdSheet"):  # หน้าเว็บเก่า/ฟอร์มที่ไม่รู้จักช่องนี้ → อย่าให้ Data Sheet หาย
             x["pdSheet"] = od["pdSheet"]
+        elif od.get("pdSheet"):  # ส่งมาจากสำเนาเก่า (เช่น แก้ IR บนเครื่องที่ยังไม่ซิงก์) → อย่าทับ Data Sheet / ลายเซ็นที่ใหม่กว่า
+            def _at(sh):
+                try:
+                    return int(str((sh or {}).get("_at") or 0))
+                except ValueError:
+                    return 0
+            if _at(od["pdSheet"]) > _at(x.get("pdSheet")):
+                x["pdSheet"] = od["pdSheet"]
     with db() as con:
         con.execute("INSERT INTO retort_problems(id, date, data, updated_at) VALUES(?,?,?,?) "
                     "ON CONFLICT(id) DO UPDATE SET date=excluded.date, data=excluded.data, updated_at=excluded.updated_at",
