@@ -21,7 +21,7 @@ async function loadNotif() {
 function pdEvents() {
   if (S.role !== "sup") return [];
   const out = [];
-  reportGroups(Object.values(S.items).filter(isPD)).forEach(g => { const x = g[0], v = x.values || {}, sh = x.pdSheet || {};
+  reportGroups(Object.values(S.items).filter(isPD)).forEach(g => { const x = g[0], v = x.values || {}, sh = pdShG(g) || {};
     const nm = g.map(y => catById(y.category)?.name || "").filter(Boolean).join(" · "), wh = `${x.plant || ""} ${x.retort || ""}`.trim();
     if (+v.ir_pdat) out.push({ id: "pd1:" + x.id, x, at: +v.ir_pdat, by: v.ir_pdby || x.by || "", kind: "new", title: `ออก Process Deviation ${v.ir_pdno || ""}`.trim(), text: [v.ir_irno, nm, wh].filter(Boolean).join(" · ") });
     if (+sh._at && !(+v.ir_pdat && Math.abs(+sh._at - +v.ir_pdat) < 120000 && (sh._by || "") === (v.ir_pdby || ""))) out.push({ id: "pd2:" + x.id + ":" + sh._at, x, at: +sh._at, by: sh._by || "", kind: "sheet", title: `บันทึก Data Sheet ${sh.no || v.ir_pdno || ""}`.trim(), text: [`ลงนาม ${pdSigned(sh)}/3`, nm, wh].filter(Boolean).join(" · ") }); });

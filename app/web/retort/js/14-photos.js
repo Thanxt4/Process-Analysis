@@ -35,21 +35,23 @@ async function stampPhoto(file, when) {
   const im = await loadImg(file);
   const max = 1600, k = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight));
   const w = Math.round(im.naturalWidth * k), h = Math.round(im.naturalHeight * k);
-  const cv = document.createElement("canvas"); cv.width = w; cv.height = h; const g = cv.getContext("2d");
-  g.drawImage(im, 0, 0, w, h);
+  // ข้อความประทับอยู่ในแถบใต้รูป (ไม่ทับข้อมูลในรูป)
+  const cv = document.createElement("canvas"), g = cv.getContext("2d");
   const n = when || new Date(); const hm = `${pad(n.getHours())}:${pad(n.getMinutes())}`;  // เวลาถ่ายจริง
   const l2 = `${dmy(bizISO(n))}  ${hm} น.  กะ ${shiftOf(hm)}`;  // วันที่แบบ i-Tail (วันใหม่เริ่ม 07:00)
-  const fs = Math.max(16, Math.round(Math.min(w, h) * 0.042));
+  let fs = Math.max(14, Math.round(Math.min(w, h) * 0.035));
   try { await document.fonts.load(`700 ${fs}px Sarabun`); } catch {}
-  g.font = `700 ${fs}px Sarabun, sans-serif`; g.textBaseline = "top";
-  const padd = Math.round(fs * 0.6), lh = Math.round(fs * 1.35);
-  const STAMP_L1 = U.stamp; const tw = Math.max(g.measureText(STAMP_L1).width, g.measureText(l2).width);
-  const bx = Math.round(fs * 0.5), by = h - bx - (lh * 2 + padd * 2);
-  g.fillStyle = "rgba(0,0,0,.55)"; g.fillRect(bx, by, tw + padd * 2, lh * 2 + padd * 2 - Math.round(fs * 0.2));
-  g.fillStyle = U.amber; g.fillRect(bx, by, Math.max(4, Math.round(fs * 0.18)), lh * 2 + padd * 2 - Math.round(fs * 0.2));
-  g.fillStyle = "#fff"; g.shadowColor = "rgba(0,0,0,.6)"; g.shadowBlur = 2;
-  g.fillText(STAMP_L1, bx + padd, by + padd);
-  g.fillText(l2, bx + padd, by + padd + lh);
+  const STAMP_L1 = U.stamp, fnt = () => g.font = `700 ${fs}px Sarabun, sans-serif`; fnt();
+  const tw0 = Math.max(g.measureText(STAMP_L1).width, g.measureText(l2).width);
+  if (tw0 > w * 0.92) { fs = Math.max(10, Math.floor(fs * w * 0.92 / tw0)); fnt(); }
+  const padd = Math.round(fs * 0.55), lh = Math.round(fs * 1.35), sh = lh * 2 + padd * 2;
+  cv.width = w; cv.height = h + sh; fnt(); g.textBaseline = "top";
+  g.drawImage(im, 0, 0, w, h);
+  g.fillStyle = "#1f2937"; g.fillRect(0, h, w, sh);
+  g.fillStyle = U.amber; g.fillRect(0, h, Math.max(4, Math.round(fs * 0.25)), sh);
+  g.fillStyle = "#fff";
+  g.fillText(STAMP_L1, padd * 1.6, h + padd);
+  g.fillText(l2, padd * 1.6, h + padd + lh);
   return await new Promise(r => cv.toBlob(r, "image/jpeg", 0.86));
 }
 async function addPhotos(files, fromCamera) {

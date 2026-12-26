@@ -6,8 +6,12 @@ const PD_CO = "i-Tail Corporation Public Company Limited", PD_TITLE = "PROCESS D
    ช่องที่แก้เองใน Data Sheet → คงค่าที่แก้ไว้ · _auto = ลายนิ้วมือของค่าจาก IR ตอนบันทึก Data Sheet ครั้งล่าสุด */
 const pdHash = t => { let h = 5381; t = String(t ?? ""); for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
 function pdAutoOf(sh) { try { return JSON.parse(sh._auto || "null"); } catch { return null; } }
+/* Data Sheet ของกลุ่ม (IR หลายหัวข้อ): ใช้ฉบับที่บันทึกล่าสุดในกลุ่ม · เดิมบันทึกไว้ที่รายการแรกของกลุ่มเท่านั้น
+   แต่หน้ารายการอ่านจากอีกรายการ → ลงนามแล้วยังขึ้น "รอ QC อนุมัติ" */
+const pdShG = g => g.reduce((m, y) => y.pdSheet && (!m || +(y.pdSheet._at || 0) > +(m._at || 0)) ? y.pdSheet : m, null);
+const pdShOf = x => pdShG(groupOf(x));
 function pdSheetOf(g) {
-  const x = g[0], sh = Object.assign({}, x.pdSheet || {}), dflt = pdDefaults(g), auto = pdAutoOf(sh);
+  const x = g[0], sh = Object.assign({}, pdShG(g) || {}), dflt = pdDefaults(g), auto = pdAutoOf(sh);
   for (const k in dflt) if (sh[k] == null || sh[k] === "" || (auto && auto[k] && auto[k] === pdHash(sh[k]))) sh[k] = dflt[k];
   return sh;
 }
@@ -193,12 +197,13 @@ function openPDSheet(g) {
       const miss = SLOTS.filter(([k]) => !o[k]).map(([, l]) => l);
       if (!quiet && miss.length && !confirm(`ยังไม่ได้แนบ ${miss.join(" และ ")}\nเมื่อออก Process Deviation ควรแนบรูปรายงานและรูปกราฟ · บันทึกไปก่อนไหม?`)) { box.querySelector("#psSlots").scrollIntoView({ block: "nearest" }); return false; }
       btn.disabled = true; let ok = true;
-      for (const [i, y] of g.entries()) {
+      const df = pdDefaults(g), au = {}; for (const k in df) if (df[k] !== "" && o[k] === df[k]) au[k] = pdHash(df[k]);  // ช่องที่ยังเป็นค่าจาก IR
+      const sheet = Object.assign({}, o, { _at: String(Date.now()), _by: S.user || "", _auto: JSON.stringify(au) });
+      for (const y of g) {
         const z = JSON.parse(JSON.stringify(y)); z.values = Object.assign({}, z.values, { ir_pd: "Y", ir_pdno: o.no.slice(0, 200), ir_pddate: o.dev, ir_pdrep: o.photo_rep || "", ir_pdgraph: o.photo_graph || "" });
         if (!z.values.ir_pdrep) delete z.values.ir_pdrep; if (!z.values.ir_pdgraph) delete z.values.ir_pdgraph;
         z.values.ir_pddet = JSON.stringify({ rtype: o.rtype || "", step: o.step || "", p: PD_PARAMS.map((_, k) => [o["p" + k + "o"] || "", o["p" + k + "a"] || ""]) }, (kk, vv) => typeof vv === "string" ? vv.slice(0, 60) : vv);
-        if (i === 0) { const df = pdDefaults(g), au = {}; for (const k in df) if (df[k] !== "" && o[k] === df[k]) au[k] = pdHash(df[k]);  // ช่องที่ยังเป็นค่าจาก IR
-          z.pdSheet = Object.assign({}, o, { _at: String(Date.now()), _by: S.user || "", _auto: JSON.stringify(au) }); }
+        z.pdSheet = sheet;  // ทุกรายการในกลุ่มได้ Data Sheet เดียวกัน
         ok = (await saveItem(z)) && ok;
       }
       btn.disabled = false; return ok;
