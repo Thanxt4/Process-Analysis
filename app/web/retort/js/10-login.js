@@ -1,7 +1,7 @@
 /* ---------- เข้าสู่ระบบ: หัวหน้า (Supervisor) / พนักงาน ---------- */
-const STAFF_TABS = ["log", "list", "followup", "runs", "survey"];  // Process Deviation: เฉพาะรหัสหัวหน้า
+const STAFF_TABS = ["log", "list", "pd", "followup", "runs", "survey"];  // รหัสพนักงาน (1111): รวม Process Deviation
 const EN_TABS = ["board", "pd", "pcgmp"];  // บัญชี EN: Dashboard · Process Deviation (ดูอย่างเดียว) · ผลตรวจ PC/GMP
-const MOBILE_TABS = ["log", "list", "followup", "board", "runs", "survey"];  // Dashboard: เฉพาะหัวหน้า
+const MOBILE_TABS = ["log", "list", "pd", "followup", "board", "runs", "survey"];  // Dashboard: เฉพาะหัวหน้า
 const MOBILE_MQ = matchMedia("(max-width:700px), (hover:none) and (pointer:coarse) and (max-height:500px)");
 MOBILE_MQ.addEventListener("change", () => { if (typeof renderNav === "function" && S.loaded !== undefined) { renderNav(); render(); } });
 const ROLE_NAME = { sup: "หัวหน้า", staff: "พนักงาน", en: "EN · ดูอย่างเดียว", hp: "RD / TP · ฟอร์ม HP" };
