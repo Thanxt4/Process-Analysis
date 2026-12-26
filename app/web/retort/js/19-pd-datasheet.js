@@ -19,7 +19,7 @@ function pdDefaults(g) {
     product: x.product || "", code: v.ir_pcode || (x.code ? x.code + (v.ir_market || "") : ""), pack: pdDetOf(v).pack || "", qty: v.ir_qnrft || x.holdQty || "", unit: x.holdUnit || "", ref: x.code || "",
     rtype: pdDetOf(v).rtype || "", rno: [...new Set(g.flatMap(y => irRowsOf(y).map(r => String(r.b || "").trim())).filter(Boolean))].join(", ") || x.retort || "", step: pdDetOf(v).step || "",
     ...Object.fromEntries(PD_PARAMS.flatMap((_, i) => { const r = (pdDetOf(v).p || [])[i] || []; return [["p" + i + "o", r[0] || ""], ["p" + i + "a", r[1] || ""]]; })),
-    p0o: ((pdDetOf(v).p || [])[0] || [])[0] || (cook ? cook[1] : ""), photo_rep: v.ir_pdrep || "", photo_graph: v.ir_pdgraph || "", rep_by: v.ir_pdby || x.by || "", cause: v.ir_pdnote || pdCauseDflt(x), action: pdActDflt(x) || v.ir_decision || x.action || ""
+    p0o: ((pdDetOf(v).p || [])[0] || [])[0] || (cook ? cook[1] : ""), photo_rep: v.ir_pdrep || "", photo_graph: v.ir_pdgraph || "", rep_by: v.ir_pdby || x.by || "", cause: v.ir_pdnote || pdCauseDflt(x), action: pdActAll(x)
   };
   return dflt;
 }
@@ -28,6 +28,9 @@ const pdRowLines = (x, k) => { const R = irRowsOf(x).filter(r => String(r[k] || 
 function pdCauseDflt(x) { const n = irRowsOf(x).length;
   return n > 1 ? [causeText(x), pdRowLines(x, "t")].filter(Boolean).join("\n") : [causeText(x), x.detail].filter(Boolean).join(" · "); }
 const pdActDflt = x => pdRowLines(x, "a");
+// Action taken = การดำเนินการแต่ละหม้อ (หรือการตัดสินใจ) + "การแก้ไข" จาก IR (บรรทัดท้าย)
+const pdActAll = x => { const a = pdActDflt(x) || String((x.values || {}).ir_decision || "").trim(), f = String(x.action || "").trim();
+  return [a, f && !a.includes(f) ? "การแก้ไข: " + f : ""].filter(Boolean).join("\n"); };
 const PD_SIGS = [["ddm", "QC DDM/DM"], ["pa", "Process authority"], ["coo", "COO./Sr. QA Department Manager"]];
 /* ช่อง QC DDM/DM: คนที่ลงนามแทน → มีคำว่า "for" ที่มุมล่างขวาของลายเซ็น · บัญชี Piyawat R. (เจ้าของตำแหน่ง) ไม่ต้องมี */
 const pdNoFor = () => [MY.acct && MY.acct.name, MY.p && MY.p.fullname, S.user].some(n => /^\s*piyawat\s*r\b/i.test(String(n || "")));
