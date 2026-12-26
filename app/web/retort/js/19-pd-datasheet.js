@@ -28,9 +28,9 @@ const pdRowLines = (x, k) => { const R = irRowsOf(x).filter(r => String(r[k] || 
 function pdCauseDflt(x) { const n = irRowsOf(x).length;
   return n > 1 ? [causeText(x), pdRowLines(x, "t")].filter(Boolean).join("\n") : [causeText(x), x.detail].filter(Boolean).join(" · "); }
 const pdActDflt = x => pdRowLines(x, "a");
-// Action taken = การดำเนินการแต่ละหม้อ (หรือการตัดสินใจ) + "การแก้ไข" จาก IR (บรรทัดท้าย)
+// Action taken = "การแก้ไข" จาก IR (บรรทัดแรก) + การดำเนินการแต่ละหม้อ (หรือการตัดสินใจ)
 const pdActAll = x => { const a = pdActDflt(x) || String((x.values || {}).ir_decision || "").trim(), f = String(x.action || "").trim();
-  return [a, f && !a.includes(f) ? "การแก้ไข: " + f : ""].filter(Boolean).join("\n"); };
+  return [f && !a.includes(f) ? "การแก้ไข: " + f : "", a].filter(Boolean).join("\n"); };
 const PD_SIGS = [["ddm", "QC DDM/DM"], ["pa", "Process authority"], ["coo", "COO./Sr. QA Department Manager"]];
 /* ช่อง QC DDM/DM: คนที่ลงนามแทน → มีคำว่า "for" ที่มุมล่างขวาของลายเซ็น · บัญชี Piyawat R. (เจ้าของตำแหน่ง) ไม่ต้องมี */
 const pdNoFor = () => [MY.acct && MY.acct.name, MY.p && MY.p.fullname, S.user].some(n => /^\s*piyawat\s*r\b/i.test(String(n || "")));
