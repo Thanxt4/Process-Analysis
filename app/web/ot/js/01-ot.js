@@ -222,7 +222,7 @@ function renderPhone() {
       <label><small>งวด ${OT.p}</small><select id="pPer" aria-label="เลือกงวด">${opts}</select></label>
       <button type="button" data-pstep="1" aria-label="งวดถัดไป">›</button></section>
     <section class="pw"><div class="pw-t"><b>${esc(x.name)}</b><small>${esc(x.code)}</small></div><button type="button" id="pfEdit">แก้ไข</button></section>
-    <div class="ps"><span id="phN"></span><small id="saveSt">บันทึกอัตโนมัติ</small></div>
+    <div class="ps"><small id="saveSt">บันทึกอัตโนมัติ</small></div>
     <div class="pd-list">${OT.days.map(d => { const r = cellOf(d, k) || {}, w = new Date(d + "T00:00:00").getDay(), nt = r.n || "";
       const lab = `${DOW_TH[w]} ${+d.slice(8)}`, t = (c, l) => `<label class="pt ${miss(r) === c ? "miss" : ""}"><span>${l}</span><input data-c="${c}" value="${esc(r[c] || "")}" inputmode="numeric" maxlength="5" placeholder="--:--" autocomplete="off" aria-label="${l} ${lab}"></label>`;
       return `<article class="pdy ${r.e ? "has" : ""} ${w ? "" : "sun"} ${d === today ? "today" : ""}" data-d="${d}">
@@ -232,12 +232,11 @@ function renderPhone() {
           <button type="button" class="pna" ${nt ? "hidden" : ""}>＋ หมายเหตุ</button>
           <input class="pnt" data-c="n" value="${esc(nt)}" maxlength="200" placeholder="หมายเหตุ เช่น ลาป่วย" autocomplete="off" aria-label="หมายเหตุ ${lab}" ${nt ? "" : "hidden"}></div></article>`; }).join("")}</div>
     <button type="button" class="pclr" id="clrBtn">ล้างเวลาทั้งงวด</button>`;
-  phCount(); wirePhone(k);
+  wirePhone(k);
   const key = `${OT.y}-${OT.m}-${OT.p}`, tc = $(".pdy.today");  // เปิดงวดปัจจุบันครั้งแรก → เลื่อนไปที่วันนี้
   if (tc && renderPhone.key !== key) requestAnimationFrame(() => tc.scrollIntoView({ block: "center" }));
   renderPhone.key = key;
 }
-function phCount() { const n = filled(), w = OT.rows.filter(miss).length; $("#phN").innerHTML = `มี OT <b>${n}</b> วัน${w ? ` · <em>เวลาไม่ครบ ${w} วัน</em>` : ""}`; }
 function wirePhone(k) {
   const m = $("#main");
   m.onclick = e => { const b = e.target.closest("button"); if (!b) return;
@@ -248,7 +247,7 @@ function wirePhone(k) {
   $("#pPer").onchange = e => { const [a, p] = e.target.value.split("-").map(Number); leave(() => { OT.m = a; OT.p = p; }); };
   m.querySelectorAll(".pdy").forEach(c => { const d = c.dataset.d, [s, e, n] = ["s", "e", "n"].map(x => c.querySelector(`input[data-c="${x}"]`));
     const upd = () => { const r = cellOf(d, k) || {}; c.classList.toggle("has", !!r.e); [s, e].forEach(i => i.parentNode.classList.toggle("miss", miss(r) === i.dataset.c));
-      const o = overnight(d, r.s, r.e), po = c.querySelector(".po"); po.textContent = o; po.hidden = !o; phCount(); };
+      const o = overnight(d, r.s, r.e), po = c.querySelector(".po"); po.textContent = o; po.hidden = !o; };
     const put = i => { const v = parseCell(i.value), bad = v === undefined; i.parentNode.classList.toggle("bad", bad);
       if (bad) { toast("เวลาไม่ถูกต้อง · พิมพ์เช่น 0700 หรือ 1730"); return false; }
       i.value = v || ""; if (((cellOf(d, k) || {})[i.dataset.c] || "") !== i.value) { setCell(d, k, { [i.dataset.c]: i.value }); upd(); } return true; };
