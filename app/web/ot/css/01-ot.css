@@ -84,7 +84,7 @@ table.xl{border-collapse:separate;border-spacing:0;table-layout:fixed;width:1636
 .xl input:focus{outline:2px solid #217346;outline-offset:-2px;background:#fff;color:#000}.xl td.bad{background:#ffc7ce!important}
 .xl td.none{text-align:center;color:#8c8c8c}
 /* หัวหน้า: ชีตรายวัน + แท็บวันที่ด้านล่าง */
-table.xl.mgr{width:1816px}.xl .nt{width:180px}.xl td.note input{text-align:left;padding:0 5px;text-overflow:ellipsis}
+table.xl.mgr{width:1816px}table.xl:not(.mgr){width:100%;min-width:1080px}.ph{display:none}.xl td.note input{color:#000}.xl .nt{width:180px}.xl td.note input{text-align:left;padding:0 5px;text-overflow:ellipsis}
 .xl.mgr tbody td.w{border-color:#d9d9d9}
 .tabs{position:sticky;bottom:0;z-index:4;display:flex;align-items:stretch;background:#f0f0f0;border:1px solid #bfbfbf;border-top:0;height:40px}
 .tabs button{border:0;background:none;cursor:pointer;color:#444}.tabs .ar{width:36px;font-size:20px;line-height:1}
@@ -92,7 +92,8 @@ table.xl.mgr{width:1816px}.xl .nt{width:180px}.xl td.note input{text-align:left;
 .ts button{flex:none;padding:0 14px;font-size:14px;border-left:1px solid #d4d4d4}.ts button.on{background:#fff;color:#217346;font-weight:700;box-shadow:inset 0 -3px #217346}
 @media(max-width:600px){
   .sheetcard{margin-left:-10px;margin-right:-10px;border-radius:0;border-left:0;border-right:0;padding:12px 0}.sheetcard .bar,.sheetcard .tools{padding:0 10px}.sheetcard .tw{border-left:0;border-right:0}
-  table.xl{width:982px;font-size:11px}table.xl.mgr{width:1132px}.xl .nt{width:150px}.tabs{height:46px;border-left:0;border-right:0;margin-bottom:0}
+  table.xl{width:982px;font-size:11px}table.xl.mgr{width:1132px}.xl .nt{width:150px}.ph{display:inline}table.xl:not(.mgr){width:510px;min-width:0}
+  .xl:not(.mgr) .c0{width:72px}.xl:not(.mgr) .c1{width:50px}.tabs{height:46px;border-left:0;border-right:0;margin-bottom:0}
   .xl col.n{width:20px}.xl .c0{width:78px}.xl .c1{width:74px}.xl .c2,.xl .c4{width:66px}.xl .c3,.xl .c5{width:43px}.xl .c6,.xl .c8,.xl .c10{width:88px}.xl .c7,.xl .c9,.xl .c11{width:109px}
   .xl td{padding:0 2px;height:38px}.xl input{height:37px}.xl th{font-size:10px}.xl .hd th,.xl .hd td{height:40px}.xl .hd td{white-space:normal;font-size:9.5px;line-height:1.15}
   .tb{padding:8px 10px}

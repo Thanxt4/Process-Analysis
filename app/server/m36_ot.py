@@ -212,9 +212,9 @@ def api_ot_period_get(request: Request, y: int, m: int, p: int):
     return {"ok": True, "days": days, "rows": rows, "updatedAt": d.get("updatedAt") or 0, "by": d.get("by") or ""}
 
 
-def _ot_apply(y, m, p, changes, by, same, fill, notes):
+def _ot_apply(y, m, p, changes, by, same, fill):
     """แก้เฉพาะช่องที่เปลี่ยน (คนอื่นบันทึกพร้อมกันได้ ไม่ทับกัน) · แถวที่ไม่มีเวลาเลิก / หมายเหตุ และเริ่มเวลาปกติ = ลบ
-    same(r, x) = แถวเดิมของรายการนี้ · fill(x) = (code, name, u) ของแถวใหม่ · notes = แก้หมายเหตุได้"""
+    same(r, x) = แถวเดิมของรายการนี้ · fill(x) = (code, name, u) ของแถวใหม่"""
     f, days, _ = _ot_load(y, m, p)
     ok_days, start = set(days), _ot_settings().get("start") or "07:00"
     with _OT_LOCK:
@@ -229,7 +229,7 @@ def _ot_apply(y, m, p, changes, by, same, fill, notes):
             o = old or {}  # ช่องที่ไม่ได้ส่งมา = ไม่ได้แก้ → ใช้ค่าเดิมในไฟล์
             st = (_ot_hm(x.get("s")) if "s" in x else o.get("s")) or start
             en = (_ot_hm(x.get("e")) if "e" in x else o.get("e")) or ""
-            note = (_ot_s(x.get("n"), 200) if notes and "n" in x else o.get("n")) or ""
+            note = (_ot_s(x.get("n"), 200) if "n" in x else o.get("n")) or ""
             new = None
             if en or note or st != start:
                 new = {"d": day, "code": code, "name": name, "s": st, "e": en}
@@ -261,20 +261,20 @@ async def api_ot_period_put(request: Request, y: int, m: int, p: int):
     ch = _ot_changes(await request.json())
     out = _ot_apply(y, m, p, ch, u["name"],
                     lambda r, x: (r.get("code") or r.get("name")) == (_ot_s(x.get("code"), 30) or _ot_s(x.get("name"))),
-                    lambda x: (_ot_s(x.get("code"), 30), _ot_s(x.get("name")), _ot_s(x.get("u"), 40)), True)
+                    lambda x: (_ot_s(x.get("code"), 30), _ot_s(x.get("name")), _ot_s(x.get("u"), 40)))
     return {"ok": True, "n": len([r for r in out["rows"] if r.get("e")]), "updatedAt": out["updatedAt"], "rows": out["rows"]}
 
 
 @app.put("/api/ot/mine")
 async def api_ot_mine_put(request: Request, y: int, m: int, p: int):
-    """พนักงานแก้ OT ของตัวเอง: {changes: [{d, s, e}]} · หมายเหตุของหัวหน้าคงไว้"""
+    """พนักงานแก้ OT ของตัวเอง: {changes: [{d, s, e, n}]}"""
     u = _ot_auth(request)
     pf = _ot_profiles().get(u["emp_id"])
     if not pf:
         raise HTTPException(400, "กรอกรหัสพนักงานก่อน")
     ch = _ot_changes(await request.json())
     out = _ot_apply(y, m, p, ch, u["name"], lambda r, x: _ot_own(r, u["emp_id"], pf),
-                    lambda x: (pf["code"], pf["name"], u["emp_id"]), False)
+                    lambda x: (pf["code"], pf["name"], u["emp_id"]))
     return {"ok": True, "n": len([r for r in out["rows"] if r.get("e") and _ot_own(r, u["emp_id"], pf)]), "updatedAt": out["updatedAt"]}
 
 
