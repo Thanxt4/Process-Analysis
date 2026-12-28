@@ -120,7 +120,7 @@ table.xl.mgr{width:1816px}table.xl:not(.mgr){width:100%;min-width:1080px}.ph{dis
 .phone .pw{display:flex;align-items:center;gap:10px;background:linear-gradient(120deg,#1d4ed8,#2563eb);color:#fff;border-radius:16px;padding:12px 14px}
 .phone .pw-t{flex:1;min-width:0;display:flex;flex-direction:column}.phone .pw b{font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.phone .pw small{opacity:.85;font-size:13px}
 .phone .pw button{border:1px solid rgba(255,255,255,.5);background:none;border-radius:999px;padding:8px 14px;font-size:13px;font-weight:600}
-.phone .ps{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 4px 8px;font-size:14px}.phone .ps b{color:var(--brand);font-size:17px}.phone .ps em{font-style:normal;color:#b45309;font-weight:600}.phone .ps small{color:var(--mute);font-size:12px;text-align:right}
+.phone .ps{padding:8px 4px;text-align:right}.phone .ps small{color:var(--mute);font-size:12px}
 .phone .pd-list{display:flex;flex-direction:column;gap:8px}
 .phone .pdy{display:flex;gap:12px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:10px 12px 8px 10px}
 .phone .pb{width:58px;flex:none;border-radius:12px;background:#f1f5f9;color:#475569;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px 0}
