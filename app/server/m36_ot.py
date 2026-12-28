@@ -1,11 +1,13 @@
 # ---------- แบบฟอร์มกรอก OT รายวัน (เฉพาะแผนก QC) · แบ่งเป็นงวด: งวด 1 = วันที่ 1–15 · งวด 2 = วันที่ 16–สิ้นเดือน ----------
 # ตอนนี้ล็อคไว้: เข้าได้ด้วยรหัส EDIT_PIN (2780) · ส่งออก Excel ตามแบบฟอร์มนำเข้า OT (emCode … CreaterName)
+# พนักงานแต่ละบัญชีกรอก OT ของตัวเอง (รหัส/ชื่อพนักงานบันทึกไว้ครั้งแรก) · โหมดหัวหน้า (รหัส) = เห็นทุกคน + ตั้งค่า + ส่งออก Excel
 # เก็บไฟล์ละงวด: data/ot/2027-01-1.json · ตั้งค่า (รายชื่อพนักงาน / ผู้อนุมัติ / เวลาเริ่มต้น): data/ot/settings.json
 import calendar as _cal
 import urllib.parse
 
 OT_DIR = DATA_DIR / "ot"
 OT_COOKIE = "ot_tok"
+OT_MGR_COOKIE = "ot_mgr"
 OT_START = "2027-01"  # เริ่มใช้งานเดือนมกราคม 2570
 _OT_LOCK = threading.Lock()
 _OT_HM = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
@@ -15,6 +17,21 @@ OT_COLS = ["emCode", "emName", "OTDateFrom", "StartWorkingTime", "OTDateTo", "En
 
 def _ot_tok() -> str:
     return hashlib.sha256(("ot:" + EDIT_PIN).encode()).hexdigest()[:32]
+
+
+def _ot_mgr_tok() -> str:
+    return hashlib.sha256(("ot-mgr:" + EDIT_PIN).encode()).hexdigest()[:32]
+
+
+def _ot_is_mgr(request: Request) -> bool:
+    return bool(EDIT_PIN) and request.cookies.get(OT_MGR_COOKIE) == _ot_mgr_tok()
+
+
+def _ot_need_mgr(request: Request):
+    u = _ot_auth(request)
+    if not _ot_is_mgr(request):
+        raise HTTPException(403, "เฉพาะโหมดหัวหน้า")
+    return u
 
 
 def _ot_auth(request: Request, unlocked: bool = True):
@@ -80,7 +97,54 @@ def _ot_period(y: int, m: int, p: int):
 def api_ot_state(request: Request):
     """สถานะการเข้า: ยังล็อคอยู่ไหม · วันเริ่มใช้งาน"""
     u = _ot_auth(request, unlocked=False)
-    return {"ok": True, "unlocked": request.cookies.get(OT_COOKIE) == _ot_tok(), "start": OT_START, "me": u}
+    return {"ok": True, "unlocked": request.cookies.get(OT_COOKIE) == _ot_tok(), "start": OT_START, "me": u,
+            "mgr": _ot_is_mgr(request), "profile": _ot_profiles().get(u["emp_id"])}
+
+
+def _ot_profiles() -> dict:
+    return _ot_read(OT_DIR / "profiles.json", {}) or {}
+
+
+@app.put("/api/ot/me")
+async def api_ot_me_put(request: Request):
+    """รหัส/ชื่อพนักงาน (emCode / emName) ของบัญชีนี้ · กรอกครั้งแรกครั้งเดียว · เพิ่มเข้ารายชื่อของหัวหน้าให้อัตโนมัติ"""
+    u = _ot_auth(request)
+    d = await request.json()
+    code, name = _ot_s(d.get("code"), 30).upper(), _ot_s(d.get("name"))
+    if not code or not name:
+        raise HTTPException(400, "กรอกรหัสพนักงานและชื่อ-สกุลให้ครบ")
+    with _OT_LOCK:
+        pf = _ot_profiles()
+        if any(k != u["emp_id"] and (v or {}).get("code") == code for k, v in pf.items()):
+            raise HTTPException(400, f"รหัส {code} มีบัญชีอื่นใช้แล้ว")
+        old = (pf.get(u["emp_id"]) or {}).get("code")
+        pf[u["emp_id"]] = {"code": code, "name": name}
+        _ot_write(OT_DIR / "profiles.json", pf)
+        st = _ot_settings()
+        ppl = st.get("people") or []
+        hit = next((x for x in ppl if x.get("code") in (code, old) and x.get("code")), None)
+        if hit:
+            hit.update({"code": code, "name": name})
+        else:
+            ppl.append({"code": code, "name": name})
+        st["people"] = ppl
+        _ot_write(OT_DIR / "settings.json", st)
+    return {"ok": True, "profile": pf[u["emp_id"]]}
+
+
+@app.post("/api/ot/mgr")
+async def api_ot_mgr(request: Request):
+    """เข้าโหมดหัวหน้า (เห็นทุกคน · ตั้งค่า · ส่งออก Excel) ด้วยรหัส · {pin} หรือ {off: true} เพื่อออก"""
+    _ot_auth(request)
+    d = await request.json()
+    r = JSONResponse({"ok": True})
+    if d.get("off"):
+        r.delete_cookie(OT_MGR_COOKIE)
+        return r
+    if not EDIT_PIN or _ot_s(d.get("pin"), 20) != EDIT_PIN:
+        raise HTTPException(403, "รหัสไม่ถูกต้อง")
+    r.set_cookie(OT_MGR_COOKIE, _ot_mgr_tok(), max_age=180 * 86400, httponly=True, samesite="lax")
+    return r
 
 
 @app.post("/api/ot/unlock")
@@ -98,6 +162,7 @@ async def api_ot_unlock(request: Request):
 def api_ot_lock(request: Request):
     r = JSONResponse({"ok": True})
     r.delete_cookie(OT_COOKIE)
+    r.delete_cookie(OT_MGR_COOKIE)
     return r
 
 
@@ -109,7 +174,7 @@ def api_ot_settings_get(request: Request):
 
 @app.put("/api/ot/settings")
 async def api_ot_settings_put(request: Request):
-    u = _ot_auth(request)
+    u = _ot_need_mgr(request)
     d = await request.json()
     ppl, seen = [], set()
     for x in (d.get("people") or [])[:200]:
@@ -133,14 +198,17 @@ def _ot_load(y, m, p):
 
 @app.get("/api/ot/period")
 def api_ot_period_get(request: Request, y: int, m: int, p: int):
-    _ot_auth(request)
+    u = _ot_auth(request)
     f, days, d = _ot_load(y, m, p)
-    return {"ok": True, "days": days, "rows": d.get("rows") or [], "updatedAt": d.get("updatedAt") or 0, "by": d.get("by") or ""}
+    rows = d.get("rows") or []
+    if not _ot_is_mgr(request):  # พนักงาน: เห็นเฉพาะของตัวเอง
+        rows = [r for r in rows if r.get("u") == u["emp_id"]]
+    return {"ok": True, "days": days, "rows": rows, "updatedAt": d.get("updatedAt") or 0, "by": d.get("by") or ""}
 
 
 @app.put("/api/ot/period")
 async def api_ot_period_put(request: Request, y: int, m: int, p: int):
-    u = _ot_auth(request)
+    u = _ot_need_mgr(request)
     f, days, _ = _ot_load(y, m, p)
     d = await request.json()
     ok_days, rows, seen = set(days), [], set()
@@ -151,23 +219,59 @@ async def api_ot_period_put(request: Request, y: int, m: int, p: int):
         if day not in ok_days or not (code or name) or not en or (day, code or name) in seen:
             continue
         seen.add((day, code or name))
-        rows.append({"d": day, "code": code, "name": name, "s": st or "07:00", "e": en})
+        rows.append(_ot_row(day, code, name, st, en, _ot_s(x.get("u"), 40)))
     out = {"y": y, "m": m, "p": p, "rows": rows, "updatedAt": int(now().timestamp() * 1000), "by": u["name"]}
     with _OT_LOCK:
+        cur = _ot_read(f, {}) or {}
+        if d.get("base") is not None and int(cur.get("updatedAt") or 0) != int(d.get("base") or 0):  # มีคนบันทึกงวดนี้หลังเราโหลด
+            raise HTTPException(409, "มีคนบันทึกงวดนี้เพิ่ม · โหลดข้อมูลใหม่แล้ว กรอกอีกครั้ง")
         _ot_write(f, out)
     return {"ok": True, "n": len(rows), "updatedAt": out["updatedAt"]}
 
 
+def _ot_row(day, code, name, st, en, uid=""):
+    r = {"d": day, "code": code, "name": name, "s": st or "07:00", "e": en}
+    if uid:
+        r["u"] = uid
+    return r
+
+
+@app.put("/api/ot/mine")
+async def api_ot_mine_put(request: Request, y: int, m: int, p: int):
+    """พนักงานบันทึก OT ของตัวเองในงวดนี้: {rows: [{d, s, e}]} → แทนที่เฉพาะแถวของบัญชีนี้"""
+    u = _ot_auth(request)
+    pf = _ot_profiles().get(u["emp_id"])
+    if not pf:
+        raise HTTPException(400, "กรอกรหัสพนักงานก่อน")
+    f, days, _ = _ot_load(y, m, p)
+    d = await request.json()
+    ok_days, mine, seen = set(days), [], set()
+    for x in (d.get("rows") or [])[:62]:
+        x = x if isinstance(x, dict) else {}
+        day, st, en = _ot_s(x.get("d"), 10), _ot_hm(x.get("s")), _ot_hm(x.get("e"))
+        if day in ok_days and en and day not in seen:
+            seen.add(day)
+            mine.append(_ot_row(day, pf["code"], pf["name"], st, en, u["emp_id"]))
+    with _OT_LOCK:
+        cur = _ot_read(f, {}) or {}
+        keep = [r for r in (cur.get("rows") or []) if r.get("u") != u["emp_id"] and not (not r.get("u") and r.get("code") == pf["code"])]
+        out = {"y": y, "m": m, "p": p, "rows": keep + mine, "updatedAt": int(now().timestamp() * 1000), "by": u["name"]}
+        _ot_write(f, out)
+    return {"ok": True, "n": len(mine), "updatedAt": out["updatedAt"]}
+
+
 @app.get("/api/ot/summary")
 def api_ot_summary(request: Request, y: int):
-    """จำนวนรายการของแต่ละงวดในปี (โฟลเดอร์ 1 JAN … 12 DEC · งวด 1 / 2)"""
-    _ot_auth(request)
+    """จำนวนรายการของแต่ละงวดในปี (โฟลเดอร์ 1 JAN … 12 DEC · งวด 1 / 2) · พนักงาน = นับเฉพาะของตัวเอง"""
+    u = _ot_auth(request)
+    mgr = _ot_is_mgr(request)
     out = {}
     for m in range(1, 13):
         for p in (1, 2):
             d = _ot_read(_ot_period(y, m, p)[0], {}) or {}
-            if d.get("rows"):
-                out[f"{m}-{p}"] = len(d["rows"])
+            n = len([r for r in (d.get("rows") or []) if mgr or r.get("u") == u["emp_id"]])
+            if n:
+                out[f"{m}-{p}"] = n
     return {"ok": True, "y": y, "n": out}
 
 
@@ -214,7 +318,7 @@ def _ot_xlsx(y, m, p):
 
 @app.get("/api/ot/export.xlsx")
 async def api_ot_export(request: Request, y: int, m: int, p: int):
-    _ot_auth(request)
+    _ot_need_mgr(request)
     data, days = await run_in_threadpool(_ot_xlsx, y, m, p)
     a, b = int(days[0][-2:]), int(days[-1][-2:])
     fn = f"OT งวด {p} ({a}-{b}.{m:02d}.{y % 100:02d}).xlsx"
