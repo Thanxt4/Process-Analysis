@@ -110,3 +110,31 @@ table.xl.mgr{width:1816px}table.xl:not(.mgr){width:100%;min-width:1080px}.ph{dis
 .otq button{position:absolute;right:2px;top:2px;width:36px;height:36px;border:0;background:none;color:var(--mute);font-size:14px}.otq button[hidden],.xl tr[hidden]{display:none}
 .otqn{font-size:13px;font-weight:600;color:#166534}.otqn.no{color:#b91c1c}.otqn:empty{display:none}
 @media(max-width:600px){.otq{flex:1 1 100%}.otq input{font-size:16px}}
+/* ---------- มือถือ: การ์ดรายวัน ---------- */
+.phone .pn{display:flex;align-items:stretch;gap:8px;margin-bottom:10px}
+.phone .pn button{width:48px;border:1px solid var(--line);border-radius:14px;background:#fff;color:var(--brand);font-size:26px;line-height:1}
+.phone .pn label{flex:1;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:58px;background:#fff;border:1px solid var(--line);border-radius:14px}
+.phone .pn small{color:var(--accent);font-weight:700;font-size:12px}
+.phone .pn select{appearance:none;-webkit-appearance:none;border:0;background:none;font-weight:700;font-size:18px;text-align:center;text-align-last:center;width:100%;padding:0 26px;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%2364748b' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 12px center}
+.phone .pw{display:flex;align-items:center;gap:10px;background:linear-gradient(120deg,#1d4ed8,#2563eb);color:#fff;border-radius:16px;padding:12px 14px}
+.phone .pw-t{flex:1;min-width:0;display:flex;flex-direction:column}.phone .pw b{font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.phone .pw small{opacity:.85;font-size:13px}
+.phone .pw button{border:1px solid rgba(255,255,255,.5);background:none;border-radius:999px;padding:8px 14px;font-size:13px;font-weight:600}
+.phone .ps{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 4px 8px;font-size:14px}.phone .ps b{color:var(--brand);font-size:17px}.phone .ps em{font-style:normal;color:#b45309;font-weight:600}.phone .ps small{color:var(--mute);font-size:12px;text-align:right}
+.phone .pd-list{display:flex;flex-direction:column;gap:8px}
+.phone .pdy{display:flex;gap:12px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:10px 12px 8px 10px}
+.phone .pb{width:58px;flex:none;border-radius:12px;background:#f1f5f9;color:#475569;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px 0}
+.phone .pb small{font-size:11.5px}.phone .pb b{font-size:24px;line-height:1.15}.phone .pb em{font-style:normal;font-size:10.5px;font-weight:700;color:var(--accent)}
+.phone .pdy.sun .pb{background:#fef2f2;color:#dc2626}.phone .pdy.has .pb{background:var(--brand);color:#fff}.phone .pdy.has .pb em{color:#fed7aa}
+.phone .pdy.today{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.phone .pc{flex:1;min-width:0}.phone .ptr{display:flex;align-items:center;gap:8px}.phone .ptr i{font-style:normal;color:#94a3b8}
+.phone .pt{flex:1;min-width:0;display:flex;align-items:center;border:1px solid var(--line);border-radius:12px;background:#f8fafc;padding-left:10px;height:46px}
+.phone .pt span{font-size:12.5px;color:var(--mute)}.phone .pt input{flex:1;min-width:0;width:100%;height:100%;border:0;background:none;outline:0;text-align:center;font-size:18px;font-weight:700;padding:0 6px 0 2px}
+.phone .pt input::placeholder{color:#cbd5e1;font-weight:400}.phone .pt:focus-within{border-color:var(--brand-2);background:#fff;box-shadow:0 0 0 3px rgba(37,99,235,.15)}
+.phone .pt.miss{border-color:#f59e0b;background:#fffbeb}.phone .pt.bad{border-color:#dc2626;background:#fef2f2}
+.phone .po{margin:6px 0 0;font-size:12.5px;font-weight:600;color:#6d28d9}
+.phone .pna{border:0;background:none;color:var(--mute);font-size:13px;padding:9px 0 6px;min-height:36px}
+.phone .pnt{width:100%;height:42px;margin-top:8px;border:1px solid var(--line);border-radius:12px;padding:0 12px;font-size:16px;background:#fff}.phone .pnt:focus{outline:0;border-color:var(--brand-2)}
+.phone [hidden]{display:none!important}
+.phone .pclr{display:block;margin:16px auto 0;border:0;background:none;color:#dc2626;font-size:14px;padding:12px 16px}
+@media(max-width:374px){.phone .pn button{width:40px}.phone .pn select{font-size:16px;padding:0 22px 0 8px;background-position:right 8px center}}
