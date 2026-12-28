@@ -1,6 +1,6 @@
 /* ---------- แบบฟอร์มกรอก OT รายวัน (QC) ----------
    โครงเหมือนโฟลเดอร์เดิม: ปี → เดือน (1 JAN 27 …) → งวด 1 (1–15) / งวด 2 (16–สิ้นเดือน)
-   หน้ากรอกหน้าตาเหมือนไฟล์ Excel (คอลัมน์ A–L · 1 แถว = 1 คน 1 วัน) ทั้งคอมและมือถือ · EndWorkingTime ว่าง = ไม่มี OT
+   คอม: หน้ากรอกหน้าตาเหมือนไฟล์ Excel (คอลัมน์ A–L · 1 แถว = 1 คน 1 วัน) · มือถือ: การ์ดรายวันของตัวเอง (renderPhone) · EndWorkingTime ว่าง = ไม่มี OT
    บันทึกอัตโนมัติ · ส่งออก Excel ตามแบบฟอร์มนำเข้า (emCode … CreaterName)
    พนักงาน: แต่ละบัญชีกรอกของตัวเอง (รหัส/ชื่อพนักงานกรอกครั้งแรกครั้งเดียว) · ดูทั้งหมด: เห็นทุกคน · ตั้งค่า · Excel */
 const $ = s => document.querySelector(s);
@@ -10,6 +10,8 @@ const MON = ["JAN", "FEB", "MAR", "APR", "MAY", "JUNE", "JULY", "AUG", "SEP", "O
 const MON_TH = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
 const DOW = ["อา", "จ", "อ", "พ", "พฤ", "ศ", "ส"];
 const TIMES = ["16:00", "16:30", "17:00", "17:20", "17:30", "18:00", "18:30", "19:00", "20:00"];
+const PHONE = matchMedia("(max-width:600px), (max-height:500px) and (pointer:coarse)").matches;  // มือถือ: เฉพาะของตัวเอง · ไม่เป็นตาราง
+if (PHONE) document.body.classList.add("phone");
 const OT = { mgr: false, me: null, profile: null, y: 0, m: 0, p: 1, set: null, days: [], rows: [], chg: {}, sum: {}, dirty: false, at: 0, by: "" };
 
 function toast(t) { const e = $("#toast"); e.textContent = t; e.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => e.hidden = true, 2600); }
@@ -36,6 +38,8 @@ async function boot() {
   OT.mgr = !!st.mgr; OT.me = st.me; OT.profile = st.profile || null;
   if (!st.unlocked) return gate();
   $("#lockBtn").hidden = false;
+  if (PHONE && OT.mgr) {  // เครื่องนี้เคยเปิด "ดูทั้งหมด" ไว้ → กลับเป็นของตัวเอง
+    try { await api("/api/ot/mgr", { method: "POST", body: JSON.stringify({ off: true }) }); OT.mgr = false; } catch (e) { toast(e.message); return; } }
   await loadAll();
 }
 function gate() {
@@ -61,7 +65,7 @@ $("#viewMine").onclick = () => setView(false);
 $("#lockBtn").onclick = async () => { await flush(); try { await api("/api/ot/lock", { method: "POST" }); } catch {} gate(); };
 
 async function loadAll() {
-  $("#viewSeg").hidden = false;
+  $("#viewSeg").hidden = PHONE;
   [["#viewAll", OT.mgr], ["#viewMine", !OT.mgr]].forEach(([id, on]) => { $(id).classList.toggle("on", on); $(id).setAttribute("aria-pressed", on); });
   try { OT.set = (await api("/api/ot/settings")).settings; } catch (e) { if (e.status === 403) return gate(); toast(e.message); return; }
   await loadPeriod();
@@ -114,6 +118,7 @@ const miss = r => !r ? "" : r.e && !r.s ? "s" : r.s && !r.e ? "e" : "";
 const markMiss = (tr, r) => ["s", "e"].forEach(c => tr.querySelector(`input[data-c="${c}"]`).parentNode.classList.toggle("miss", miss(r) === c));
 const filled = () => OT.rows.filter(r => r.e).length;
 function render() {
+  if (PHONE) return renderPhone();
   const P = people(), y = OT.y;
   if (!OT.days.includes(SH.day)) SH.day = OT.days.includes(isoToday()) ? isoToday() : OT.days[0];
   const cnt = n => n ? ` · ${n} รายการ` : "";
@@ -203,6 +208,58 @@ function wire(one) {
   });
 }
 function updTotals() { const x = $("#xlBtn"), n = filled(); if (x) { x.disabled = !people().length; x.textContent = `⬇ Excel รายวัน (${n} รายการ)`; $("#xlImp").disabled = !n; } }
+
+/* ---------- มือถือ: 1 การ์ด = 1 วัน · เวลาเข้า → เวลาออก + หมายเหตุ ---------- */
+const DOW_TH = ["อาทิตย์", "จันทร์", "อังคาร", "พุธ", "พฤหัส", "ศุกร์", "เสาร์"];
+const overnight = (d, s, e) => s && e && e <= s ? `ออกวันที่ ${dateTo(d, s, e).slice(0, 5)}` : "";
+function stepPeriod(n) { const i = OT.y * 24 + (OT.m - 1) * 2 + OT.p - 1 + n; return { y: Math.floor(i / 24), m: Math.floor(i % 24 / 2) + 1, p: i % 2 + 1 }; }
+function renderPhone() {
+  const x = OT.profile, k = keyOf(x), today = isoToday();
+  const opts = MON_TH.flatMap((t, i) => [1, 2].map(p => { const n = OT.sum[`${i + 1}-${p}`], on = OT.m === i + 1 && OT.p === p;
+    return `<option value="${i + 1}-${p}" ${on ? "selected" : ""}>${p === 1 ? 1 : 16}–${p === 1 ? 15 : lastDay(OT.y, i + 1)} ${t} ${OT.y + 543}${n && !on ? ` · ${n} วัน` : ""}</option>`; })).join("");
+  $("#main").innerHTML = `
+    <section class="pn"><button type="button" data-pstep="-1" aria-label="งวดก่อนหน้า">‹</button>
+      <label><small>งวด ${OT.p}</small><select id="pPer" aria-label="เลือกงวด">${opts}</select></label>
+      <button type="button" data-pstep="1" aria-label="งวดถัดไป">›</button></section>
+    <section class="pw"><div class="pw-t"><b>${esc(x.name)}</b><small>${esc(x.code)}</small></div><button type="button" id="pfEdit">แก้ไข</button></section>
+    <div class="ps"><span id="phN"></span><small id="saveSt">บันทึกอัตโนมัติ</small></div>
+    <div class="pd-list">${OT.days.map(d => { const r = cellOf(d, k) || {}, w = new Date(d + "T00:00:00").getDay(), nt = r.n || "";
+      const lab = `${DOW_TH[w]} ${+d.slice(8)}`, t = (c, l) => `<label class="pt ${miss(r) === c ? "miss" : ""}"><span>${l}</span><input data-c="${c}" value="${esc(r[c] || "")}" inputmode="numeric" maxlength="5" placeholder="--:--" autocomplete="off" aria-label="${l} ${lab}"></label>`;
+      return `<article class="pdy ${r.e ? "has" : ""} ${w ? "" : "sun"} ${d === today ? "today" : ""}" data-d="${d}">
+        <div class="pb"><small>${DOW_TH[w]}</small><b>${+d.slice(8)}</b>${d === today ? "<em>วันนี้</em>" : ""}</div>
+        <div class="pc"><div class="ptr">${t("s", "เข้า")}<i aria-hidden="true">→</i>${t("e", "ออก")}</div>
+          <p class="po" ${overnight(d, r.s, r.e) ? "" : "hidden"}>${overnight(d, r.s, r.e)}</p>
+          <button type="button" class="pna" ${nt ? "hidden" : ""}>＋ หมายเหตุ</button>
+          <input class="pnt" data-c="n" value="${esc(nt)}" maxlength="200" placeholder="หมายเหตุ เช่น ลาป่วย" autocomplete="off" aria-label="หมายเหตุ ${lab}" ${nt ? "" : "hidden"}></div></article>`; }).join("")}</div>
+    <button type="button" class="pclr" id="clrBtn">ล้างเวลาทั้งงวด</button>`;
+  phCount(); wirePhone(k);
+  const key = `${OT.y}-${OT.m}-${OT.p}`, tc = $(".pdy.today");  // เปิดงวดปัจจุบันครั้งแรก → เลื่อนไปที่วันนี้
+  if (tc && renderPhone.key !== key) requestAnimationFrame(() => tc.scrollIntoView({ block: "center" }));
+  renderPhone.key = key;
+}
+function phCount() { const n = filled(), w = OT.rows.filter(miss).length; $("#phN").innerHTML = `มี OT <b>${n}</b> วัน${w ? ` · <em>เวลาไม่ครบ ${w} วัน</em>` : ""}`; }
+function wirePhone(k) {
+  const m = $("#main");
+  m.onclick = e => { const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.pstep) { const t = stepPeriod(+b.dataset.pstep); if (t.y >= 2020) leave(() => { Object.assign(OT, t); scrollTo(0, 0); }); }
+    else if (b.id === "pfEdit") flush().then(() => profileForm(true));
+    else if (b.id === "clrBtn") { if (!confirm("ล้างเวลา OT ทั้งงวดนี้?")) return; OT.days.forEach(d => { if (cellOf(d, k)) setCell(d, k, { s: "", e: "" }); }); renderPhone(); }
+    else if (b.classList.contains("pna")) { const i = b.nextElementSibling; b.hidden = true; i.hidden = false; i.focus(); } };
+  $("#pPer").onchange = e => { const [a, p] = e.target.value.split("-").map(Number); leave(() => { OT.m = a; OT.p = p; }); };
+  m.querySelectorAll(".pdy").forEach(c => { const d = c.dataset.d, [s, e, n] = ["s", "e", "n"].map(x => c.querySelector(`input[data-c="${x}"]`));
+    const upd = () => { const r = cellOf(d, k) || {}; c.classList.toggle("has", !!r.e); [s, e].forEach(i => i.parentNode.classList.toggle("miss", miss(r) === i.dataset.c));
+      const o = overnight(d, r.s, r.e), po = c.querySelector(".po"); po.textContent = o; po.hidden = !o; phCount(); };
+    const put = i => { const v = parseCell(i.value), bad = v === undefined; i.parentNode.classList.toggle("bad", bad);
+      if (bad) { toast("เวลาไม่ถูกต้อง · พิมพ์เช่น 0700 หรือ 1730"); return false; }
+      i.value = v || ""; if (((cellOf(d, k) || {})[i.dataset.c] || "") !== i.value) { setCell(d, k, { [i.dataset.c]: i.value }); upd(); } return true; };
+    [s, e].forEach(i => { i.onfocus = () => i.select(); i.onchange = i.onblur = () => put(i);
+      i.oninput = ev => { i.parentNode.classList.remove("bad"); if (ev.inputType && ev.inputType.startsWith("delete")) return;  // ครบ 4 ตัว → ใส่ : ให้ แล้วไปช่องถัดไป
+        if (/^\d{4}$/.test(i.value.trim()) && put(i)) { if (i === s && !e.value) e.focus(); else i.blur(); } };
+      i.onkeydown = ev => { if (ev.key === "Enter") { ev.preventDefault(); if (i === s) e.focus(); else i.blur(); } }; });
+    n.onchange = () => { n.value = n.value.trim(); setCell(d, k, { n: n.value }); };
+    n.onkeydown = ev => { if (ev.key === "Enter") n.blur(); };
+    n.onblur = () => { if (!n.value.trim()) { n.hidden = true; c.querySelector(".pna").hidden = false; } }; });
+}
 
 /* ---------- บันทึกอัตโนมัติ ---------- */
 function schedule() { clearTimeout(schedule.t); const s = $("#saveSt"); if (s) s.textContent = "กำลังบันทึก…"; schedule.t = setTimeout(save, 700); }
