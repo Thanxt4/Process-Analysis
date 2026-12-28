@@ -316,7 +316,11 @@ function parsePeople(txt) {
     .map(l => { const m = /^(\d{4,})(?: (.+))?$/.exec(l); return m ? { code: m[1], name: m[2] || "" } : { code: "", name: l }; });
 }
 function openSettings() {
-  const s = JSON.parse(JSON.stringify(OT.set)); s.people = s.people || [];
+  const s = JSON.parse(JSON.stringify(OT.set)); s.people = (s.people || []).map(x => ({ ...x, was: keyOf(x) }));  // was = รหัสเดิมก่อนแก้
+  const gone = new Set(); let pin = "";
+  const askPin = async who => {  // ลบพนักงาน: ใส่รหัสครั้งแรกครั้งเดียวต่อการเปิดหน้าต่างนี้
+    if (pin) return true; const v = prompt(`ใส่รหัสเพื่อลบ ${who}`); if (v === null) return false;
+    try { await api("/api/ot/delpin", { method: "POST", body: JSON.stringify({ pin: v }) }); pin = v; return true; } catch (e) { toast(e.message); return false; } };
   const box = $("#mbox"), md = $("#modal");
   const who = (k, l) => `<div class="wrow"><span>${l}</span><input data-w="${k}" data-f="code" value="${esc(s[k].code)}" placeholder="รหัส เช่น ITC…"><input data-w="${k}" data-f="name" value="${esc(s[k].name)}" placeholder="ชื่อ-สกุล"></div>`;
   const draw = () => {
@@ -353,14 +357,17 @@ function openSettings() {
       t.focus(); }
     else if (ds.up) { const i = +ds.up; [s.people[i - 1], s.people[i]] = [s.people[i], s.people[i - 1]]; draw(); }
     else if (ds.dn) { const i = +ds.dn; [s.people[i + 1], s.people[i]] = [s.people[i], s.people[i + 1]]; draw(); }
-    else if (ds.del) { s.people.splice(+ds.del, 1); draw(); }
+    else if (ds.del) { const x = s.people[+ds.del], had = pin;  // แถวที่เพิ่งเพิ่ม ยังไม่บันทึก = ลบได้เลย
+      if (x.was) { if (!await askPin(x.name || x.code || x.was)) return; if (had && !confirm(`ลบ ${x.name || x.code || x.was} ออกจากรายชื่อ?`)) return; gone.add(x.was); }
+      const l = box.querySelector(".plist"), t = l.scrollTop, i = s.people.indexOf(x); if (i < 0) return; s.people.splice(i, 1); draw(); box.querySelector(".plist").scrollTop = t; }
     else if (b.id === "sSave") {
       if ($("#pPasteTx").value.trim()) addText($("#pPasteTx").value);  // พิมพ์/วางค้างไว้แล้วกดบันทึกเลย
-      s.people = s.people.filter(x => x.code || x.name);
-      // เปลี่ยนรหัส/ชื่อ → ช่องที่กรอกไว้ตามไปด้วย (จับคู่ตามลำดับเดิม)
-      const old = OT.set.people || [];
-      try { b.disabled = true; const r = await api("/api/ot/settings", { method: "PUT", body: JSON.stringify(s) });
-        const ren = {}; old.forEach((o, i) => { const n = s.people[i]; if (n && keyOf(o) !== keyOf(n) && !old.some(z => keyOf(z) === keyOf(n))) ren[keyOf(o)] = n; });
+      const blank = s.people.filter(x => x.was && !x.code && !x.name);  // ลบข้อความจนว่าง = ลบคนนั้น → ต้องใส่รหัสเหมือนกัน
+      if (blank.length && !await askPin(blank.map(x => x.was).join(", "))) return;
+      blank.forEach(x => gone.add(x.was)); s.people = s.people.filter(x => x.code || x.name);
+      const dup = s.people.find((x, i) => s.people.findIndex(y => keyOf(y) === keyOf(x)) !== i); if (dup) { toast(`รหัส ${keyOf(dup)} ซ้ำกันในรายชื่อ`); return; }
+      const ren = {}, renk = {}; s.people.forEach(x => { if (x.was && x.was !== keyOf(x)) { ren[x.was] = x; renk[x.was] = keyOf(x); } });  // แก้รหัส → เวลาที่กรอกไว้ตามไปด้วย
+      try { b.disabled = true; const r = await api("/api/ot/settings", { method: "PUT", body: JSON.stringify({ ...s, del: [...gone].filter(k => !s.people.some(x => keyOf(x) === k)), ren: renk, pin }) });
         OT.set = r.settings;
         OT.rows.forEach(r2 => { const n = ren[keyOf(r2)]; if (n) { mark({ d: r2.d, code: r2.code, name: r2.name, s: "", e: "", n: "" }); r2.code = n.code; r2.name = n.name; mark(r2); } });
         OT.rows.forEach(r2 => { const n = s.people.find(p => p.code && p.code === r2.code); if (n && n.name !== r2.name) { r2.name = n.name; mark(r2); } });

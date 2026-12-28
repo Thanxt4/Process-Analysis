@@ -8,6 +8,7 @@ import urllib.parse
 OT_DIR = DATA_DIR / "ot"
 OT_COOKIE = "ot_tok"
 OT_MGR_COOKIE = "ot_mgr"
+OT_DEL_PIN = os.environ.get("OT_DEL_PIN", "0000").strip()  # รหัสยืนยันก่อนลบพนักงานออกจากรายชื่อ
 OT_START = "2027-01"  # เริ่มใช้งานเดือนมกราคม 2570
 _OT_LOCK = threading.Lock()
 _OT_HM = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
@@ -187,10 +188,25 @@ def api_ot_settings_get(request: Request):
     return {"ok": True, "settings": _ot_settings()}
 
 
+@app.post("/api/ot/delpin")
+async def api_ot_delpin(request: Request):
+    """ตรวจรหัสก่อนลบพนักงาน (ตอนบันทึกตรวจซ้ำอีกครั้ง)"""
+    _ot_need_mgr(request)
+    if _ot_s((await request.json()).get("pin"), 20) != OT_DEL_PIN:
+        raise HTTPException(403, "รหัสไม่ถูกต้อง")
+    return {"ok": True}
+
+
 @app.put("/api/ot/settings")
 async def api_ot_settings_put(request: Request):
+    """บันทึกรายชื่อ / ผู้อนุมัติ · del = คนที่ลบ (ต้องมี pin) · ren = {รหัสเดิม: รหัสใหม่}
+    คนที่หายไปโดยไม่ได้ระบุว่าลบ (เช่น มีคนเพิ่มชื่อระหว่างที่เปิดหน้าต่างค้าง) = เก็บไว้"""
     u = _ot_need_mgr(request)
     d = await request.json()
+    dels = {_ot_s(x) for x in d.get("del") or []}
+    if dels and _ot_s(d.get("pin"), 20) != OT_DEL_PIN:
+        raise HTTPException(403, "ใส่รหัสก่อนลบพนักงาน")
+    ren = {_ot_s(k): _ot_s(v) for k, v in (d.get("ren") if isinstance(d.get("ren"), dict) else {}).items()}
     ppl, seen = [], set()
     for x in (d.get("people") or [])[:200]:
         c, n = _ot_s((x or {}).get("code"), 30), _ot_s((x or {}).get("name"))
@@ -200,7 +216,15 @@ async def api_ot_settings_put(request: Request):
     s = {"people": ppl, "sup": _ot_who(d.get("sup")), "admin": _ot_who(d.get("admin")), "creator": _ot_who(d.get("creator")),
          "updatedAt": int(now().timestamp() * 1000), "by": u["name"]}
     with _OT_LOCK:
+        old = _ot_settings().get("people") or []
+        was, sent = {_ot_key(x) for x in old}, set(seen)
+        ren = {a: b for a, b in ren.items() if a in was and a not in sent and b in sent and b not in was}
+        ppl += [x for x in old if _ot_key(x) not in sent and _ot_key(x) not in dels and _ot_key(x) not in ren]
         _ot_write(OT_DIR / "settings.json", s)
+        pf = _ot_profiles()  # แก้รหัสพนักงาน → บัญชีที่เลือกคนนี้ไว้ตามไปด้วย ไม่ต้องเลือกใหม่
+        if any(_ot_key(v) in ren for v in pf.values()):
+            by = {_ot_key(x): x for x in ppl}
+            _ot_write(OT_DIR / "profiles.json", {k: dict(by[ren[_ot_key(v)]]) if _ot_key(v) in ren else v for k, v in pf.items()})
     return {"ok": True, "settings": s}
 
 
