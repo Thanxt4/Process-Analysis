@@ -60,11 +60,12 @@ main{padding-top:14px!important;padding-bottom:40px!important}
 .mf1 input{width:100%;border:1px solid var(--line);border-radius:10px;padding:11px 12px;font-size:16px;font-weight:700;background:#fff;min-height:46px}
 .mf3{display:flex;gap:8px}.mf3 .pri{flex:1;padding:13px;font-size:15px}.mf3 .ghost{padding:13px 16px}
 /* พนักงานกรอกของตัวเอง · โหมดหัวหน้า */
-.hbtn.mgr.on{background:#1d4ed8;color:#fff;border-color:#1d4ed8}
+.seg{display:flex;border:1px solid var(--line);border-radius:999px;background:#fff;padding:3px}.seg[hidden]{display:none}
+.seg button{flex:1;border:0;background:none;border-radius:999px;padding:5px 14px;font-size:13.5px;cursor:pointer;white-space:nowrap}.seg button.on{background:var(--brand);color:#fff;font-weight:700}
 .pform{text-align:left}.pform h2,.pform .gic,.pform>.sub{text-align:center}
 .pform .mf1 input{width:100%;border:1px solid var(--line);border-radius:10px;padding:11px 12px;font-size:16px;letter-spacing:0;text-align:left}
 @media(max-width:600px){.hbtn{padding:6px 10px;font-size:13px}}
-@media(max-width:600px){.hrow{gap:6px}.hrow .t small{display:none}.bar{flex-direction:column;align-items:stretch}.bt{flex:none}}
+@media(max-width:600px){.hrow{gap:6px;flex-wrap:wrap}.seg{order:9;width:100%}.hrow .t small{display:none}.bar{flex-direction:column;align-items:stretch}.bt{flex:none}}
 
 /* แบบฟอร์มเหมือนไฟล์ Excel */
 .tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0 8px}.tools .hint{margin:0}
@@ -100,3 +101,4 @@ table.xl.mgr{width:1816px}table.xl:not(.mgr){width:100%;min-width:1080px}.ph{dis
 }
 @media(min-width:1500px){.wrap{max-width:1880px}}  /* จอกว้าง: เห็นครบทุกคอลัมน์ */
 .ghost:disabled{opacity:.5;cursor:default}
+@media(max-width:600px){.sheetcard .tw{max-height:calc(100vh - 200px);max-height:calc(100dvh - 200px)}}  /* แถบบนมีปุ่มสลับมุมมองเพิ่ม 1 แถว */

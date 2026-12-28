@@ -2,7 +2,7 @@
    โครงเหมือนโฟลเดอร์เดิม: ปี → เดือน (1 JAN 27 …) → งวด 1 (1–15) / งวด 2 (16–สิ้นเดือน)
    หน้ากรอกหน้าตาเหมือนไฟล์ Excel (คอลัมน์ A–L · 1 แถว = 1 คน 1 วัน) ทั้งคอมและมือถือ · EndWorkingTime ว่าง = ไม่มี OT
    บันทึกอัตโนมัติ · ส่งออก Excel ตามแบบฟอร์มนำเข้า (emCode … CreaterName)
-   พนักงาน: แต่ละบัญชีกรอกของตัวเอง (รหัส/ชื่อพนักงานกรอกครั้งแรกครั้งเดียว) · โหมดหัวหน้า (รหัส): เห็นทุกคน · ตั้งค่า · Excel */
+   พนักงาน: แต่ละบัญชีกรอกของตัวเอง (รหัส/ชื่อพนักงานกรอกครั้งแรกครั้งเดียว) · ดูทั้งหมด (รหัส): เห็นทุกคน · ตั้งค่า · Excel */
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const pad = n => String(n).padStart(2, "0");
@@ -39,7 +39,7 @@ async function boot() {
   await loadAll();
 }
 function gate() {
-  $("#lockBtn").hidden = true; $("#mgrBtn").hidden = true;
+  $("#lockBtn").hidden = true; $("#viewSeg").hidden = true;
   $("#main").innerHTML = `<form class="card gate" id="gForm" autocomplete="off"><div class="gic">🔒</div><h2>แบบฟอร์ม OT รายวัน</h2>
     <p class="sub">เริ่มใช้งานเดือนมกราคม 2570 · ตอนนี้ล็อคไว้ ใส่รหัสเพื่อเข้า</p>
     <input type="password" id="gPin" inputmode="numeric" placeholder="รหัส" autocomplete="off" required><p class="err" id="gErr"></p>
@@ -49,16 +49,21 @@ function gate() {
     try { await api("/api/ot/unlock", { method: "POST", body: JSON.stringify({ pin: $("#gPin").value }) }); boot(); }
     catch (er) { $("#gErr").textContent = er.message || "รหัสไม่ถูกต้อง"; $("#gPin").select(); } };
 }
-/* โหมดหัวหน้า: เห็นทุกคน · ตั้งค่ารายชื่อ/ผู้อนุมัติ · ส่งออก Excel (ใช้รหัส) */
-$("#mgrBtn").onclick = async () => { await flush();
-  if (OT.mgr) { try { await api("/api/ot/mgr", { method: "POST", body: JSON.stringify({ off: true }) }); } catch {} OT.mgr = false; return loadAll(); }
-  const pin = prompt("รหัสโหมดหัวหน้า"); if (!pin) return;
-  try { await api("/api/ot/mgr", { method: "POST", body: JSON.stringify({ pin }) }); OT.mgr = true; await loadAll(); toast("เข้าโหมดหัวหน้าแล้ว"); }
-  catch (e) { toast(e.message); } };
+/* มุมมอง: ดูทั้งหมด (ใส่รหัส · เห็นทุกคน · ตั้งค่ารายชื่อ/ผู้อนุมัติ · ส่งออก Excel) / ดูเฉพาะของตัวเอง */
+async function setView(all) {
+  if (all === OT.mgr) return;
+  const pin = all ? prompt("ใส่รหัสเพื่อดูทั้งหมด") : ""; if (all && !pin) return;
+  if (!await flush()) { toast("ยังบันทึกไม่สำเร็จ · ลองอีกครั้ง"); return; }
+  try { await api("/api/ot/mgr", { method: "POST", body: JSON.stringify(all ? { pin } : { off: true }) }); OT.mgr = all; await loadAll(); }
+  catch (e) { toast(e.message); }
+}
+$("#viewAll").onclick = () => setView(true);
+$("#viewMine").onclick = () => setView(false);
 $("#lockBtn").onclick = async () => { await flush(); try { await api("/api/ot/lock", { method: "POST" }); } catch {} gate(); };
 
 async function loadAll() {
-  $("#mgrBtn").hidden = false; $("#mgrBtn").textContent = OT.mgr ? "ออกโหมดหัวหน้า" : "โหมดหัวหน้า"; $("#mgrBtn").classList.toggle("on", OT.mgr);
+  $("#viewSeg").hidden = false;
+  [["#viewAll", OT.mgr], ["#viewMine", !OT.mgr]].forEach(([id, on]) => { $(id).classList.toggle("on", on); $(id).setAttribute("aria-pressed", on); });
   try { OT.set = (await api("/api/ot/settings")).settings; } catch (e) { if (e.status === 403) return gate(); toast(e.message); return; }
   await loadPeriod();
 }
