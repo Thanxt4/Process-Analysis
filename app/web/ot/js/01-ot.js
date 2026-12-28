@@ -2,7 +2,7 @@
    โครงเหมือนโฟลเดอร์เดิม: ปี → เดือน (1 JAN 27 …) → งวด 1 (1–15) / งวด 2 (16–สิ้นเดือน)
    หน้ากรอกหน้าตาเหมือนไฟล์ Excel (คอลัมน์ A–L · 1 แถว = 1 คน 1 วัน) ทั้งคอมและมือถือ · EndWorkingTime ว่าง = ไม่มี OT
    บันทึกอัตโนมัติ · ส่งออก Excel ตามแบบฟอร์มนำเข้า (emCode … CreaterName)
-   พนักงาน: แต่ละบัญชีกรอกของตัวเอง (รหัส/ชื่อพนักงานกรอกครั้งแรกครั้งเดียว) · ดูทั้งหมด (รหัส): เห็นทุกคน · ตั้งค่า · Excel */
+   พนักงาน: แต่ละบัญชีกรอกของตัวเอง (รหัส/ชื่อพนักงานกรอกครั้งแรกครั้งเดียว) · ดูทั้งหมด: เห็นทุกคน · ตั้งค่า · Excel */
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const pad = n => String(n).padStart(2, "0");
@@ -49,12 +49,11 @@ function gate() {
     try { await api("/api/ot/unlock", { method: "POST", body: JSON.stringify({ pin: $("#gPin").value }) }); boot(); }
     catch (er) { $("#gErr").textContent = er.message || "รหัสไม่ถูกต้อง"; $("#gPin").select(); } };
 }
-/* มุมมอง: ดูทั้งหมด (ใส่รหัส · เห็นทุกคน · ตั้งค่ารายชื่อ/ผู้อนุมัติ · ส่งออก Excel) / ดูเฉพาะของตัวเอง */
+/* มุมมอง: ดูทั้งหมด (เห็นทุกคน · ตั้งค่ารายชื่อ/ผู้อนุมัติ · ส่งออก Excel) / ดูเฉพาะของตัวเอง */
 async function setView(all) {
   if (all === OT.mgr) return;
-  const pin = all ? prompt("ใส่รหัสเพื่อดูทั้งหมด") : ""; if (all && !pin) return;
   if (!await flush()) { toast("ยังบันทึกไม่สำเร็จ · ลองอีกครั้ง"); return; }
-  try { await api("/api/ot/mgr", { method: "POST", body: JSON.stringify(all ? { pin } : { off: true }) }); OT.mgr = all; await loadAll(); }
+  try { await api("/api/ot/mgr", { method: "POST", body: JSON.stringify(all ? {} : { off: true }) }); OT.mgr = all; await loadAll(); }
   catch (e) { toast(e.message); }
 }
 $("#viewAll").onclick = () => setView(true);

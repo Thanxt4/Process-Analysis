@@ -1,6 +1,6 @@
 # ---------- แบบฟอร์มกรอก OT รายวัน (เฉพาะแผนก QC) · แบ่งเป็นงวด: งวด 1 = วันที่ 1–15 · งวด 2 = วันที่ 16–สิ้นเดือน ----------
 # ตอนนี้ล็อคไว้: เข้าได้ด้วยรหัส EDIT_PIN (2780) · ส่งออก Excel ตามแบบฟอร์มนำเข้า OT (emCode … CreaterName)
-# พนักงานแต่ละบัญชีกรอก OT ของตัวเอง (รหัส/ชื่อพนักงานบันทึกไว้ครั้งแรก) · โหมดหัวหน้า (รหัส) = เห็นทุกคน + ตั้งค่า + ส่งออก Excel
+# พนักงานแต่ละบัญชีกรอก OT ของตัวเอง (รหัส/ชื่อพนักงานบันทึกไว้ครั้งแรก) · ดูทั้งหมด = เห็นทุกคน + ตั้งค่า + ส่งออก Excel
 # เก็บไฟล์ละงวด: data/ot/2027-01-1.json · ตั้งค่า (รายชื่อพนักงาน / ผู้อนุมัติ / เวลาเริ่มต้น): data/ot/settings.json
 import calendar as _cal
 import urllib.parse
@@ -30,7 +30,7 @@ def _ot_is_mgr(request: Request) -> bool:
 def _ot_need_mgr(request: Request):
     u = _ot_auth(request)
     if not _ot_is_mgr(request):
-        raise HTTPException(403, "เฉพาะมุมมองดูทั้งหมด · ใส่รหัสก่อน")
+        raise HTTPException(403, "เฉพาะมุมมองดูทั้งหมด")
     return u
 
 
@@ -134,15 +134,14 @@ async def api_ot_me_put(request: Request):
 
 @app.post("/api/ot/mgr")
 async def api_ot_mgr(request: Request):
-    """เข้าโหมดหัวหน้า (เห็นทุกคน · ตั้งค่า · ส่งออก Excel) ด้วยรหัส · {pin} หรือ {off: true} เพื่อออก"""
+    """สลับมุมมอง: ดูทั้งหมด (เห็น/แก้ทุกคน · ตั้งค่า · ส่งออก Excel) หรือ {off: true} = ดูเฉพาะของตัวเอง
+    ไม่ต้องใส่รหัสเพิ่ม: บัญชี QC ที่เข้าหน้า OT ได้ ใช้ได้ทุกคน"""
     _ot_auth(request)
     d = await request.json()
     r = JSONResponse({"ok": True})
     if d.get("off"):
         r.delete_cookie(OT_MGR_COOKIE)
         return r
-    if not EDIT_PIN or _ot_s(d.get("pin"), 20) != EDIT_PIN:
-        raise HTTPException(403, "รหัสไม่ถูกต้อง")
     r.set_cookie(OT_MGR_COOKIE, _ot_mgr_tok(), max_age=180 * 86400, httponly=True, samesite="lax")
     return r
 
