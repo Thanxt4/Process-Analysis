@@ -196,80 +196,98 @@ def _ot_load(y, m, p):
     return f, days, d
 
 
+def _ot_own(r: dict, uid: str, pf) -> bool:
+    """แถวของบัญชีนี้: กรอกเอง (u) หรือหัวหน้ากรอกให้ด้วยรหัสพนักงานเดียวกัน"""
+    return r.get("u") == uid or (not r.get("u") and bool(pf) and bool(r.get("code")) and r.get("code") == pf["code"])
+
+
 @app.get("/api/ot/period")
 def api_ot_period_get(request: Request, y: int, m: int, p: int):
     u = _ot_auth(request)
     f, days, d = _ot_load(y, m, p)
     rows = d.get("rows") or []
     if not _ot_is_mgr(request):  # พนักงาน: เห็นเฉพาะของตัวเอง
-        rows = [r for r in rows if r.get("u") == u["emp_id"]]
+        pf = _ot_profiles().get(u["emp_id"])
+        rows = [r for r in rows if _ot_own(r, u["emp_id"], pf)]
     return {"ok": True, "days": days, "rows": rows, "updatedAt": d.get("updatedAt") or 0, "by": d.get("by") or ""}
+
+
+def _ot_apply(y, m, p, changes, by, same, fill, notes):
+    """แก้เฉพาะช่องที่เปลี่ยน (คนอื่นบันทึกพร้อมกันได้ ไม่ทับกัน) · แถวที่ไม่มีเวลาเลิก / หมายเหตุ และเริ่มเวลาปกติ = ลบ
+    same(r, x) = แถวเดิมของรายการนี้ · fill(x) = (code, name, u) ของแถวใหม่ · notes = แก้หมายเหตุได้"""
+    f, days, _ = _ot_load(y, m, p)
+    ok_days, start = set(days), _ot_settings().get("start") or "07:00"
+    with _OT_LOCK:
+        rows = (_ot_read(f, {}) or {}).get("rows") or []
+        for x in changes[:5000]:
+            x = x if isinstance(x, dict) else {}
+            day = _ot_s(x.get("d"), 10)
+            code, name, uid = fill(x)
+            if day not in ok_days or not (code or name):
+                continue
+            old = next((r for r in rows if r["d"] == day and same(r, x)), None)
+            o = old or {}  # ช่องที่ไม่ได้ส่งมา = ไม่ได้แก้ → ใช้ค่าเดิมในไฟล์
+            st = (_ot_hm(x.get("s")) if "s" in x else o.get("s")) or start
+            en = (_ot_hm(x.get("e")) if "e" in x else o.get("e")) or ""
+            note = (_ot_s(x.get("n"), 200) if notes and "n" in x else o.get("n")) or ""
+            new = None
+            if en or note or st != start:
+                new = {"d": day, "code": code, "name": name, "s": st, "e": en}
+                if note:
+                    new["n"] = note
+                uid = o.get("u") or uid
+                if uid:
+                    new["u"] = uid
+            if old is not None:
+                k = rows.index(old)
+                rows[k:k + 1] = [new] if new else []
+            elif new:
+                rows.append(new)
+        out = {"y": y, "m": m, "p": p, "rows": rows, "updatedAt": int(now().timestamp() * 1000), "by": by}
+        _ot_write(f, out)
+    return out
+
+
+def _ot_changes(d):
+    if not isinstance(d, dict) or not isinstance(d.get("changes"), list):  # หน้าเว็บรุ่นเก่าที่ยังเปิดค้าง
+        raise HTTPException(409, "มีเวอร์ชันใหม่ · โหลดหน้านี้ใหม่ก่อนกรอกต่อ")
+    return d["changes"]
 
 
 @app.put("/api/ot/period")
 async def api_ot_period_put(request: Request, y: int, m: int, p: int):
+    """หัวหน้าแก้แถวของใครก็ได้: {changes: [{d, code, name, s, e, n}]}"""
     u = _ot_need_mgr(request)
-    f, days, _ = _ot_load(y, m, p)
-    d = await request.json()
-    ok_days, rows, seen = set(days), [], set()
-    for x in (d.get("rows") or [])[:5000]:
-        x = x if isinstance(x, dict) else {}
-        day, code, name = _ot_s(x.get("d"), 10), _ot_s(x.get("code"), 30), _ot_s(x.get("name"))
-        st, en = _ot_hm(x.get("s")), _ot_hm(x.get("e"))
-        if day not in ok_days or not (code or name) or not en or (day, code or name) in seen:
-            continue
-        seen.add((day, code or name))
-        rows.append(_ot_row(day, code, name, st, en, _ot_s(x.get("u"), 40)))
-    out = {"y": y, "m": m, "p": p, "rows": rows, "updatedAt": int(now().timestamp() * 1000), "by": u["name"]}
-    with _OT_LOCK:
-        cur = _ot_read(f, {}) or {}
-        if d.get("base") is not None and int(cur.get("updatedAt") or 0) != int(d.get("base") or 0):  # มีคนบันทึกงวดนี้หลังเราโหลด
-            raise HTTPException(409, "มีคนบันทึกงวดนี้เพิ่ม · โหลดข้อมูลใหม่แล้ว กรอกอีกครั้ง")
-        _ot_write(f, out)
-    return {"ok": True, "n": len(rows), "updatedAt": out["updatedAt"]}
-
-
-def _ot_row(day, code, name, st, en, uid=""):
-    r = {"d": day, "code": code, "name": name, "s": st or "07:00", "e": en}
-    if uid:
-        r["u"] = uid
-    return r
+    ch = _ot_changes(await request.json())
+    out = _ot_apply(y, m, p, ch, u["name"],
+                    lambda r, x: (r.get("code") or r.get("name")) == (_ot_s(x.get("code"), 30) or _ot_s(x.get("name"))),
+                    lambda x: (_ot_s(x.get("code"), 30), _ot_s(x.get("name")), _ot_s(x.get("u"), 40)), True)
+    return {"ok": True, "n": len([r for r in out["rows"] if r.get("e")]), "updatedAt": out["updatedAt"], "rows": out["rows"]}
 
 
 @app.put("/api/ot/mine")
 async def api_ot_mine_put(request: Request, y: int, m: int, p: int):
-    """พนักงานบันทึก OT ของตัวเองในงวดนี้: {rows: [{d, s, e}]} → แทนที่เฉพาะแถวของบัญชีนี้"""
+    """พนักงานแก้ OT ของตัวเอง: {changes: [{d, s, e}]} · หมายเหตุของหัวหน้าคงไว้"""
     u = _ot_auth(request)
     pf = _ot_profiles().get(u["emp_id"])
     if not pf:
         raise HTTPException(400, "กรอกรหัสพนักงานก่อน")
-    f, days, _ = _ot_load(y, m, p)
-    d = await request.json()
-    ok_days, mine, seen = set(days), [], set()
-    for x in (d.get("rows") or [])[:62]:
-        x = x if isinstance(x, dict) else {}
-        day, st, en = _ot_s(x.get("d"), 10), _ot_hm(x.get("s")), _ot_hm(x.get("e"))
-        if day in ok_days and en and day not in seen:
-            seen.add(day)
-            mine.append(_ot_row(day, pf["code"], pf["name"], st, en, u["emp_id"]))
-    with _OT_LOCK:
-        cur = _ot_read(f, {}) or {}
-        keep = [r for r in (cur.get("rows") or []) if r.get("u") != u["emp_id"] and not (not r.get("u") and r.get("code") == pf["code"])]
-        out = {"y": y, "m": m, "p": p, "rows": keep + mine, "updatedAt": int(now().timestamp() * 1000), "by": u["name"]}
-        _ot_write(f, out)
-    return {"ok": True, "n": len(mine), "updatedAt": out["updatedAt"]}
+    ch = _ot_changes(await request.json())
+    out = _ot_apply(y, m, p, ch, u["name"], lambda r, x: _ot_own(r, u["emp_id"], pf),
+                    lambda x: (pf["code"], pf["name"], u["emp_id"]), False)
+    return {"ok": True, "n": len([r for r in out["rows"] if r.get("e") and _ot_own(r, u["emp_id"], pf)]), "updatedAt": out["updatedAt"]}
 
 
 @app.get("/api/ot/summary")
 def api_ot_summary(request: Request, y: int):
     """จำนวนรายการของแต่ละงวดในปี (โฟลเดอร์ 1 JAN … 12 DEC · งวด 1 / 2) · พนักงาน = นับเฉพาะของตัวเอง"""
     u = _ot_auth(request)
-    mgr = _ot_is_mgr(request)
+    mgr, pf = _ot_is_mgr(request), _ot_profiles().get(u["emp_id"])
     out = {}
     for m in range(1, 13):
         for p in (1, 2):
             d = _ot_read(_ot_period(y, m, p)[0], {}) or {}
-            n = len([r for r in (d.get("rows") or []) if mgr or r.get("u") == u["emp_id"]])
+            n = len([r for r in (d.get("rows") or []) if r.get("e") and (mgr or _ot_own(r, u["emp_id"], pf))])
             if n:
                 out[f"{m}-{p}"] = n
     return {"ok": True, "y": y, "n": out}
@@ -285,7 +303,7 @@ def _ot_xlsx(y, m, p):
     f, days, d = _ot_load(y, m, p)
     s = _ot_settings()
     order = {(x.get("code") or x.get("name")): i for i, x in enumerate(s.get("people") or [])}
-    rows = sorted(d.get("rows") or [], key=lambda r: (r["d"], order.get(r.get("code") or r.get("name"), 999), r.get("code") or ""))
+    rows = sorted((r for r in d.get("rows") or [] if r.get("e")), key=lambda r: (r["d"], order.get(r.get("code") or r.get("name"), 999), r.get("code") or ""))
     bio = io.BytesIO()
     wb = xlsxwriter.Workbook(bio, {"in_memory": True})
     ws = wb.add_worksheet("OT")
