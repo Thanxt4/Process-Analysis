@@ -26,7 +26,7 @@ const curPeriod = () => { const d = new Date(); return { y: d.getFullYear(), m: 
 const lastDay = (y, m) => new Date(y, m, 0).getDate();
 const perLab = (y, m, p) => p === 1 ? `1-15.${pad(m)}.${pad(y % 100)}` : `16-${lastDay(y, m)}.${pad(m)}.${pad(y % 100)}`;
 
-/* ---------- เข้าใช้งาน: เฉพาะบัญชีแผนก QC · ตอนนี้ล็อคด้วยรหัส ---------- */
+/* ---------- เข้าใช้งาน: เฉพาะบัญชีแผนก QC ---------- */
 async function boot() {
   const c = curPeriod(); Object.assign(OT, c);
   try { const q = new URLSearchParams(location.search); if (+q.get("y")) OT.y = +q.get("y"); if (+q.get("m")) OT.m = +q.get("m"); if (+q.get("p")) OT.p = +q.get("p"); } catch {}
@@ -36,22 +36,10 @@ async function boot() {
     $("#main").innerHTML = e.status === 401 ? `<div class="card gate"><h2>ยังไม่ได้เข้าสู่ระบบ</h2><p class="sub">เข้าสู่ระบบด้วยบัญชีแผนก QC ที่หน้าหลักก่อน</p><a class="pri" href="/">ไปหน้าหลัก</a></div>`
       : `<div class="card gate"><h2>แบบฟอร์ม OT</h2><p class="sub">${esc(e.message)}</p><a class="pri" href="/">กลับหน้าหลัก</a></div>`; return; }
   OT.mgr = !!st.mgr; OT.me = st.me; OT.profile = st.profile || null;
-  if (!st.unlocked) return gate();
-  $("#lockBtn").hidden = false;
+  if (st.unlocked === false) { $("#main").innerHTML = `<div class="card gate"><h2>แบบฟอร์ม OT</h2><p class="sub">ระบบกำลังอัปเดต · รอสักครู่แล้วเปิดใหม่ (ต้อง restart เซิร์ฟเวอร์)</p></div>`; return; }
   if (PHONE && OT.mgr) {  // เครื่องนี้เคยเปิด "ดูทั้งหมด" ไว้ → กลับเป็นของตัวเอง
     try { await api("/api/ot/mgr", { method: "POST", body: JSON.stringify({ off: true }) }); OT.mgr = false; } catch (e) { toast(e.message); return; } }
   await loadAll();
-}
-function gate() {
-  $("#lockBtn").hidden = true; $("#viewSeg").hidden = true;
-  $("#main").innerHTML = `<form class="card gate" id="gForm" autocomplete="off"><div class="gic">🔒</div><h2>แบบฟอร์ม OT รายวัน</h2>
-    <p class="sub">เริ่มใช้งานเดือนมกราคม 2570 · ตอนนี้ล็อคไว้ ใส่รหัสเพื่อเข้า</p>
-    <input type="password" id="gPin" inputmode="numeric" placeholder="รหัส" autocomplete="off" required><p class="err" id="gErr"></p>
-    <button class="pri" type="submit">เข้า</button></form>`;
-  $("#gPin").focus();
-  $("#gForm").onsubmit = async e => { e.preventDefault();
-    try { await api("/api/ot/unlock", { method: "POST", body: JSON.stringify({ pin: $("#gPin").value }) }); boot(); }
-    catch (er) { $("#gErr").textContent = er.message || "รหัสไม่ถูกต้อง"; $("#gPin").select(); } };
 }
 /* มุมมอง: ดูทั้งหมด (เห็นทุกคน · ตั้งค่ารายชื่อ/ผู้อนุมัติ · ส่งออก Excel) / ดูเฉพาะของตัวเอง */
 async function setView(all) {
@@ -62,19 +50,18 @@ async function setView(all) {
 }
 $("#viewAll").onclick = () => setView(true);
 $("#viewMine").onclick = () => setView(false);
-$("#lockBtn").onclick = async () => { await flush(); try { await api("/api/ot/lock", { method: "POST" }); } catch {} gate(); };
 
 async function loadAll() {
   $("#viewSeg").hidden = PHONE;
   [["#viewAll", OT.mgr], ["#viewMine", !OT.mgr]].forEach(([id, on]) => { $(id).classList.toggle("on", on); $(id).setAttribute("aria-pressed", on); });
-  try { OT.set = (await api("/api/ot/settings")).settings; } catch (e) { if (e.status === 403) return gate(); toast(e.message); return; }
+  try { OT.set = (await api("/api/ot/settings")).settings; } catch (e) { if (e.status === 403) return boot(); toast(e.message); return; }
   await loadPeriod();
 }
 async function loadPeriod() {
   try {
     const [d, s] = await Promise.all([api(`/api/ot/period?y=${OT.y}&m=${OT.m}&p=${OT.p}`), api(`/api/ot/summary?y=${OT.y}`)]);
     OT.days = d.days; OT.rows = d.rows; OT.at = d.updatedAt; OT.by = d.by; OT.sum = s.n || {}; OT.dirty = false; OT.chg = {};
-  } catch (e) { if (e.status === 403) return gate(); toast(e.message); return; }
+  } catch (e) { if (e.status === 403) return boot(); toast(e.message); return; }
   history.replaceState(null, "", `?y=${OT.y}&m=${OT.m}&p=${OT.p}`);
   if (!OT.mgr && !OT.profile) return pickForm();
   render();
@@ -84,7 +71,7 @@ async function loadPeriod() {
 async function setMe(body) { const r = await api("/api/ot/me", { method: "PUT", body: JSON.stringify(body) }); OT.profile = r.profile; toast(`เลือก ${r.profile.name || r.profile.code} แล้ว`); scrollTo(0, 0); await loadPeriod(); }
 async function pickForm() {
   if (OT.dirty && !await flush()) { toast("ยังบันทึกไม่สำเร็จ · ลองอีกครั้ง"); return; }
-  let L; try { L = (await api("/api/ot/people")).people; } catch (e) { if (e.status === 403) return gate(); toast(e.message); return; }
+  let L; try { L = (await api("/api/ot/people")).people; } catch (e) { if (e.status === 403) return boot(); toast(e.message); return; }
   const cur = OT.profile && keyOf(OT.profile); if (!L.length) return newMeForm();
   scrollTo(0, 0);
   $("#main").innerHTML = `<section class="card pick"><h2>${cur ? "เปลี่ยนรายชื่อ" : "เลือกรายชื่อของคุณ"}</h2>

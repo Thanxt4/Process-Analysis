@@ -1,23 +1,17 @@
 # ---------- แบบฟอร์มกรอก OT รายวัน (เฉพาะแผนก QC) · แบ่งเป็นงวด: งวด 1 = วันที่ 1–15 · งวด 2 = วันที่ 16–สิ้นเดือน ----------
-# ตอนนี้ล็อคไว้: เข้าได้ด้วยรหัส EDIT_PIN (2780) · ส่งออก Excel ตามแบบฟอร์มนำเข้า OT (emCode … CreaterName)
+# เข้าได้ทุกบัญชีแผนก QC (ไม่ต้องใส่รหัส) · ส่งออก Excel ตามแบบฟอร์มนำเข้า OT (emCode … CreaterName)
 # พนักงานแต่ละบัญชีกรอก OT ของตัวเอง (เลือกชื่อจากรายชื่อครั้งเดียว เปลี่ยนได้) · ดูทั้งหมด = เห็นทุกคน + ตั้งค่า + ส่งออก Excel
 # เก็บไฟล์ละงวด: data/ot/2027-01-1.json · ตั้งค่า (รายชื่อพนักงาน / ผู้อนุมัติ / เวลาเริ่มต้น): data/ot/settings.json
 import calendar as _cal
 import urllib.parse
 
 OT_DIR = DATA_DIR / "ot"
-OT_COOKIE = "ot_tok"
 OT_MGR_COOKIE = "ot_mgr"
 OT_DEL_PIN = os.environ.get("OT_DEL_PIN", "0000").strip()  # รหัสยืนยันก่อนลบพนักงานออกจากรายชื่อ
-OT_START = "2027-01"  # เริ่มใช้งานเดือนมกราคม 2570
 _OT_LOCK = threading.Lock()
 _OT_HM = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 OT_COLS = ["emCode", "emName", "OTDateFrom", "StartWorkingTime", "OTDateTo", "EndWorkingTime",
            "SupervisorCode", "SupervisorName", "AdminCode", "AdminName", "CreaterCode", "CreaterName"]
-
-
-def _ot_tok() -> str:
-    return hashlib.sha256(("ot:" + EDIT_PIN).encode()).hexdigest()[:32]
 
 
 def _ot_mgr_tok() -> str:
@@ -35,14 +29,12 @@ def _ot_need_mgr(request: Request):
     return u
 
 
-def _ot_auth(request: Request, unlocked: bool = True):
+def _ot_auth(request: Request):
     u = _me(request)
     if not u:
         raise HTTPException(401, "LOGIN_REQUIRED")
     if (u.get("dept") or "").upper() != "QC":
         raise HTTPException(403, "แบบฟอร์ม OT สำหรับแผนก QC เท่านั้น")
-    if unlocked and request.cookies.get(OT_COOKIE) != _ot_tok():
-        raise HTTPException(403, "OT_LOCKED")
     return u
 
 
@@ -96,9 +88,9 @@ def _ot_period(y: int, m: int, p: int):
 
 @app.get("/api/ot/state")
 def api_ot_state(request: Request):
-    """สถานะการเข้า: ยังล็อคอยู่ไหม · วันเริ่มใช้งาน"""
-    u = _ot_auth(request, unlocked=False)
-    return {"ok": True, "unlocked": request.cookies.get(OT_COOKIE) == _ot_tok(), "start": OT_START, "me": u,
+    """บัญชี · มุมมอง · ชื่อพนักงานที่เลือกไว้ (unlocked = ให้หน้าเว็บรุ่นเก่าที่ยังเปิดค้าง)"""
+    u = _ot_auth(request)
+    return {"ok": True, "unlocked": True, "me": u,
             "mgr": _ot_is_mgr(request), "profile": _ot_me(u["emp_id"])}
 
 
@@ -159,25 +151,6 @@ async def api_ot_mgr(request: Request):
         r.delete_cookie(OT_MGR_COOKIE)
         return r
     r.set_cookie(OT_MGR_COOKIE, _ot_mgr_tok(), max_age=180 * 86400, httponly=True, samesite="lax")
-    return r
-
-
-@app.post("/api/ot/unlock")
-async def api_ot_unlock(request: Request):
-    _ot_auth(request, unlocked=False)
-    d = await request.json()
-    if not EDIT_PIN or _ot_s(d.get("pin"), 20) != EDIT_PIN:
-        raise HTTPException(403, "รหัสไม่ถูกต้อง")
-    r = JSONResponse({"ok": True})
-    r.set_cookie(OT_COOKIE, _ot_tok(), max_age=180 * 86400, httponly=True, samesite="lax")
-    return r
-
-
-@app.post("/api/ot/lock")
-def api_ot_lock(request: Request):
-    r = JSONResponse({"ok": True})
-    r.delete_cookie(OT_COOKIE)
-    r.delete_cookie(OT_MGR_COOKIE)
     return r
 
 
