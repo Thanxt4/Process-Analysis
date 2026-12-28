@@ -98,3 +98,4 @@ table.xl.mgr{width:1816px}.xl .nt{width:180px}.xl td.note input{text-align:left;
   .tb{padding:8px 10px}
 }
 @media(min-width:1500px){.wrap{max-width:1880px}}  /* จอกว้าง: เห็นครบทุกคอลัมน์ */
+.ghost:disabled{opacity:.5;cursor:default}

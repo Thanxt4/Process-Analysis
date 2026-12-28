@@ -334,11 +334,61 @@ def _ot_xlsx(y, m, p):
     return bio.getvalue(), days
 
 
+def _ot_xlsx_daily(y, m, p):
+    """ไฟล์แยกชีตรายวัน (01.01.27 …) เหมือนหน้าจอโหมดหัวหน้า: ทุกคนทุกวัน + หมายเหตุ · คนที่ไม่มีเวลาเลิกก็แสดง"""
+    import xlsxwriter
+    f, days, d = _ot_load(y, m, p)
+    s = _ot_settings()
+    start = s.get("start") or "07:00"
+    by, ppl, seen = {}, [], set()
+    for r in d.get("rows") or []:
+        by[(r["d"], r.get("code") or r.get("name"))] = r
+    for x in list(s.get("people") or []) + (d.get("rows") or []):  # คนที่ไม่อยู่ในรายชื่อแล้วแต่มีข้อมูลงวดนี้ ต่อท้าย
+        k = x.get("code") or x.get("name")
+        if k and k not in seen:
+            seen.add(k)
+            ppl.append((k, x.get("code") or "", x.get("name") or ""))
+    cols = OT_COLS[:6] + ["หมายเหตุ"] + OT_COLS[6:]
+    bio = io.BytesIO()
+    wb = xlsxwriter.Workbook(bio, {"in_memory": True})
+    base = {"font_name": "Tahoma", "font_size": 9, "num_format": "@"}
+    head = dict(base, border=1, align="center", bg_color="#FFFF00")
+    H, HG = wb.add_format(head), wb.add_format(dict(head, font_color="#A6A6A6"))
+    C, CC = wb.add_format(dict(base, border=1)), wb.add_format(dict(base, border=1, align="center"))
+    W, WG = wb.add_format(base), wb.add_format(dict(base, font_color="#A6A6A6"))
+    who = [v for w in (s["sup"], s["admin"], s["creator"]) for v in (w.get("code") or "", w.get("name") or "")]
+    today = now().date().isoformat()
+    for day in days:
+        ws = wb.add_worksheet(f"{day[8:]}.{day[5:7]}.{day[2:4]}")
+        for i, t in enumerate(cols):
+            ws.write_string(0, i, t, HG if i in (8, 10, 12) else H)
+        for i, w in enumerate([14, 24, 13, 17, 13, 16, 26, 14, 20, 14, 20, 14, 20]):
+            ws.set_column(i, i, w)
+        for r, (k, code, name) in enumerate(ppl, start=1):
+            x = by.get((day, k)) or {}
+            st, en = x.get("s") or start, x.get("e") or ""
+            d_to = day
+            if (en <= st) if en else st >= "16:00":  # ข้ามคืน → วันถัดไป (ยังไม่มีเวลาเลิก: ดูจากเวลาเริ่ม เหมือนหน้าจอ)
+                d_to = (date.fromisoformat(day) + timedelta(days=1)).isoformat()
+            for c, v in enumerate([code, name, _ot_dmy(day), st, _ot_dmy(d_to), en, x.get("n") or ""]):
+                ws.write_string(r, c, v, C if c in (1, 6) else CC) if v else ws.write_blank(r, c, None, C)
+        if ppl:
+            for i, v in enumerate(who):  # ผู้อนุมัติ / ผู้สร้าง แถวแรกของแต่ละวัน
+                if v:
+                    ws.write_string(1, 7 + i, v, WG if i % 2 else W)
+        ws.freeze_panes(1, 0)
+        if day == today:
+            ws.activate()
+    wb.close()
+    return bio.getvalue(), days
+
+
 @app.get("/api/ot/export.xlsx")
-async def api_ot_export(request: Request, y: int, m: int, p: int):
+async def api_ot_export(request: Request, y: int, m: int, p: int, daily: int = 0):
+    """daily=1: แยกชีตรายวัน + หมายเหตุ · ไม่ใส่: ชีตเดียวทั้งงวดตามแบบฟอร์มนำเข้า"""
     _ot_need_mgr(request)
-    data, days = await run_in_threadpool(_ot_xlsx, y, m, p)
+    data, days = await run_in_threadpool(_ot_xlsx_daily if daily else _ot_xlsx, y, m, p)
     a, b = int(days[0][-2:]), int(days[-1][-2:])
-    fn = f"OT งวด {p} ({a}-{b}.{m:02d}.{y % 100:02d}).xlsx"
+    fn = f"OT งวด {p} ({a}-{b}.{m:02d}.{y % 100:02d}){' รายวัน' if daily else ''}.xlsx"
     return Response(data, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                     headers={"Content-Disposition": "attachment; filename*=UTF-8''" + urllib.parse.quote(fn)})

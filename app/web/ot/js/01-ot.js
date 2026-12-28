@@ -132,7 +132,7 @@ function render() {
     <section class="card nav"><div class="dds">${selY}${selM}${selP}<span class="path">OT รายวัน › ${y} › ${OT.m} ${MON[OT.m - 1]} ${pad(y % 100)} › งวด ${OT.p}</span></div></section>
     <section class="card sheetcard">
       <div class="bar"><div class="bt"><b>งวด ${OT.p} · ${OT.p === 1 ? 1 : 16}–${OT.p === 1 ? 15 : lastDay(y, OT.m)} ${MON_TH[OT.m - 1]} ${y + 543}</b><small id="saveSt">${OT.at ? `บันทึกล่าสุด ${new Date(OT.at).toLocaleString("th-TH", { dateStyle: "short", timeStyle: "short" })}${OT.mgr && OT.by ? " · " + esc(OT.by) : ""}` : "ยังไม่มีข้อมูล"}</small></div>
-        ${OT.mgr ? `<button type="button" class="ghost" id="setBtn">⚙ รายชื่อ / ผู้อนุมัติ</button><button type="button" class="pri" id="xlBtn"></button>` : ""}</div>
+        ${OT.mgr ? `<button type="button" class="ghost" id="setBtn">⚙ รายชื่อ / ผู้อนุมัติ</button><button type="button" class="ghost" id="xlImp" title="ทั้งงวดในชีตเดียว ตามแบบฟอร์มนำเข้า · เฉพาะแถวที่มีเวลาเลิก">⬇ ไฟล์นำเข้า (ชีตเดียว)</button><button type="button" class="pri" id="xlBtn" title="1 วัน = 1 ชีต · พนักงานทุกคน + หมายเหตุ"></button>` : ""}</div>
       <div class="tools">${one ? `<button type="button" class="tb" id="fillBtn">เติม ${esc(OT.set.end)} ทุกวันที่ว่าง</button><button type="button" class="tb" id="clrBtn">ล้างทั้งงวด</button>` : ""}${OT.mgr ? "" : `<button type="button" class="tb" id="pfEdit">แก้รหัส / ชื่อ</button>`}
         <span class="hint">${OT.mgr ? "เลือกวันที่จากแท็บด้านล่าง · " : ""}พิมพ์เวลาเลิกในช่อง EndWorkingTime เช่น 1730 · วันที่ไม่มี OT เว้นว่าง · บันทึกอัตโนมัติ</span></div>
       ${!P.length ? `<div class="empty">ยังไม่มีรายชื่อพนักงาน · กด <b>⚙ รายชื่อ / ผู้อนุมัติ</b> เพื่อเพิ่ม (วางจาก Excel ได้)</div>`
@@ -170,7 +170,8 @@ function wire(one) {
     else if (b.dataset.step) { const d = OT.days[OT.days.indexOf(SH.day) + +b.dataset.step]; if (d) leave(() => { SH.day = d; }); }
     else if (b.id === "setBtn") openSettings();
     else if (b.id === "pfEdit") flush().then(() => profileForm(true));
-    else if (b.id === "xlBtn") exportXl(); };
+    else if (b.id === "xlBtn") exportXl(1);
+    else if (b.id === "xlImp") exportXl(0); };
   [["#selY", "y"], ["#selM", "m"], ["#selP", "p"]].forEach(([id, k]) => { const e = m.querySelector(id); if (e) e.onchange = () => { const v = +e.value; leave(() => { OT[k] = v; }); }; });
   const ts = $(".ts"), on = $(".ts .on"); if (on) ts.scrollLeft = on.offsetLeft - ts.offsetLeft - (ts.clientWidth - on.offsetWidth) / 2;
   m.querySelectorAll(".xl input").forEach(inp => {
@@ -187,7 +188,7 @@ function wire(one) {
       const all = [...m.querySelectorAll(`.xl input[data-c="${c}"]`)], n = all[all.indexOf(inp) + (up ? -1 : 1)]; if (n) n.focus(); else inp.blur(); };
   });
 }
-function updTotals() { const x = $("#xlBtn"), n = filled(); if (x) { x.disabled = !n; x.textContent = `⬇ Excel งวดนี้ (${n} รายการ)`; } }
+function updTotals() { const x = $("#xlBtn"), n = filled(); if (x) { x.disabled = !people().length; x.textContent = `⬇ Excel รายวัน (${n} รายการ)`; $("#xlImp").disabled = !n; } }
 
 /* ---------- บันทึกอัตโนมัติ ---------- */
 function schedule() { clearTimeout(schedule.t); const s = $("#saveSt"); if (s) s.textContent = "กำลังบันทึก…"; schedule.t = setTimeout(save, 700); }
@@ -207,11 +208,11 @@ async function doSave() {
 async function flush() { clearTimeout(schedule.t); await save(); return !OT.dirty; }
 addEventListener("beforeunload", e => { if (OT.dirty) { save(); e.preventDefault(); } });
 
-async function exportXl() {
-  await flush();
-  try { const r = await fetch(`/api/ot/export.xlsx?y=${OT.y}&m=${OT.m}&p=${OT.p}`); if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail || r.statusText);
+async function exportXl(daily) {
+  if (!await flush()) { toast("ยังบันทึกไม่สำเร็จ · ลองอีกครั้ง"); return; }
+  try { const r = await fetch(`/api/ot/export.xlsx?y=${OT.y}&m=${OT.m}&p=${OT.p}&daily=${daily}`); if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail || r.statusText);
     const b = await r.blob(), a = document.createElement("a"); a.href = URL.createObjectURL(b);
-    a.download = `OT งวด ${OT.p} (${perLab(OT.y, OT.m, OT.p)}).xlsx`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
+    a.download = `OT งวด ${OT.p} (${perLab(OT.y, OT.m, OT.p)})${daily ? " รายวัน" : ""}.xlsx`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
   catch (e) { toast("ส่งออกไม่สำเร็จ: " + e.message); }
 }
 
