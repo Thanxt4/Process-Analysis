@@ -164,3 +164,5 @@ header{background:linear-gradient(135deg,#0f1a2e,#1b2a41 60%,#24395a);color:#fff
 .rth-d button.on{background:#fee2e2;border-color:#ef4444;color:#b91c1c;text-decoration:line-through}
 .rth-d button.all{min-width:0;border-style:dashed;font-weight:700;color:var(--muted)}
 .rth-d button:hover{border-color:#94a3b8}
+/* iPhone (เปิดจากไอคอนหน้าจอโฮม): หัวหน้าเว็บไม่ให้แถบเวลา / แบตทับปุ่ม */
+header{padding-top:calc(16px + env(safe-area-inset-top))}
