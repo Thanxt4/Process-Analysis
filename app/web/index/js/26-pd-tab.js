@@ -96,17 +96,17 @@ const pdnSkip = z => String(z.sub || "").trim().toUpperCase() === "WH" || /\bWH\
 const pdnZones = () => ((typeof CFG !== "undefined" && CFG && CFG.zones) || []).filter(z => !pdnSkip(z));  // CFG ยังไม่โหลด (เพิ่งเข้าระบบ) = ยังไม่มีพื้นที่
 const pdnSum = aids => aids.reduce((a, k) => { const c = (PDN.by || {})[k]; if(c){ a[0] += c[0]; a[1] += c[1]; } return a; }, [0, 0]);
 function pdnCards(g){  // การ์ดพื้นที่ในประเภท g · โครงเดียวกับหน้า QC (พื้นที่เดี่ยว · กลุ่มย่อย เช่น WH · ห้องเคมี)
-  const by = PDN.by || {}, aidsOf = zids => Object.keys(by).filter(k => zids.includes(by[k][2]));
-  const zs = pdnZones().filter(z => deckOf(z) === g), out = [], seen = new Set();
+  const by = PDN.by || {}, aidsOf = zids => Object.keys(by).filter(k => zids.includes(by[k][2]) && !chemIds.has(k));
+  const CZ = chemZones(g, {zones: pdnZones()}), chemIds = new Set(CZ.flatMap(z => z.items.map(it => it.id)));  // เคสห้องเคมีอยู่ในการ์ดห้องเคมีที่เดียว
+  const zs = pdnZones().filter(z => deckOf(z) === g && noChem(z)), out = [], seen = new Set();
   zs.forEach(z => {
     if(!z.sub){ out.push({key: "z:" + z.id, name: z.name, aids: aidsOf([z.id])}); return; }
     if(seen.has(z.sub)) return; seen.add(z.sub);
     const m = zs.filter(x => x.sub === z.sub);
     out.push({key: "s:" + z.sub, name: z.sub, chip: `${m.length} จุด`, aids: aidsOf(m.map(x => x.id))});
   });
-  const CZ = chemZones(g, {zones: pdnZones()});
-  if(CZ.length){ const ids = new Set(CZ.flatMap(z => z.items.map(it => it.id)));
-    out.splice(Math.min(3, out.length), 0, {key: "chem", name: CHEM_SUB, chip: `${CZ.length} จุด`, aids: Object.keys(by).filter(k => ids.has(k))}); }
+  if(CZ.length){
+    out.splice(Math.min(3, out.length), 0, {key: "chem", name: CHEM_SUB, chip: `${CZ.length} จุด`, aids: Object.keys(by).filter(k => chemIds.has(k))}); }
   const live = new Set(pdnZones().map(z => z.id)), old = Object.keys(by).filter(k => by[k][3] === g && !live.has(by[k][2]));
   if(old.length) out.push({key: "old", name: "พื้นที่เดิม", sub: "พื้นที่ที่ถูกลบ / ย้ายแล้ว", aids: old});
   return out;
@@ -128,13 +128,13 @@ function pdcBrDraw(){  // แถบด้านบน + การ์ด / ตั
   if(!G){  // หน้าแรก: การ์ดประเภท
     bar.innerHTML = PDN.since ? `<p class="pdn-since">แสดงเคสตั้งแต่ ${thDate(PDN.since)} (วันที่เริ่มใช้งาน) เป็นต้นไป</p>` : "";
     grid.hidden = false; grid.className = "zgrid groups pdn-grid";
-    grid.innerHTML = pdnGroups().map(g => { const zs = pdnCards(g.key), aids = [...new Set(zs.filter(x => x.key !== "chem").flatMap(x => x.aids))];
+    grid.innerHTML = pdnGroups().map(g => { const zs = pdnCards(g.key), aids = [...new Set(zs.flatMap(x => x.aids))];
       return pdnCard(`data-pdng="${g.key}"`, g.key === "gmp" ? "b" : "o", esc(g.name), `${zs.filter(x => x.key !== "chem" && x.key !== "old").length} พื้นที่`, "", aids, "grp"); }).join("") + (typeof retortCard === "function" ? retortCard() : "");
     return;
   }
   const back = `<button type="button" class="back" data-pdnback aria-label="ย้อนกลับ">${pdnBackIc}</button>`;
   if(!C){  // การ์ดพื้นที่ในประเภทนั้น
-    const zs = pdnCards(G.key), aids = [...new Set(zs.filter(x => x.key !== "chem").flatMap(x => x.aids))], [o, c] = pdnSum(aids);
+    const zs = pdnCards(G.key), aids = [...new Set(zs.flatMap(x => x.aids))], [o, c] = pdnSum(aids);
     bar.innerHTML = `<div class="zbar-top pdn-bar">${back}<div class="t"><b>${esc(G.name)}</b><span>เลือกพื้นที่เพื่อดูเคส</span></div><div class="zcount" title="ปิดแล้ว / ทั้งหมด">${o ? `<i class="pdn-o">รอปิด ${o}</i>` : ""}${c}/${o + c}</div></div>`;
     grid.hidden = false; grid.className = "zgrid pdn-grid";
     grid.innerHTML = zs.map((x, i) => pdnCard(`data-pdnc="${esc(x.key)}"`, ["o", "b", "c", "v"][i % 4], esc(x.name), x.chip || "", esc(x.sub || ""), x.aids, x.chip ? "grp sub" : "")).join("");
