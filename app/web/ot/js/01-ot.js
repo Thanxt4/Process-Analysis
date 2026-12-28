@@ -2,7 +2,7 @@
    โครงเหมือนโฟลเดอร์เดิม: ปี → เดือน (1 JAN 27 …) → งวด 1 (1–15) / งวด 2 (16–สิ้นเดือน)
    คอม: หน้ากรอกหน้าตาเหมือนไฟล์ Excel (คอลัมน์ A–L · 1 แถว = 1 คน 1 วัน) · มือถือ: การ์ดรายวันของตัวเอง (renderPhone) · EndWorkingTime ว่าง = ไม่มี OT
    บันทึกอัตโนมัติ · ส่งออก Excel ตามแบบฟอร์มนำเข้า (emCode … CreaterName)
-   พนักงาน: แต่ละบัญชีกรอกของตัวเอง (รหัส/ชื่อพนักงานกรอกครั้งแรกครั้งเดียว) · ดูทั้งหมด: เห็นทุกคน · ตั้งค่า · Excel */
+   พนักงาน: แต่ละบัญชีกรอกของตัวเอง (เลือกชื่อครั้งแรกครั้งเดียว) · ดูทั้งหมด: เห็นทุกคน · ตั้งค่า · Excel */
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const pad = n => String(n).padStart(2, "0");
@@ -76,23 +76,42 @@ async function loadPeriod() {
     OT.days = d.days; OT.rows = d.rows; OT.at = d.updatedAt; OT.by = d.by; OT.sum = s.n || {}; OT.dirty = false; OT.chg = {};
   } catch (e) { if (e.status === 403) return gate(); toast(e.message); return; }
   history.replaceState(null, "", `?y=${OT.y}&m=${OT.m}&p=${OT.p}`);
-  if (!OT.mgr && !OT.profile) return profileForm();
+  if (!OT.mgr && !OT.profile) return pickForm();
   render();
 }
 
-/* ---------- รหัส / ชื่อพนักงานของบัญชีนี้ (กรอกครั้งแรกครั้งเดียว · แก้ได้ภายหลัง) ---------- */
-function profileForm(edit) {
-  const pf = OT.profile || {};
-  $("#main").innerHTML = `<form class="card gate pform" id="pfForm" autocomplete="off"><div class="gic">🪪</div><h2>${edit ? "แก้ไขข้อมูลพนักงาน" : "ข้อมูลพนักงาน"}</h2>
-    <p class="sub">${edit ? "" : "กรอกครั้งแรกครั้งเดียว · ครั้งต่อไประบบจำไว้ให้ · "}ใช้เป็น emCode / emName ในไฟล์ OT</p>
-    <label class="mf1"><span>รหัสพนักงาน (emCode)</span><input id="pfCode" value="${esc(pf.code || "")}" placeholder="เช่น ITC00000000" autocapitalize="characters" required></label>
-    <label class="mf1"><span>ชื่อ-สกุล (emName)</span><input id="pfName" value="${esc(pf.name || (OT.me && OT.me.name) || "")}" placeholder="ชื่อ นามสกุล" required></label>
-    <p class="err" id="pfErr"></p><div class="mf3">${edit ? `<button type="button" class="ghost" id="pfBack">ยกเลิก</button>` : ""}<button class="pri" type="submit">บันทึก</button></div></form>`;
-  if (edit) $("#pfBack").onclick = () => render();
-  $("#pfForm").onsubmit = async e => { e.preventDefault();
-    try { const r = await api("/api/ot/me", { method: "PUT", body: JSON.stringify({ code: $("#pfCode").value, name: $("#pfName").value }) });
-      OT.profile = r.profile; toast("บันทึกข้อมูลพนักงานแล้ว"); await loadPeriod(); }
-    catch (er) { $("#pfErr").textContent = er.message; } };
+/* ---------- เลือกรายชื่อของตัวเองก่อนกรอก (เลือกครั้งเดียว ระบบจำไว้กับบัญชี · เปลี่ยนได้ภายหลัง) ---------- */
+async function setMe(body) { const r = await api("/api/ot/me", { method: "PUT", body: JSON.stringify(body) }); OT.profile = r.profile; toast(`เลือก ${r.profile.name || r.profile.code} แล้ว`); scrollTo(0, 0); await loadPeriod(); }
+async function pickForm() {
+  if (OT.dirty && !await flush()) { toast("ยังบันทึกไม่สำเร็จ · ลองอีกครั้ง"); return; }
+  let L; try { L = (await api("/api/ot/people")).people; } catch (e) { if (e.status === 403) return gate(); toast(e.message); return; }
+  const cur = OT.profile && keyOf(OT.profile); if (!L.length) return newMeForm();
+  scrollTo(0, 0);
+  $("#main").innerHTML = `<section class="card pick"><h2>${cur ? "เปลี่ยนรายชื่อ" : "เลือกรายชื่อของคุณ"}</h2>
+    <p class="sub">${cur ? "เวลาที่กรอกไว้แล้วยังอยู่กับชื่อเดิม" : "เลือกครั้งเดียว ครั้งต่อไประบบจำไว้ให้ · เปลี่ยนได้ภายหลัง"}</p>
+    <input id="pkQ" type="text" placeholder="ค้นหาชื่อ / รหัสพนักงาน" autocomplete="off" enterkeyhint="search" aria-label="ค้นหาชื่อหรือรหัสพนักงาน">
+    <div class="pk-list">${L.map((x, i) => { const on = keyOf(x) === cur; return `<button type="button" data-pk="${i}" class="${on ? "on" : ""}"><span><b>${esc(x.name || x.code)}</b><small>${esc(x.code)}</small></span>${on ? "<em>✓ เลือกอยู่</em>" : x.taken ? `<em class="tk">มีบัญชีอื่นเลือกไว้</em>` : ""}</button>`; }).join("")}</div>
+    <p class="sub" id="pkNo" hidden>ไม่พบชื่อที่ค้นหา</p>
+    <div class="pk-f"><button type="button" class="ghost" id="pkNew">ไม่มีชื่อในรายการ</button>${cur ? `<button type="button" class="ghost" id="pkBack">ยกเลิก</button>` : ""}</div></section>`;
+  const B = [...document.querySelectorAll("[data-pk]")];
+  $("#pkQ").oninput = e => { const W = e.target.value.toLowerCase().split(/\s+/).filter(Boolean); let n = 0;
+    B.forEach(b => { const x = L[+b.dataset.pk], t = (x.name + " " + x.code).toLowerCase(); b.hidden = !W.every(w => t.includes(w)); if (!b.hidden) n++; }); $("#pkNo").hidden = n > 0; };
+  $("#main").onclick = async e => { const b = e.target.closest("button"); if (!b) return;
+    if (b.id === "pkBack") return render();
+    if (b.id === "pkNew") return newMeForm(true);
+    if (!b.dataset.pk) return; const x = L[+b.dataset.pk]; if (keyOf(x) === cur) return render();
+    if (x.taken && !confirm(`"${x.name || x.code}" มีบัญชีอื่นเลือกไว้แล้ว\nใช่ชื่อของคุณแน่นอนไหม?`)) return;
+    B.forEach(y => y.disabled = true);
+    try { await setMe({ pick: keyOf(x) }); } catch (er) { toast(er.message); B.forEach(y => y.disabled = false); } };
+}
+function newMeForm(back) {  // ไม่มีชื่อในรายการ → เพิ่มเอง (เข้ารายชื่อของ "ดูทั้งหมด" ด้วย)
+  $("#main").innerHTML = `<form class="card gate pform" id="pfForm" autocomplete="off"><h2>เพิ่มชื่อของคุณ</h2>
+    <p class="sub">ใช้เป็น emCode / emName ในไฟล์ OT</p>
+    <label class="mf1"><span>รหัสพนักงาน (emCode)</span><input id="pfCode" placeholder="เช่น ITC00000000" autocapitalize="characters" required></label>
+    <label class="mf1"><span>ชื่อ-สกุล (emName)</span><input id="pfName" value="${esc((OT.me && OT.me.name) || "")}" placeholder="ชื่อ นามสกุล" required></label>
+    <p class="err" id="pfErr"></p><div class="mf3">${back ? `<button type="button" class="ghost" id="pfBack">กลับ</button>` : ""}<button class="pri" type="submit">บันทึก</button></div></form>`;
+  $("#main").onclick = null; if (back) $("#pfBack").onclick = () => pickForm();
+  $("#pfForm").onsubmit = async e => { e.preventDefault(); try { await setMe({ code: $("#pfCode").value, name: $("#pfName").value }); } catch (er) { $("#pfErr").textContent = er.message; } };
 }
 /* ---------- ตาราง ---------- */
 const people = () => { if (!OT.mgr) return OT.profile ? [OT.profile] : []; const L = (OT.set.people || []).slice(), ks = new Set(L.map(keyOf));
@@ -144,7 +163,7 @@ function render() {
     <section class="card sheetcard">
       <div class="bar"><div class="bt"><b>งวด ${OT.p} · ${OT.p === 1 ? 1 : 16}–${OT.p === 1 ? 15 : lastDay(y, OT.m)} ${MON_TH[OT.m - 1]} ${y + 543}</b><small id="saveSt">${OT.at ? `บันทึกล่าสุด ${new Date(OT.at).toLocaleString("th-TH", { dateStyle: "short", timeStyle: "short" })}${OT.mgr && OT.by ? " · " + esc(OT.by) : ""}` : "ยังไม่มีข้อมูล"}</small></div>
         ${OT.mgr ? `<button type="button" class="ghost" id="setBtn">⚙ รายชื่อ / ผู้อนุมัติ</button><button type="button" class="ghost" id="xlImp" title="ทั้งงวดในชีตเดียว ตามแบบฟอร์มนำเข้า · เฉพาะแถวที่มีเวลาเลิก">⬇ ไฟล์นำเข้า (ชีตเดียว)</button><button type="button" class="pri" id="xlBtn" title="1 วัน = 1 ชีต · พนักงานทุกคน + หมายเหตุ"></button>` : ""}</div>
-      <div class="tools">${OT.mgr && P.length ? `<div class="otq"><input id="otQ" type="text" value="${esc(SH.q)}" placeholder="ค้นหาชื่อ / รหัสพนักงาน" autocomplete="off" enterkeyhint="search" aria-label="ค้นหาชื่อหรือรหัสพนักงาน"><button type="button" id="otQx" aria-label="ล้างคำค้นหา" hidden>✕</button></div><span class="otqn" id="otQn" aria-live="polite"></span>` : ""}${one ? `<button type="button" class="tb" id="clrBtn">ล้างเวลาทั้งงวด</button>` : ""}${OT.mgr ? "" : `<button type="button" class="tb" id="pfEdit">แก้รหัส / ชื่อ</button>`}
+      <div class="tools">${OT.mgr && P.length ? `<div class="otq"><input id="otQ" type="text" value="${esc(SH.q)}" placeholder="ค้นหาชื่อ / รหัสพนักงาน" autocomplete="off" enterkeyhint="search" aria-label="ค้นหาชื่อหรือรหัสพนักงาน"><button type="button" id="otQx" aria-label="ล้างคำค้นหา" hidden>✕</button></div><span class="otqn" id="otQn" aria-live="polite"></span>` : ""}${one ? `<button type="button" class="tb" id="clrBtn">ล้างเวลาทั้งงวด</button>` : ""}${OT.mgr ? "" : `<button type="button" class="tb" id="pfEdit">เปลี่ยนรายชื่อ</button><b class="mename">${esc((OT.profile || {}).name || "")}</b>`}
         <span class="hint">${OT.mgr ? "เลือกวันที่จากแท็บด้านล่าง · " : ""}พิมพ์เวลาเข้า–ออกเอง เช่น 0700 และ 1730 · วันที่ไม่มี OT เว้นว่าง<span class="ph"> · เลื่อนตารางไปทางขวาเพื่อใส่หมายเหตุ</span> · บันทึกอัตโนมัติ</span></div>
       ${!P.length ? `<div class="empty">ยังไม่มีรายชื่อพนักงาน · กด <b>⚙ รายชื่อ / ผู้อนุมัติ</b> เพื่อเพิ่ม (วางจาก Excel ได้)</div>`
         : `<div class="tw"><table class="xl ${OT.mgr ? "mgr" : ""}"><colgroup><col class="n">${cols.map(c => `<col class="${c[1]}">`).join("")}</colgroup>
@@ -187,7 +206,7 @@ function wire(one) {
     else if (b.dataset.day) leave(() => { SH.day = b.dataset.day; });
     else if (b.dataset.step) { const d = OT.days[OT.days.indexOf(SH.day) + +b.dataset.step]; if (d) leave(() => { SH.day = d; }); }
     else if (b.id === "setBtn") openSettings();
-    else if (b.id === "pfEdit") flush().then(() => profileForm(true));
+    else if (b.id === "pfEdit") pickForm();
     else if (b.id === "xlBtn") exportXl(1);
     else if (b.id === "xlImp") exportXl(0); };
   [["#selY", "y"], ["#selM", "m"], ["#selP", "p"]].forEach(([id, k]) => { const e = m.querySelector(id); if (e) e.onchange = () => { const v = +e.value; leave(() => { OT[k] = v; }); }; });
@@ -221,7 +240,7 @@ function renderPhone() {
     <section class="pn"><button type="button" data-pstep="-1" aria-label="งวดก่อนหน้า">‹</button>
       <label><small>งวด ${OT.p}</small><select id="pPer" aria-label="เลือกงวด">${opts}</select></label>
       <button type="button" data-pstep="1" aria-label="งวดถัดไป">›</button></section>
-    <section class="pw"><div class="pw-t"><b>${esc(x.name)}</b><small>${esc(x.code)}</small></div><button type="button" id="pfEdit">แก้ไข</button></section>
+    <section class="pw"><div class="pw-t"><b>${esc(x.name)}</b><small>${esc(x.code)}</small></div><button type="button" id="pfEdit">เปลี่ยนรายชื่อ</button></section>
     <div class="ps"><small id="saveSt">บันทึกอัตโนมัติ</small></div>
     <div class="pd-list">${OT.days.map(d => { const r = cellOf(d, k) || {}, w = new Date(d + "T00:00:00").getDay(), nt = r.n || "";
       const lab = `${DOW_TH[w]} ${+d.slice(8)}`, t = (c, l) => `<label class="pt ${miss(r) === c ? "miss" : ""}"><span>${l}</span><input data-c="${c}" value="${esc(r[c] || "")}" inputmode="numeric" maxlength="5" placeholder="--:--" autocomplete="off" aria-label="${l} ${lab}"></label>`;
@@ -241,7 +260,7 @@ function wirePhone(k) {
   const m = $("#main");
   m.onclick = e => { const b = e.target.closest("button"); if (!b) return;
     if (b.dataset.pstep) { const t = stepPeriod(+b.dataset.pstep); if (t.y >= 2020) leave(() => { Object.assign(OT, t); scrollTo(0, 0); }); }
-    else if (b.id === "pfEdit") flush().then(() => profileForm(true));
+    else if (b.id === "pfEdit") pickForm();
     else if (b.id === "clrBtn") { if (!confirm("ล้างเวลา OT ทั้งงวดนี้?")) return; OT.days.forEach(d => { if (cellOf(d, k)) setCell(d, k, { s: "", e: "" }); }); renderPhone(); }
     else if (b.classList.contains("pna")) { const i = b.nextElementSibling; b.hidden = true; i.hidden = false; i.focus(); } };
   $("#pPer").onchange = e => { const [a, p] = e.target.value.split("-").map(Number); leave(() => { OT.m = a; OT.p = p; }); };
@@ -266,7 +285,7 @@ function save() { return save.p = (save.p || Promise.resolve()).then(doSave); } 
 async function doSave() {
   if (!OT.dirty) return;
   const y = OT.y, m = OT.m, p = OT.p, chg = OT.chg; OT.dirty = false; OT.chg = {};
-  try { const r = await api(`/api/ot/${OT.mgr ? "period" : "mine"}?y=${y}&m=${m}&p=${p}`, { method: "PUT", body: JSON.stringify({ changes: Object.values(chg) }) });
+  try { const r = await api(`/api/ot/${OT.mgr ? "period" : "mine"}?y=${y}&m=${m}&p=${p}`, { method: "PUT", body: JSON.stringify({ changes: Object.values(chg), who: OT.mgr ? undefined : keyOf(OT.profile) }) });
     if (r.rows && !OT.dirty && OT.y === y && OT.m === m && OT.p === p) refresh(r.rows);
     OT.at = r.updatedAt; OT.sum[`${m}-${p}`] = r.n; const s = $("#saveSt"); if (s) s.textContent = "บันทึกแล้ว ✓ " + new Date(r.updatedAt).toLocaleTimeString("th-TH", { timeStyle: "short" });
     const om = document.querySelector(`#selM option[value="${m}"]`), op = document.querySelector(`#selP option[value="${p}"]`), c = n => n ? ` · ${n} รายการ` : "";

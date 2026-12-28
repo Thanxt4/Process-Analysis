@@ -1,6 +1,6 @@
 # ---------- แบบฟอร์มกรอก OT รายวัน (เฉพาะแผนก QC) · แบ่งเป็นงวด: งวด 1 = วันที่ 1–15 · งวด 2 = วันที่ 16–สิ้นเดือน ----------
 # ตอนนี้ล็อคไว้: เข้าได้ด้วยรหัส EDIT_PIN (2780) · ส่งออก Excel ตามแบบฟอร์มนำเข้า OT (emCode … CreaterName)
-# พนักงานแต่ละบัญชีกรอก OT ของตัวเอง (รหัส/ชื่อพนักงานบันทึกไว้ครั้งแรก) · ดูทั้งหมด = เห็นทุกคน + ตั้งค่า + ส่งออก Excel
+# พนักงานแต่ละบัญชีกรอก OT ของตัวเอง (เลือกชื่อจากรายชื่อครั้งเดียว เปลี่ยนได้) · ดูทั้งหมด = เห็นทุกคน + ตั้งค่า + ส่งออก Excel
 # เก็บไฟล์ละงวด: data/ot/2027-01-1.json · ตั้งค่า (รายชื่อพนักงาน / ผู้อนุมัติ / เวลาเริ่มต้น): data/ot/settings.json
 import calendar as _cal
 import urllib.parse
@@ -98,37 +98,53 @@ def api_ot_state(request: Request):
     """สถานะการเข้า: ยังล็อคอยู่ไหม · วันเริ่มใช้งาน"""
     u = _ot_auth(request, unlocked=False)
     return {"ok": True, "unlocked": request.cookies.get(OT_COOKIE) == _ot_tok(), "start": OT_START, "me": u,
-            "mgr": _ot_is_mgr(request), "profile": _ot_profiles().get(u["emp_id"])}
+            "mgr": _ot_is_mgr(request), "profile": _ot_me(u["emp_id"])}
 
 
 def _ot_profiles() -> dict:
     return _ot_read(OT_DIR / "profiles.json", {}) or {}
 
 
+def _ot_key(x) -> str:
+    return (x or {}).get("code") or (x or {}).get("name") or ""
+
+
+def _ot_me(uid: str):
+    """พนักงานที่บัญชีนี้เลือกไว้ (จำถาวรจนกว่าจะเปลี่ยน) · ชื่อถูกลบออกจากรายชื่อแล้ว = None → ให้เลือกใหม่"""
+    k = _ot_key(_ot_profiles().get(uid))
+    return next(({"code": x.get("code") or "", "name": x.get("name") or ""} for x in _ot_settings().get("people") or [] if k and _ot_key(x) == k), None)
+
+
+@app.get("/api/ot/people")
+def api_ot_people(request: Request):
+    """รายชื่อให้พนักงานเลือกของตัวเอง · taken = มีบัญชีอื่นเลือกไว้แล้ว"""
+    u = _ot_auth(request)
+    used = {_ot_key(v) for k, v in _ot_profiles().items() if k != u["emp_id"]}
+    return {"ok": True, "people": [{"code": x.get("code") or "", "name": x.get("name") or "", "taken": _ot_key(x) in used} for x in _ot_settings().get("people") or []]}
+
+
 @app.put("/api/ot/me")
 async def api_ot_me_put(request: Request):
-    """รหัส/ชื่อพนักงาน (emCode / emName) ของบัญชีนี้ · กรอกครั้งแรกครั้งเดียว · เพิ่มเข้ารายชื่อของหัวหน้าให้อัตโนมัติ"""
+    """เลือก / เปลี่ยนรายชื่อของบัญชีนี้: {pick: รหัสหรือชื่อในรายชื่อ} · ไม่มีในรายชื่อ: {code, name} = เพิ่มคนใหม่แล้วเลือกเลย
+    เวลา OT ผูกกับรหัสพนักงาน: เปลี่ยนรายชื่อแล้วเวลาที่กรอกไว้ยังอยู่กับคนเดิม"""
     u = _ot_auth(request)
     d = await request.json()
-    code, name = _ot_s(d.get("code"), 30).upper(), _ot_s(d.get("name"))
-    if not code or not name:
+    pick, code, name = _ot_s(d.get("pick")), _ot_s(d.get("code"), 30).upper(), _ot_s(d.get("name"))
+    if not pick and not (code and name):
         raise HTTPException(400, "กรอกรหัสพนักงานและชื่อ-สกุลให้ครบ")
     with _OT_LOCK:
-        pf = _ot_profiles()
-        if any(k != u["emp_id"] and (v or {}).get("code") == code for k, v in pf.items()):
-            raise HTTPException(400, f"รหัส {code} มีบัญชีอื่นใช้แล้ว")
-        old = (pf.get(u["emp_id"]) or {}).get("code")
-        pf[u["emp_id"]] = {"code": code, "name": name}
-        _ot_write(OT_DIR / "profiles.json", pf)
         st = _ot_settings()
-        ppl = st.get("people") or []
-        hit = next((x for x in ppl if x.get("code") in (code, old) and x.get("code")), None)
-        if hit:
-            hit.update({"code": code, "name": name})
-        else:
-            ppl.append({"code": code, "name": name})
-        st["people"] = ppl
-        _ot_write(OT_DIR / "settings.json", st)
+        ppl = list(st.get("people") or [])
+        hit = next((x for x in ppl if (_ot_key(x) == pick if pick else (x.get("code") or "").upper() == code)), None)
+        if not hit:
+            if pick:
+                raise HTTPException(400, "ไม่พบชื่อนี้ในรายชื่อแล้ว · เลือกใหม่")
+            hit = {"code": code, "name": name}
+            st["people"] = ppl + [hit]
+            _ot_write(OT_DIR / "settings.json", st)
+        pf = _ot_profiles()
+        pf[u["emp_id"]] = {"code": hit.get("code") or "", "name": hit.get("name") or ""}
+        _ot_write(OT_DIR / "profiles.json", pf)
     return {"ok": True, "profile": pf[u["emp_id"]]}
 
 
@@ -194,9 +210,9 @@ def _ot_load(y, m, p):
     return f, days, d
 
 
-def _ot_own(r: dict, uid: str, pf) -> bool:
-    """แถวของบัญชีนี้: กรอกเอง (u) หรือหัวหน้ากรอกให้ด้วยรหัสพนักงานเดียวกัน"""
-    return r.get("u") == uid or (not r.get("u") and bool(pf) and bool(r.get("code")) and r.get("code") == pf["code"])
+def _ot_own(r: dict, pf) -> bool:
+    """แถวของพนักงานที่บัญชีนี้เลือกไว้ (ผูกกับรหัสพนักงาน ไม่ว่าใครเป็นคนกรอก)"""
+    return bool(pf) and _ot_key(r) == _ot_key(pf)
 
 
 @app.get("/api/ot/period")
@@ -205,8 +221,8 @@ def api_ot_period_get(request: Request, y: int, m: int, p: int):
     f, days, d = _ot_load(y, m, p)
     rows = d.get("rows") or []
     if not _ot_is_mgr(request):  # พนักงาน: เห็นเฉพาะของตัวเอง
-        pf = _ot_profiles().get(u["emp_id"])
-        rows = [r for r in rows if _ot_own(r, u["emp_id"], pf)]
+        pf = _ot_me(u["emp_id"])
+        rows = [r for r in rows if _ot_own(r, pf)]
     return {"ok": True, "days": days, "rows": rows, "updatedAt": d.get("updatedAt") or 0, "by": d.get("by") or ""}
 
 
@@ -267,25 +283,28 @@ async def api_ot_period_put(request: Request, y: int, m: int, p: int):
 async def api_ot_mine_put(request: Request, y: int, m: int, p: int):
     """พนักงานแก้ OT ของตัวเอง: {changes: [{d, s, e, n}]}"""
     u = _ot_auth(request)
-    pf = _ot_profiles().get(u["emp_id"])
+    pf = _ot_me(u["emp_id"])
     if not pf:
-        raise HTTPException(400, "กรอกรหัสพนักงานก่อน")
-    ch = _ot_changes(await request.json())
-    out = _ot_apply(y, m, p, ch, u["name"], lambda r, x: _ot_own(r, u["emp_id"], pf),
+        raise HTTPException(400, "เลือกรายชื่อของคุณก่อน")
+    d = await request.json()
+    ch = _ot_changes(d)
+    if d.get("who") and d["who"] != _ot_key(pf):  # เปลี่ยนรายชื่อจากเครื่อง/แท็บอื่นระหว่างที่หน้านี้เปิดค้าง → ไม่บันทึกผิดคน
+        raise HTTPException(409, "บัญชีนี้เปลี่ยนรายชื่อแล้ว · โหลดหน้านี้ใหม่")
+    out = _ot_apply(y, m, p, ch, u["name"], lambda r, x: _ot_own(r, pf),
                     lambda x: (pf["code"], pf["name"], u["emp_id"]))
-    return {"ok": True, "n": len([r for r in out["rows"] if r.get("e") and _ot_own(r, u["emp_id"], pf)]), "updatedAt": out["updatedAt"]}
+    return {"ok": True, "n": len([r for r in out["rows"] if r.get("e") and _ot_own(r, pf)]), "updatedAt": out["updatedAt"]}
 
 
 @app.get("/api/ot/summary")
 def api_ot_summary(request: Request, y: int):
     """จำนวนรายการของแต่ละงวดในปี (โฟลเดอร์ 1 JAN … 12 DEC · งวด 1 / 2) · พนักงาน = นับเฉพาะของตัวเอง"""
     u = _ot_auth(request)
-    mgr, pf = _ot_is_mgr(request), _ot_profiles().get(u["emp_id"])
+    mgr, pf = _ot_is_mgr(request), _ot_me(u["emp_id"])
     out = {}
     for m in range(1, 13):
         for p in (1, 2):
             d = _ot_read(_ot_period(y, m, p)[0], {}) or {}
-            n = len([r for r in (d.get("rows") or []) if r.get("e") and (mgr or _ot_own(r, u["emp_id"], pf))])
+            n = len([r for r in (d.get("rows") or []) if r.get("e") and (mgr or _ot_own(r, pf))])
             if n:
                 out[f"{m}-{p}"] = n
     return {"ok": True, "y": y, "n": out}
