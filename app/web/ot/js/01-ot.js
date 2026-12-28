@@ -90,7 +90,7 @@ async function pickForm() {
   $("#main").innerHTML = `<section class="card pick"><h2>${cur ? "เปลี่ยนรายชื่อ" : "เลือกรายชื่อของคุณ"}</h2>
     <p class="sub">${cur ? "เวลาที่กรอกไว้แล้วยังอยู่กับชื่อเดิม" : "เลือกครั้งเดียว ครั้งต่อไประบบจำไว้ให้ · เปลี่ยนได้ภายหลัง"}</p>
     <input id="pkQ" type="text" placeholder="ค้นหาชื่อ / รหัสพนักงาน" autocomplete="off" enterkeyhint="search" aria-label="ค้นหาชื่อหรือรหัสพนักงาน">
-    <div class="pk-list">${L.map((x, i) => { const on = keyOf(x) === cur; return `<button type="button" data-pk="${i}" class="${on ? "on" : ""}"><span><b>${esc(x.name || x.code)}</b><small>${esc(x.code)}</small></span>${on ? "<em>✓ เลือกอยู่</em>" : x.taken ? `<em class="tk">มีบัญชีอื่นเลือกไว้</em>` : ""}</button>`; }).join("")}</div>
+    <div class="pk-list">${L.map((x, i) => { const on = keyOf(x) === cur; return `<button type="button" data-pk="${i}" class="${on ? "on" : ""}"><span><b>${esc(x.name || x.code)}</b><small>${esc(x.code)}</small></span>${on ? "<em>✓ เลือกอยู่</em>" : ""}</button>`; }).join("")}</div>
     <p class="sub" id="pkNo" hidden>ไม่พบชื่อที่ค้นหา</p>
     <div class="pk-f"><button type="button" class="ghost" id="pkNew">ไม่มีชื่อในรายการ</button>${cur ? `<button type="button" class="ghost" id="pkBack">ยกเลิก</button>` : ""}</div></section>`;
   const B = [...document.querySelectorAll("[data-pk]")];
@@ -100,7 +100,6 @@ async function pickForm() {
     if (b.id === "pkBack") return render();
     if (b.id === "pkNew") return newMeForm(true);
     if (!b.dataset.pk) return; const x = L[+b.dataset.pk]; if (keyOf(x) === cur) return render();
-    if (x.taken && !confirm(`"${x.name || x.code}" มีบัญชีอื่นเลือกไว้แล้ว\nใช่ชื่อของคุณแน่นอนไหม?`)) return;
     B.forEach(y => y.disabled = true);
     try { await setMe({ pick: keyOf(x) }); } catch (er) { toast(er.message); B.forEach(y => y.disabled = false); } };
 }

@@ -118,10 +118,9 @@ def _ot_me(uid: str):
 
 @app.get("/api/ot/people")
 def api_ot_people(request: Request):
-    """รายชื่อให้พนักงานเลือกของตัวเอง · taken = มีบัญชีอื่นเลือกไว้แล้ว"""
-    u = _ot_auth(request)
-    used = {_ot_key(v) for k, v in _ot_profiles().items() if k != u["emp_id"]}
-    return {"ok": True, "people": [{"code": x.get("code") or "", "name": x.get("name") or "", "taken": _ot_key(x) in used} for x in _ot_settings().get("people") or []]}
+    """รายชื่อให้พนักงานเลือกของตัวเอง"""
+    _ot_auth(request)
+    return {"ok": True, "people": [{"code": x.get("code") or "", "name": x.get("name") or ""} for x in _ot_settings().get("people") or []]}
 
 
 @app.put("/api/ot/me")
