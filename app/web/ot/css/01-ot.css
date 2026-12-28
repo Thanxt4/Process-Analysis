@@ -147,3 +147,9 @@ table.xl.mgr{width:1816px}table.xl:not(.mgr){width:100%;min-width:1080px}.ph{dis
 .pk-list em{font-style:normal;font-size:12px;font-weight:600;color:var(--brand)}.pk-list em.tk{color:#b45309}.pk-list .on{border-color:var(--brand);background:#eff6ff}.pick [hidden]{display:none!important}
 .pk-f{display:flex;justify-content:space-between;gap:8px;margin-top:14px}.mename{font-size:14px}
 @media(max-width:600px){.pick{margin:0;padding:16px 14px}}
+/* iPhone (เปิดจากไอคอนหน้าจอโฮม): เว้นแถบเวลา / แบตด้านบน และขีดด้านล่าง ไม่ให้ทับปุ่ม */
+.top{padding-top:env(safe-area-inset-top)}.top .hrow{padding:10px max(16px,env(safe-area-inset-right)) 10px max(16px,env(safe-area-inset-left))}
+main{padding-bottom:calc(40px + env(safe-area-inset-bottom))!important}
+.toast{bottom:calc(24px + env(safe-area-inset-bottom))}
+.modal{padding-top:calc(30px + env(safe-area-inset-top));padding-bottom:calc(30px + env(safe-area-inset-bottom))}
+@media(max-width:600px){.top .hrow{padding:8px 10px}.back,.hbtn{min-height:44px;display:inline-flex;align-items:center}.hbtn[hidden]{display:none}}
