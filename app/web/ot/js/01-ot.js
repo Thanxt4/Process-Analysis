@@ -10,7 +10,7 @@ const MON = ["JAN", "FEB", "MAR", "APR", "MAY", "JUNE", "JULY", "AUG", "SEP", "O
 const MON_TH = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
 const DOW = ["อา", "จ", "อ", "พ", "พฤ", "ศ", "ส"];
 const TIMES = ["16:00", "16:30", "17:00", "17:20", "17:30", "18:00", "18:30", "19:00", "20:00"];
-const OT = { mgr: false, me: null, profile: null, y: 0, m: 0, p: 1, set: null, days: [], rows: [], sum: {}, dirty: false, saving: false, at: 0, by: "" };
+const OT = { mgr: false, me: null, profile: null, y: 0, m: 0, p: 1, set: null, days: [], rows: [], chg: {}, sum: {}, dirty: false, at: 0, by: "" };
 
 function toast(t) { const e = $("#toast"); e.textContent = t; e.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => e.hidden = true, 2600); }
 async function api(url, opt = {}) {
@@ -51,9 +51,9 @@ function gate() {
 }
 /* โหมดหัวหน้า: เห็นทุกคน · ตั้งค่ารายชื่อ/ผู้อนุมัติ · ส่งออก Excel (ใช้รหัส) */
 $("#mgrBtn").onclick = async () => { await flush();
-  if (OT.mgr) { try { await api("/api/ot/mgr", { method: "POST", body: JSON.stringify({ off: true }) }); } catch {} OT.mgr = false; SH.st = {}; return loadAll(); }
+  if (OT.mgr) { try { await api("/api/ot/mgr", { method: "POST", body: JSON.stringify({ off: true }) }); } catch {} OT.mgr = false; return loadAll(); }
   const pin = prompt("รหัสโหมดหัวหน้า"); if (!pin) return;
-  try { await api("/api/ot/mgr", { method: "POST", body: JSON.stringify({ pin }) }); OT.mgr = true; SH.st = {}; await loadAll(); toast("เข้าโหมดหัวหน้าแล้ว"); }
+  try { await api("/api/ot/mgr", { method: "POST", body: JSON.stringify({ pin }) }); OT.mgr = true; await loadAll(); toast("เข้าโหมดหัวหน้าแล้ว"); }
   catch (e) { toast(e.message); } };
 $("#lockBtn").onclick = async () => { await flush(); try { await api("/api/ot/lock", { method: "POST" }); } catch {} gate(); };
 
@@ -65,7 +65,7 @@ async function loadAll() {
 async function loadPeriod() {
   try {
     const [d, s] = await Promise.all([api(`/api/ot/period?y=${OT.y}&m=${OT.m}&p=${OT.p}`), api(`/api/ot/summary?y=${OT.y}`)]);
-    OT.days = d.days; OT.rows = d.rows; OT.at = d.updatedAt; OT.by = d.by; OT.sum = s.n || {}; OT.dirty = false;
+    OT.days = d.days; OT.rows = d.rows; OT.at = d.updatedAt; OT.by = d.by; OT.sum = s.n || {}; OT.dirty = false; OT.chg = {};
   } catch (e) { if (e.status === 403) return gate(); toast(e.message); return; }
   history.replaceState(null, "", `?y=${OT.y}&m=${OT.m}&p=${OT.p}`);
   if (!OT.mgr && !OT.profile) return profileForm();
@@ -99,97 +99,112 @@ function parseCell(v) {
 }
 const dmy = d => d.split("-").reverse().join("/");
 const nextDay = d => { const t = new Date(d + "T00:00:00"); t.setDate(t.getDate() + 1); return `${t.getFullYear()}-${pad(t.getMonth() + 1)}-${pad(t.getDate())}`; };
-const dateTo = (d, s, e) => dmy(e && e <= s ? nextDay(d) : d);  // เลิกหลังเที่ยงคืน = วันถัดไป (เหมือนไฟล์ส่งออก)
+const dateTo = (d, s, e) => dmy((e ? e <= s : s >= "16:00") ? nextDay(d) : d);  // เลิกหลังเที่ยงคืน = วันถัดไป · ยังไม่ใส่เวลาเลิก: กะเย็น/ดึกถือว่าวันถัดไป
 
-/* ---------- แบบฟอร์มเหมือนไฟล์ Excel: คอลัมน์ A–L · 1 แถว = 1 คน 1 วัน · แถวที่ EndWorkingTime ว่าง = ไม่มี OT (ไม่ออกในไฟล์) ---------- */
+/* ---------- แบบฟอร์มเหมือนไฟล์ Excel · แถวที่ EndWorkingTime ว่าง = ไม่มี OT (ไม่ออกในไฟล์) ----------
+   พนักงาน: 1 แถว = 1 วัน ของตัวเองทั้งงวด · หัวหน้า: 1 ชีต = 1 วัน เห็นทุกคน เลือกวันที่แท็บด้านล่าง · มีคอลัมน์หมายเหตุ */
 const COLS = ["emCode", "emName", "OTDateFrom", "StartWorkingTime", "OTDateTo", "EndWorkingTime", "SupervisorCode", "SupervisorName", "AdminCode", "AdminName", "CreaterCode", "CreaterName"];
-const TONE = ["y", "", "", "g", ""];  // สีแถวตามลำดับพนักงาน แบบเดียวกับไฟล์เดิม
-const SH = { who: "", only: false, st: {} };  // กรองพนักงาน · เฉพาะที่กรอกแล้ว · เวลาเริ่มที่แก้ไว้ก่อนใส่เวลาเลิก
+const SH = { day: "" };  // วันที่ของชีตที่เปิดอยู่ (หัวหน้า)
+const isoToday = () => { const t = new Date(); return `${t.getFullYear()}-${pad(t.getMonth() + 1)}-${pad(t.getDate())}`; };
+const filled = () => OT.rows.filter(r => r.e).length;
 function render() {
   const P = people(), y = OT.y;
-  if (!OT.mgr) { SH.who = ""; SH.only = false; } else if (SH.who && !P.some(x => keyOf(x) === SH.who)) SH.who = "";
+  if (!OT.days.includes(SH.day)) SH.day = OT.days.includes(isoToday()) ? isoToday() : OT.days[0];
   const cnt = n => n ? ` · ${n} รายการ` : "";
   const years = []; for (let k = 2026; k <= Math.max(new Date().getFullYear() + 1, y); k++) years.push(k);
   const selY = `<label class="dd"><span>ปี</span><select id="selY">${years.map(k => `<option value="${k}" ${k === y ? "selected" : ""}>${k}</option>`).join("")}</select></label>`;
   const selM = `<label class="dd"><span>เดือน</span><select id="selM">${MON.map((n, i) => `<option value="${i + 1}" ${OT.m === i + 1 ? "selected" : ""}>${i + 1} ${n} ${pad(y % 100)}${cnt((OT.sum[`${i + 1}-1`] || 0) + (OT.sum[`${i + 1}-2`] || 0))}</option>`).join("")}</select></label>`;
   const selP = `<label class="dd"><span>งวด</span><select id="selP">${[1, 2].map(p => `<option value="${p}" ${OT.p === p ? "selected" : ""}>งวด ${p} ( ${perLab(y, OT.m, p)} )${cnt(OT.sum[`${OT.m}-${p}`])}</option>`).join("")}</select></label>`;
   const W = ["sup", "admin", "creator"].flatMap(k => { const w = OT.set[k] || {}; return [w.code || "", w.name || ""]; });
+  const cols = COLS.map((c, i) => [c, "c" + i, i === 1 || (i > 6 && i % 2)]); if (OT.mgr) cols.splice(6, 0, ["หมายเหตุ", "nt", false]);
   let n = 1;
-  const body = OT.days.map(d => P.map((x, i) => {
-    const k = keyOf(x), r = cellOf(d, k); if ((SH.who && SH.who !== k) || (SH.only && !r)) return "";
-    const s = r ? r.s : SH.st[d + "|" + k] || T0(), dow = new Date(d + "T00:00:00").getDay(), at = `data-d="${d}" data-k="${esc(k)}"`; n++;
-    return `<tr class="${OT.mgr ? TONE[i % TONE.length] : ""} ${r ? "has" : ""} ${dow ? "" : "sun"}"><th>${n}</th><td class="c">${esc(x.code)}</td><td class="nm">${esc(x.name)}</td><td class="c dt" title="${DOW[dow]}">${dmy(d)}</td>
+  const body = (OT.mgr ? [SH.day] : OT.days).map(d => P.map(x => {
+    const k = keyOf(x), r = cellOf(d, k), s = r ? r.s : T0(), dow = new Date(d + "T00:00:00").getDay(), at = `data-d="${d}" data-k="${esc(k)}"`; n++;
+    return `<tr class="${r && r.e ? "has" : ""} ${dow || OT.mgr ? "" : "sun"}"><th>${n}</th><td class="c">${esc(x.code)}</td><td class="nm" title="${esc(x.name)}">${esc(x.name)}</td><td class="c dt" title="${DOW[dow]}">${dmy(d)}</td>
       <td class="in"><input data-c="s" ${at} value="${esc(s)}" inputmode="numeric" autocomplete="off" aria-label="StartWorkingTime ${dmy(d)} ${esc(x.name)}"></td><td class="c dt to">${dateTo(d, s, r && r.e)}</td>
       <td class="in"><input data-c="e" ${at} value="${esc(r ? r.e : "")}" list="otTimes" inputmode="numeric" autocomplete="off" aria-label="EndWorkingTime ${dmy(d)} ${esc(x.name)}"></td>
-      ${W.map((v, j) => `<td class="${n === 2 ? "ap" : ""} ${j % 2 ? "dim" : ""}">${n === 2 ? esc(v) : ""}</td>`).join("")}</tr>`; }).join("")).join("");
-  const one = OT.mgr ? SH.who : P[0] && keyOf(P[0]);
+      ${OT.mgr ? `<td class="in note"><input data-c="n" ${at} value="${esc((r && r.n) || "")}" maxlength="200" autocomplete="off" aria-label="หมายเหตุ ${esc(x.name)}"></td>` : ""}
+      ${W.map((v, j) => `<td class="w ${n === 2 && v ? "ap" : ""} ${j % 2 ? "dim" : ""}">${n === 2 ? esc(v) : ""}</td>`).join("")}</tr>`; }).join("")).join("");
+  const one = !OT.mgr && P[0] && keyOf(P[0]);
+  const tabs = !OT.mgr ? "" : `<div class="tabs"><button type="button" class="ar" data-step="-1" aria-label="วันก่อนหน้า">‹</button><button type="button" class="ar" data-step="1" aria-label="วันถัดไป">›</button>
+        <div class="ts">${OT.days.map(d => `<button type="button" data-day="${d}" class="${d === SH.day ? "on" : ""}">${d.slice(8)}.${d.slice(5, 7)}.${d.slice(2, 4)}</button>`).join("")}</div></div>`;
   $("#main").innerHTML = `
     <section class="card nav"><div class="dds">${selY}${selM}${selP}<span class="path">OT รายวัน › ${y} › ${OT.m} ${MON[OT.m - 1]} ${pad(y % 100)} › งวด ${OT.p}</span></div></section>
     <section class="card sheetcard">
       <div class="bar"><div class="bt"><b>งวด ${OT.p} · ${OT.p === 1 ? 1 : 16}–${OT.p === 1 ? 15 : lastDay(y, OT.m)} ${MON_TH[OT.m - 1]} ${y + 543}</b><small id="saveSt">${OT.at ? `บันทึกล่าสุด ${new Date(OT.at).toLocaleString("th-TH", { dateStyle: "short", timeStyle: "short" })}${OT.mgr && OT.by ? " · " + esc(OT.by) : ""}` : "ยังไม่มีข้อมูล"}</small></div>
         ${OT.mgr ? `<button type="button" class="ghost" id="setBtn">⚙ รายชื่อ / ผู้อนุมัติ</button><button type="button" class="pri" id="xlBtn"></button>` : ""}</div>
-      <div class="tools">${OT.mgr ? `<select id="fWho" aria-label="กรองพนักงาน"><option value="">พนักงานทุกคน</option>${P.map(x => `<option value="${esc(keyOf(x))}" ${SH.who === keyOf(x) ? "selected" : ""}>${esc(x.name || x.code)}</option>`).join("")}</select>
-        <label class="ck"><input type="checkbox" id="fOnly" ${SH.only ? "checked" : ""}> เฉพาะที่กรอกแล้ว</label>` : ""}
-        ${one ? `<button type="button" class="tb" id="fillBtn">เติม ${esc(OT.set.end)} ทุกวันที่ว่าง</button><button type="button" class="tb" id="clrBtn">ล้างทั้งงวด</button>` : ""}${OT.mgr ? "" : `<button type="button" class="tb" id="pfEdit">แก้รหัส / ชื่อ</button>`}
-        <span class="hint">พิมพ์เวลาเลิกในช่อง EndWorkingTime เช่น 1730 · วันที่ไม่มี OT เว้นว่าง · บันทึกอัตโนมัติ</span></div>
+      <div class="tools">${one ? `<button type="button" class="tb" id="fillBtn">เติม ${esc(OT.set.end)} ทุกวันที่ว่าง</button><button type="button" class="tb" id="clrBtn">ล้างทั้งงวด</button>` : ""}${OT.mgr ? "" : `<button type="button" class="tb" id="pfEdit">แก้รหัส / ชื่อ</button>`}
+        <span class="hint">${OT.mgr ? "เลือกวันที่จากแท็บด้านล่าง · " : ""}พิมพ์เวลาเลิกในช่อง EndWorkingTime เช่น 1730 · วันที่ไม่มี OT เว้นว่าง · บันทึกอัตโนมัติ</span></div>
       ${!P.length ? `<div class="empty">ยังไม่มีรายชื่อพนักงาน · กด <b>⚙ รายชื่อ / ผู้อนุมัติ</b> เพื่อเพิ่ม (วางจาก Excel ได้)</div>`
-        : `<div class="tw"><table class="xl"><colgroup><col class="n">${COLS.map((c, i) => `<col class="c${i}">`).join("")}</colgroup>
-        <thead><tr class="abc"><th></th>${COLS.map((c, i) => `<th>${String.fromCharCode(65 + i)}</th>`).join("")}</tr><tr class="hd"><th>1</th>${COLS.map((c, i) => `<td class="${i % 2 && (i === 1 || i > 6) ? "dim" : ""}">${c.replace(/([a-z])([A-Z])/g, "$1<wbr>$2")}</td>`).join("")}</tr></thead>
-        <tbody>${body || `<tr><th>2</th><td colspan="12" class="none">ยังไม่มีรายการ</td></tr>`}</tbody></table></div>`}
+        : `<div class="tw"><table class="xl ${OT.mgr ? "mgr" : ""}"><colgroup><col class="n">${cols.map(c => `<col class="${c[1]}">`).join("")}</colgroup>
+        <thead><tr class="abc"><th></th>${cols.map((c, i) => `<th>${String.fromCharCode(65 + i)}</th>`).join("")}</tr><tr class="hd"><th>1</th>${cols.map(c => `<td class="${c[2] ? "dim" : ""}">${c[0].replace(/([a-z])([A-Z])/g, "$1<wbr>$2")}</td>`).join("")}</tr></thead>
+        <tbody>${body}</tbody></table></div>${tabs}`}
       <datalist id="otTimes">${TIMES.map(t => `<option value="${t}">`).join("")}</datalist>
     </section>`;
   updTotals(); wire(one);
 }
 function setCell(d, k, v) {
-  const i = OT.rows.findIndex(r => r.d === d && keyOf(r) === k);
-  if (v === null) { if (i < 0) return; OT.rows.splice(i, 1); }
-  else { const x = people().find(p => keyOf(p) === k) || {}; const r = { d, code: x.code || "", name: x.name || "", s: v.s, e: v.e };
-    if (i >= 0 && OT.rows[i].u) r.u = OT.rows[i].u;  // แถวที่พนักงานกรอกเอง: คงเจ้าของเดิม
-    if (i >= 0) OT.rows[i] = r; else OT.rows.push(r); }
-  OT.dirty = true; schedule();
+  const i = OT.rows.findIndex(r => r.d === d && keyOf(r) === k), old = OT.rows[i] || {}, x = people().find(p => keyOf(p) === k) || {};
+  const r = { d, code: x.code || "", name: x.name || "", s: ("s" in v ? v.s : old.s) || T0(), e: ("e" in v ? v.e : old.e) || "", n: ("n" in v ? v.n : old.n) || "" };
+  if (old.u) r.u = old.u;  // แถวที่พนักงานกรอกเอง: คงเจ้าของเดิม
+  const keep = r.e || r.n || r.s !== T0();
+  if (i >= 0) OT.rows.splice(i, 1, ...(keep ? [r] : [])); else if (keep) OT.rows.push(r); else return;
+  mark(Object.assign({ d, code: r.code, name: r.name }, r.u ? { u: r.u } : {}, v));
 }
+function mark(r) { const k = r.d + "|" + keyOf(r); OT.chg[k] = Object.assign(OT.chg[k] || {}, r); OT.dirty = true; schedule(); }  // ส่งเฉพาะช่องที่แก้ (ช่องที่คนอื่นเพิ่งกรอกไม่ถูกทับ)
+/* หัวหน้า: หลังบันทึก แสดงค่าล่าสุดที่พนักงานคนอื่นกรอกเข้ามาด้วย (ไม่แตะช่องที่กำลังพิมพ์) */
+function refresh(rows) {
+  OT.rows = rows;
+  document.querySelectorAll(".xl tbody tr").forEach(tr => { const I = [...tr.querySelectorAll("input")]; if (!I.length || I.includes(document.activeElement) || tr.querySelector(".bad")) return;
+    const { d, k } = I[0].dataset, r = cellOf(d, k) || { s: T0(), e: "", n: "" }; I.forEach(x => x.value = r[x.dataset.c] || ""); tr.classList.toggle("has", !!r.e); tr.querySelector(".to").textContent = dateTo(d, r.s, r.e); });
+  updTotals();
+}
+/* ออกจากชีต/งวดนี้: บันทึกให้เสร็จก่อน แล้วโหลดข้อมูลล่าสุด (พนักงานคนอื่นอาจกรอกเพิ่ม) */
+async function leave(fn) { if (!await flush()) { toast("ยังบันทึกไม่สำเร็จ · ลองอีกครั้ง"); render(); return; } fn(); const y = scrollY; await loadPeriod(); scrollTo(0, y); }
 function wire(one) {
   const m = $("#main"), rd = () => { const w = $(".tw"), t = w ? w.scrollTop : 0, l = w ? w.scrollLeft : 0, y = scrollY; render(); const z = $(".tw"); if (z) { z.scrollTop = t; z.scrollLeft = l; } scrollTo(0, y); };
   m.onclick = e => { const b = e.target.closest("button"); if (!b) return;
-    if (b.id === "fillBtn") { OT.days.forEach(d => { if (!cellOf(d, one) && new Date(d + "T00:00:00").getDay() !== 0) setCell(d, one, { s: SH.st[d + "|" + one] || T0(), e: OT.set.end || "17:30" }); }); rd(); toast("เติมแล้ว (ไม่รวมวันอาทิตย์)"); }
-    else if (b.id === "clrBtn") { if (!confirm("ล้างเวลา OT ทั้งงวดนี้?")) return; OT.days.forEach(d => { setCell(d, one, null); delete SH.st[d + "|" + one]; }); rd(); }
+    if (b.id === "fillBtn") { OT.days.forEach(d => { if (!(cellOf(d, one) || {}).e && new Date(d + "T00:00:00").getDay() !== 0) setCell(d, one, { e: OT.set.end || "17:30" }); }); rd(); toast("เติมแล้ว (ไม่รวมวันอาทิตย์)"); }
+    else if (b.id === "clrBtn") { if (!confirm("ล้างเวลา OT ทั้งงวดนี้?")) return; OT.days.forEach(d => setCell(d, one, { s: "", e: "" })); rd(); }
+    else if (b.dataset.day) leave(() => { SH.day = b.dataset.day; });
+    else if (b.dataset.step) { const d = OT.days[OT.days.indexOf(SH.day) + +b.dataset.step]; if (d) leave(() => { SH.day = d; }); }
     else if (b.id === "setBtn") openSettings();
     else if (b.id === "pfEdit") flush().then(() => profileForm(true));
     else if (b.id === "xlBtn") exportXl(); };
-  [["#selY", "y"], ["#selM", "m"], ["#selP", "p"]].forEach(([id, k]) => { const e = m.querySelector(id); if (e) e.onchange = () => flush().then(() => { OT[k] = +e.value; SH.st = {}; loadPeriod(); }); });
-  const w = $("#fWho"), o = $("#fOnly"); if (w) w.onchange = () => { SH.who = w.value; render(); }; if (o) o.onchange = () => { SH.only = o.checked; render(); };
+  [["#selY", "y"], ["#selM", "m"], ["#selP", "p"]].forEach(([id, k]) => { const e = m.querySelector(id); if (e) e.onchange = () => { const v = +e.value; leave(() => { OT[k] = v; }); }; });
+  const ts = $(".ts"), on = $(".ts .on"); if (on) ts.scrollLeft = on.offsetLeft - ts.offsetLeft - (ts.clientWidth - on.offsetWidth) / 2;
   m.querySelectorAll(".xl input").forEach(inp => {
     const { d, k, c } = inp.dataset, tr = inp.closest("tr"), other = tr.querySelector(`input[data-c="${c === "s" ? "e" : "s"}"]`);
     inp.onfocus = () => inp.select();
-    inp.onchange = () => { let v = parseCell(inp.value);
+    if (c === "n") inp.onchange = () => { inp.value = inp.value.trim(); setCell(d, k, { n: inp.value }); };
+    else inp.onchange = () => { let v = parseCell(inp.value);
       if (v === undefined) { inp.parentNode.classList.add("bad"); toast("เวลาไม่ถูกต้อง · พิมพ์เช่น 17:30 หรือ 1730"); return; }
       inp.parentNode.classList.remove("bad"); if (c === "s" && !v) v = T0(); inp.value = v || "";
       const s = c === "s" ? v : parseCell(other.value) || T0(), en = c === "e" ? v : parseCell(other.value) || null;
-      SH.st[d + "|" + k] = s; setCell(d, k, en ? { s, e: en } : null);
+      setCell(d, k, c === "s" ? { s } : { e: en || "" });
       tr.classList.toggle("has", !!en); tr.querySelector(".to").textContent = dateTo(d, s, en); updTotals(); };
     inp.onkeydown = e => { const up = e.key === "ArrowUp"; if (!up && e.key !== "Enter" && e.key !== "ArrowDown") return; e.preventDefault();
       const all = [...m.querySelectorAll(`.xl input[data-c="${c}"]`)], n = all[all.indexOf(inp) + (up ? -1 : 1)]; if (n) n.focus(); else inp.blur(); };
   });
 }
-function updTotals() { const x = $("#xlBtn"); if (x) { x.disabled = !OT.rows.length; x.textContent = `⬇ Excel งวดนี้ (${OT.rows.length} รายการ)`; } }
+function updTotals() { const x = $("#xlBtn"), n = filled(); if (x) { x.disabled = !n; x.textContent = `⬇ Excel งวดนี้ (${n} รายการ)`; } }
 
 /* ---------- บันทึกอัตโนมัติ ---------- */
 function schedule() { clearTimeout(schedule.t); const s = $("#saveSt"); if (s) s.textContent = "กำลังบันทึก…"; schedule.t = setTimeout(save, 700); }
-async function save() {
-  if (!OT.dirty) return; if (OT.saving) { schedule(); return; }
-  OT.saving = true; OT.dirty = false; const y = OT.y, m = OT.m, p = OT.p;
-  try { const r = OT.mgr ? await api(`/api/ot/period?y=${y}&m=${m}&p=${p}`, { method: "PUT", body: JSON.stringify({ rows: OT.rows, base: OT.at || 0 }) })
-      : await api(`/api/ot/mine?y=${y}&m=${m}&p=${p}`, { method: "PUT", body: JSON.stringify({ rows: OT.rows.map(r => ({ d: r.d, s: r.s, e: r.e })) }) });
+function save() { return save.p = (save.p || Promise.resolve()).then(doSave); }  // ทีละครั้งตามลำดับ
+async function doSave() {
+  if (!OT.dirty) return;
+  const y = OT.y, m = OT.m, p = OT.p, chg = OT.chg; OT.dirty = false; OT.chg = {};
+  try { const r = await api(`/api/ot/${OT.mgr ? "period" : "mine"}?y=${y}&m=${m}&p=${p}`, { method: "PUT", body: JSON.stringify({ changes: Object.values(chg) }) });
+    if (r.rows && !OT.dirty && OT.y === y && OT.m === m && OT.p === p) refresh(r.rows);
     OT.at = r.updatedAt; OT.sum[`${m}-${p}`] = r.n; const s = $("#saveSt"); if (s) s.textContent = "บันทึกแล้ว ✓ " + new Date(r.updatedAt).toLocaleTimeString("th-TH", { timeStyle: "short" });
     const om = document.querySelector(`#selM option[value="${m}"]`), op = document.querySelector(`#selP option[value="${p}"]`), c = n => n ? ` · ${n} รายการ` : "";
     if (om && OT.m === m) om.textContent = `${m} ${MON[m - 1]} ${pad(y % 100)}${c((OT.sum[`${m}-1`] || 0) + (OT.sum[`${m}-2`] || 0))}`;
     if (op && OT.p === p) op.textContent = `งวด ${p} ( ${perLab(y, m, p)} )${c(r.n)}`; }
-  catch (e) { OT.dirty = true; const s = $("#saveSt"); if (s) s.textContent = "บันทึกไม่สำเร็จ · " + e.message;
-    if (e.status === 409) { OT.dirty = false; toast(e.message); OT.saving = false; return loadPeriod(); }
-    if (e.status === 403) { OT.dirty = false; OT.saving = false; return boot(); } }
-  finally { OT.saving = false; }
+  catch (e) { OT.chg = Object.entries(OT.chg).reduce((a, [k, v]) => (a[k] = Object.assign(a[k] || {}, v), a), chg); OT.dirty = true; const s = $("#saveSt"); if (s) s.textContent = "บันทึกไม่สำเร็จ · " + e.message;
+    if (e.status === 403) { OT.dirty = false; OT.chg = {}; toast(e.message); return boot(); } }
 }
-async function flush() { clearTimeout(schedule.t); if (OT.dirty) await save(); }
+async function flush() { clearTimeout(schedule.t); await save(); return !OT.dirty; }
 addEventListener("beforeunload", e => { if (OT.dirty) { save(); e.preventDefault(); } });
 
 async function exportXl() {
@@ -240,9 +255,10 @@ function openSettings() {
       const old = OT.set.people || [];
       try { b.disabled = true; const r = await api("/api/ot/settings", { method: "PUT", body: JSON.stringify(s) });
         const ren = {}; old.forEach((o, i) => { const n = s.people[i]; if (n && keyOf(o) !== keyOf(n) && !old.some(z => keyOf(z) === keyOf(n))) ren[keyOf(o)] = n; });
-        if (Object.keys(ren).length) { OT.rows.forEach(r2 => { const n = ren[keyOf(r2)]; if (n) { r2.code = n.code; r2.name = n.name; } }); OT.dirty = true; schedule(); }
-        OT.rows.forEach(r2 => { const n = s.people.find(p => p.code && p.code === r2.code); if (n && n.name !== r2.name) { r2.name = n.name; OT.dirty = true; schedule(); } });
-        OT.set = r.settings; md.hidden = true; toast("บันทึกแล้ว"); render(); }
+        OT.set = r.settings;
+        OT.rows.forEach(r2 => { const n = ren[keyOf(r2)]; if (n) { mark({ d: r2.d, code: r2.code, name: r2.name, s: "", e: "", n: "" }); r2.code = n.code; r2.name = n.name; mark(r2); } });
+        OT.rows.forEach(r2 => { const n = s.people.find(p => p.code && p.code === r2.code); if (n && n.name !== r2.name) { r2.name = n.name; mark(r2); } });
+        md.hidden = true; toast("บันทึกแล้ว"); render(); }
       catch (er) { toast(er.message); } finally { b.disabled = false; } } };
 }
 $("#modal").addEventListener("click", e => { if (e.target.id === "modal") $("#modal").hidden = true; });
