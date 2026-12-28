@@ -105,3 +105,8 @@ table.xl.mgr{width:1816px}table.xl:not(.mgr){width:100%;min-width:1080px}.ph{dis
 /* ใส่เวลาเข้า/ออกมาช่องเดียว: ช่องที่ยังขาด */
 .xl td.miss{background:#fef3c7;box-shadow:inset 0 0 0 2px #f59e0b}
 .pmsg{margin:8px 0 0;padding:8px 12px;border-radius:10px;background:#fef3c7;color:#92400e;font-weight:600}.pmsg.ok{background:#dcfce7;color:#166534}.pmsg[hidden]{display:none}
+/* ค้นหาพนักงาน */
+.otq{position:relative;flex:0 1 300px}.otq input{width:100%;height:40px;border:1px solid var(--line);border-radius:10px;padding:0 38px 0 12px;font-size:14px;background:#fff}
+.otq button{position:absolute;right:2px;top:2px;width:36px;height:36px;border:0;background:none;color:var(--mute);font-size:14px}.otq button[hidden],.xl tr[hidden]{display:none}
+.otqn{font-size:13px;font-weight:600;color:#166534}.otqn.no{color:#b91c1c}.otqn:empty{display:none}
+@media(max-width:600px){.otq{flex:1 1 100%}.otq input{font-size:16px}}

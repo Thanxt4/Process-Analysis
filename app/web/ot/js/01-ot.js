@@ -107,7 +107,7 @@ const dateTo = (d, s, e) => dmy((e ? e <= s : s >= "16:00") ? nextDay(d) : d);  
 /* ---------- แบบฟอร์มเหมือนไฟล์ Excel · แถวที่ EndWorkingTime ว่าง = ไม่มี OT (ไม่ออกในไฟล์) ----------
    พนักงาน: 1 แถว = 1 วัน ของตัวเองทั้งงวด · หัวหน้า: 1 ชีต = 1 วัน เห็นทุกคน เลือกวันที่แท็บด้านล่าง · มีผู้อนุมัติ · ทั้งสองแบบมีคอลัมน์หมายเหตุ */
 const COLS = ["emCode", "emName", "OTDateFrom", "StartWorkingTime", "OTDateTo", "EndWorkingTime", "SupervisorCode", "SupervisorName", "AdminCode", "AdminName", "CreaterCode", "CreaterName"];
-const SH = { day: "" };  // วันที่ของชีตที่เปิดอยู่ (หัวหน้า)
+const SH = { day: "", q: "" };  // q = คำค้นหาพนักงาน (คงไว้เมื่อเปลี่ยนวัน) · day = วันที่ของชีตที่เปิดอยู่
 const isoToday = () => { const t = new Date(); return `${t.getFullYear()}-${pad(t.getMonth() + 1)}-${pad(t.getDate())}`; };
 /* ใส่เวลาเข้า/ออกมาช่องเดียว → เตือนช่องที่ยังขาด */
 const miss = r => !r ? "" : r.e && !r.s ? "s" : r.s && !r.e ? "e" : "";
@@ -139,7 +139,7 @@ function render() {
     <section class="card sheetcard">
       <div class="bar"><div class="bt"><b>งวด ${OT.p} · ${OT.p === 1 ? 1 : 16}–${OT.p === 1 ? 15 : lastDay(y, OT.m)} ${MON_TH[OT.m - 1]} ${y + 543}</b><small id="saveSt">${OT.at ? `บันทึกล่าสุด ${new Date(OT.at).toLocaleString("th-TH", { dateStyle: "short", timeStyle: "short" })}${OT.mgr && OT.by ? " · " + esc(OT.by) : ""}` : "ยังไม่มีข้อมูล"}</small></div>
         ${OT.mgr ? `<button type="button" class="ghost" id="setBtn">⚙ รายชื่อ / ผู้อนุมัติ</button><button type="button" class="ghost" id="xlImp" title="ทั้งงวดในชีตเดียว ตามแบบฟอร์มนำเข้า · เฉพาะแถวที่มีเวลาเลิก">⬇ ไฟล์นำเข้า (ชีตเดียว)</button><button type="button" class="pri" id="xlBtn" title="1 วัน = 1 ชีต · พนักงานทุกคน + หมายเหตุ"></button>` : ""}</div>
-      <div class="tools">${one ? `<button type="button" class="tb" id="clrBtn">ล้างเวลาทั้งงวด</button>` : ""}${OT.mgr ? "" : `<button type="button" class="tb" id="pfEdit">แก้รหัส / ชื่อ</button>`}
+      <div class="tools">${OT.mgr && P.length ? `<div class="otq"><input id="otQ" type="text" value="${esc(SH.q)}" placeholder="ค้นหาชื่อ / รหัสพนักงาน" autocomplete="off" enterkeyhint="search" aria-label="ค้นหาชื่อหรือรหัสพนักงาน"><button type="button" id="otQx" aria-label="ล้างคำค้นหา" hidden>✕</button></div><span class="otqn" id="otQn" aria-live="polite"></span>` : ""}${one ? `<button type="button" class="tb" id="clrBtn">ล้างเวลาทั้งงวด</button>` : ""}${OT.mgr ? "" : `<button type="button" class="tb" id="pfEdit">แก้รหัส / ชื่อ</button>`}
         <span class="hint">${OT.mgr ? "เลือกวันที่จากแท็บด้านล่าง · " : ""}พิมพ์เวลาเข้า–ออกเอง เช่น 0700 และ 1730 · วันที่ไม่มี OT เว้นว่าง<span class="ph"> · เลื่อนตารางไปทางขวาเพื่อใส่หมายเหตุ</span> · บันทึกอัตโนมัติ</span></div>
       ${!P.length ? `<div class="empty">ยังไม่มีรายชื่อพนักงาน · กด <b>⚙ รายชื่อ / ผู้อนุมัติ</b> เพื่อเพิ่ม (วางจาก Excel ได้)</div>`
         : `<div class="tw"><table class="xl ${OT.mgr ? "mgr" : ""}"><colgroup><col class="n">${cols.map(c => `<col class="${c[1]}">`).join("")}</colgroup>
@@ -147,7 +147,14 @@ function render() {
         <tbody>${body}</tbody></table></div>${tabs}`}
       <datalist id="otTimes">${TIMES.map(t => `<option value="${t}">`).join("")}</datalist>
     </section>`;
-  updTotals(); wire(one);
+  updTotals(); wire(one); applySearch();
+}
+/* ค้นหาชื่อ / รหัสพนักงาน (ดูทั้งหมด): ซ่อนแถวที่ไม่ตรง · หลายคำ = ต้องตรงทุกคำ */
+function applySearch() {
+  const box = $("#otQ"); if (!box) return;
+  const W = SH.q.toLowerCase().split(/\s+/).filter(Boolean), R = [...document.querySelectorAll(".xl tbody tr")]; let n = 0;
+  R.forEach(tr => { const t = (tr.cells[1].textContent + " " + tr.cells[2].textContent).toLowerCase(), ok = W.every(w => t.includes(w)); tr.hidden = !ok; if (ok) n++; });
+  $("#otQx").hidden = !SH.q; $("#otQn").textContent = W.length ? (n ? `พบ ${n} คน` : "ไม่พบพนักงานที่ค้นหา") : ""; $("#otQn").classList.toggle("no", !n);
 }
 function setCell(d, k, v) {
   const i = OT.rows.findIndex(r => r.d === d && keyOf(r) === k), old = OT.rows[i] || {}, x = people().find(p => keyOf(p) === k) || {};
@@ -170,7 +177,8 @@ async function leave(fn) { if (!await flush()) { toast("ยังบันทึ
 function wire(one) {
   const m = $("#main"), rd = () => { const w = $(".tw"), t = w ? w.scrollTop : 0, l = w ? w.scrollLeft : 0, y = scrollY; render(); const z = $(".tw"); if (z) { z.scrollTop = t; z.scrollLeft = l; } scrollTo(0, y); };
   m.onclick = e => { const b = e.target.closest("button"); if (!b) return;
-    if (b.id === "clrBtn") { if (!confirm("ล้างเวลา OT ทั้งงวดนี้?")) return; OT.days.forEach(d => setCell(d, one, { s: "", e: "" })); rd(); }
+    if (b.id === "otQx") { SH.q = $("#otQ").value = ""; applySearch(); $("#otQ").focus(); }
+    else if (b.id === "clrBtn") { if (!confirm("ล้างเวลา OT ทั้งงวดนี้?")) return; OT.days.forEach(d => setCell(d, one, { s: "", e: "" })); rd(); }
     else if (b.dataset.day) leave(() => { SH.day = b.dataset.day; });
     else if (b.dataset.step) { const d = OT.days[OT.days.indexOf(SH.day) + +b.dataset.step]; if (d) leave(() => { SH.day = d; }); }
     else if (b.id === "setBtn") openSettings();
@@ -179,6 +187,7 @@ function wire(one) {
     else if (b.id === "xlImp") exportXl(0); };
   [["#selY", "y"], ["#selM", "m"], ["#selP", "p"]].forEach(([id, k]) => { const e = m.querySelector(id); if (e) e.onchange = () => { const v = +e.value; leave(() => { OT[k] = v; }); }; });
   const ts = $(".ts"), on = $(".ts .on"); if (on) ts.scrollLeft = on.offsetLeft - ts.offsetLeft - (ts.clientWidth - on.offsetWidth) / 2;
+  const q = $("#otQ"); if (q) { q.oninput = () => { SH.q = q.value.trim(); applySearch(); }; q.onkeydown = e => { if (e.key === "Escape") { SH.q = q.value = ""; applySearch(); } }; }
   m.querySelectorAll(".xl input").forEach(inp => {
     const { d, k, c } = inp.dataset, tr = inp.closest("tr"), other = tr.querySelector(`input[data-c="${c === "s" ? "e" : "s"}"]`);
     inp.onfocus = () => inp.select();
@@ -190,7 +199,7 @@ function wire(one) {
       setCell(d, k, c === "s" ? { s: s || "" } : { e: en || "" });
       tr.classList.toggle("has", !!en); tr.querySelector(".to").textContent = dateTo(d, s || "", en); markMiss(tr, { s, e: en }); updTotals(); };
     inp.onkeydown = e => { const up = e.key === "ArrowUp"; if (!up && e.key !== "Enter" && e.key !== "ArrowDown") return; e.preventDefault();
-      const all = [...m.querySelectorAll(`.xl input[data-c="${c}"]`)], n = all[all.indexOf(inp) + (up ? -1 : 1)]; if (n) n.focus(); else inp.blur(); };
+      const all = [...m.querySelectorAll(`.xl tr:not([hidden]) input[data-c="${c}"]`)], n = all[all.indexOf(inp) + (up ? -1 : 1)]; if (n) n.focus(); else inp.blur(); };
   });
 }
 function updTotals() { const x = $("#xlBtn"), n = filled(); if (x) { x.disabled = !people().length; x.textContent = `⬇ Excel รายวัน (${n} รายการ)`; $("#xlImp").disabled = !n; } }
