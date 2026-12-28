@@ -138,3 +138,12 @@ table.xl.mgr{width:1816px}table.xl:not(.mgr){width:100%;min-width:1080px}.ph{dis
 .phone [hidden]{display:none!important}
 .phone .pclr{display:block;margin:16px auto 0;border:0;background:none;color:#dc2626;font-size:14px;padding:12px 16px}
 @media(max-width:374px){.phone .pn button{width:40px}.phone .pn select{font-size:16px;padding:0 22px 0 8px;background-position:right 8px center}}
+/* เลือกรายชื่อของตัวเอง */
+.pick{max-width:520px;margin:24px auto;padding:18px}.pick h2{margin:0 0 4px;font-size:20px}
+.pick input{width:100%;height:48px;margin:14px 0 10px;border:1px solid var(--line);border-radius:12px;padding:0 14px;font-size:16px}.pick input:focus{outline:0;border-color:var(--brand-2);box-shadow:0 0 0 3px rgba(37,99,235,.15)}
+.pk-list{display:flex;flex-direction:column;gap:6px;max-height:calc(100vh - 340px);max-height:calc(100dvh - 340px);min-height:180px;overflow:auto}
+.pk-list button{flex:none;display:flex;align-items:center;gap:10px;text-align:left;border:1px solid var(--line);border-radius:12px;background:#fff;padding:9px 14px;min-height:56px;cursor:pointer}.pk-list button:hover{border-color:var(--brand-2);background:#f8fafc}
+.pk-list span{flex:1;min-width:0;display:flex;flex-direction:column}.pk-list b{font-size:16px}.pk-list small{color:var(--mute);font-size:13px}
+.pk-list em{font-style:normal;font-size:12px;font-weight:600;color:var(--brand)}.pk-list em.tk{color:#b45309}.pk-list .on{border-color:var(--brand);background:#eff6ff}.pick [hidden]{display:none!important}
+.pk-f{display:flex;justify-content:space-between;gap:8px;margin-top:14px}.mename{font-size:14px}
+@media(max-width:600px){.pick{margin:0;padding:16px 14px}}
