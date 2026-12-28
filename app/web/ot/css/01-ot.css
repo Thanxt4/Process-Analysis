@@ -153,3 +153,13 @@ main{padding-bottom:calc(40px + env(safe-area-inset-bottom))!important}
 .toast{bottom:calc(24px + env(safe-area-inset-bottom))}
 .modal{padding-top:calc(30px + env(safe-area-inset-top));padding-bottom:calc(30px + env(safe-area-inset-bottom))}
 @media(max-width:600px){.top .hrow{padding:8px 10px}.back,.hbtn{min-height:44px;display:inline-flex;align-items:center}.hbtn[hidden]{display:none}}
+/* พื้นที่ทำงาน (Incoming / Rawmat / PF1 / PF2) */
+.pick .dd select,.pform .dd select{width:100%;height:48px;font-size:16px}.pform .dd{text-align:left}
+.ar-me{display:flex;flex-direction:column;margin:14px 0;padding:10px 14px;border-radius:12px;background:#eff6ff}.ar-me b{font-size:17px}.ar-me small{color:var(--mute)}
+.ara select{height:40px;padding-top:0;padding-bottom:0;min-width:180px}.mea select{padding-top:5px;padding-bottom:5px;font-size:13px}.mea:empty{display:none}
+.ann{display:flex;align-items:center;gap:4px}.ann span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}.ann em{flex:none;font-style:normal;font-size:10.5px;color:#1d4ed8;background:#eff6ff;border-radius:4px;padding:1px 5px}
+@media(min-width:601px){table.xl.mgr{width:1866px}.xl.mgr .c1{width:220px}}
+.prow select{flex:none;width:104px;border:1px solid var(--line);border-radius:8px;padding:6px 4px;background:#fff}
+.phone .pw select{appearance:none;-webkit-appearance:none;flex:none;height:44px;border:1px solid rgba(255,255,255,.5);border-radius:999px;color:#fff;font-size:16px;font-weight:700;padding:0 28px 0 12px;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 11px center}
+.phone .pw select option{color:#0f172a}.phone .pw{flex-wrap:wrap}.phone .pw-t{flex:1 1 100%}.phone .pw button{min-height:44px;margin-left:auto}

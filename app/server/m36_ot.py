@@ -8,6 +8,7 @@ import urllib.parse
 OT_DIR = DATA_DIR / "ot"
 OT_MGR_COOKIE = "ot_mgr"
 OT_DEL_PIN = os.environ.get("OT_DEL_PIN", "0000").strip()  # รหัสยืนยันก่อนลบพนักงานออกจากรายชื่อ
+OT_AREAS = ["Incoming", "Rawmat", "PF1", "PF2"]  # พื้นที่ทำงาน: พนักงานเลือกต่อจากเลือกรายชื่อ · เก็บกับคนในรายชื่อ
 _OT_LOCK = threading.Lock()
 _OT_HM = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 OT_COLS = ["emCode", "emName", "OTDateFrom", "StartWorkingTime", "OTDateTo", "EndWorkingTime",
@@ -68,6 +69,15 @@ def _ot_who(d) -> dict:
     return {"code": _ot_s(d.get("code"), 30), "name": _ot_s(d.get("name"))}
 
 
+def _ot_area(v) -> str:
+    v = _ot_s(v, 30)
+    return v if v in OT_AREAS else ""
+
+
+def _ot_person(x) -> dict:
+    return {"code": x.get("code") or "", "name": x.get("name") or "", "area": _ot_area(x.get("area"))}
+
+
 OT_DEFAULT_SET = {"people": [], "sup": {"code": "", "name": ""}, "admin": {"code": "", "name": ""},
                   "creator": {"code": "", "name": ""}}  # ไม่มีเวลาปกติ: หน้างานใส่เวลาเข้า–ออกเอง
 
@@ -91,7 +101,7 @@ def api_ot_state(request: Request):
     """บัญชี · มุมมอง · ชื่อพนักงานที่เลือกไว้ (unlocked = ให้หน้าเว็บรุ่นเก่าที่ยังเปิดค้าง)"""
     u = _ot_auth(request)
     return {"ok": True, "unlocked": True, "me": u,
-            "mgr": _ot_is_mgr(request), "profile": _ot_me(u["emp_id"])}
+            "areas": OT_AREAS, "mgr": _ot_is_mgr(request), "profile": _ot_me(u["emp_id"])}
 
 
 def _ot_profiles() -> dict:
@@ -105,23 +115,31 @@ def _ot_key(x) -> str:
 def _ot_me(uid: str):
     """พนักงานที่บัญชีนี้เลือกไว้ (จำถาวรจนกว่าจะเปลี่ยน) · ชื่อถูกลบออกจากรายชื่อแล้ว = None → ให้เลือกใหม่"""
     k = _ot_key(_ot_profiles().get(uid))
-    return next(({"code": x.get("code") or "", "name": x.get("name") or ""} for x in _ot_settings().get("people") or [] if k and _ot_key(x) == k), None)
+    return next((_ot_person(x) for x in _ot_settings().get("people") or [] if k and _ot_key(x) == k), None)
 
 
 @app.get("/api/ot/people")
 def api_ot_people(request: Request):
     """รายชื่อให้พนักงานเลือกของตัวเอง"""
     _ot_auth(request)
-    return {"ok": True, "people": [{"code": x.get("code") or "", "name": x.get("name") or ""} for x in _ot_settings().get("people") or []]}
+    return {"ok": True, "people": [_ot_person(x) for x in _ot_settings().get("people") or []]}
 
 
 @app.put("/api/ot/me")
 async def api_ot_me_put(request: Request):
     """เลือก / เปลี่ยนรายชื่อของบัญชีนี้: {pick: รหัสหรือชื่อในรายชื่อ} · ไม่มีในรายชื่อ: {code, name} = เพิ่มคนใหม่แล้วเลือกเลย
+    + area = พื้นที่ทำงาน (ส่ง area อย่างเดียว = เปลี่ยนพื้นที่ของคนที่เลือกไว้)
     เวลา OT ผูกกับรหัสพนักงาน: เปลี่ยนรายชื่อแล้วเวลาที่กรอกไว้ยังอยู่กับคนเดิม"""
     u = _ot_auth(request)
     d = await request.json()
     pick, code, name = _ot_s(d.get("pick")), _ot_s(d.get("code"), 30).upper(), _ot_s(d.get("name"))
+    area = _ot_area(d.get("area"))
+    if d.get("area") and not area:
+        raise HTTPException(400, "ไม่มีพื้นที่นี้ในรายการ")
+    if area and not (pick or code or name):
+        pick = _ot_key(_ot_me(u["emp_id"]))
+        if not pick:
+            raise HTTPException(400, "เลือกรายชื่อของคุณก่อน")
     if not pick and not (code and name):
         raise HTTPException(400, "กรอกรหัสพนักงานและชื่อ-สกุลให้ครบ")
     with _OT_LOCK:
@@ -132,12 +150,15 @@ async def api_ot_me_put(request: Request):
             if pick:
                 raise HTTPException(400, "ไม่พบชื่อนี้ในรายชื่อแล้ว · เลือกใหม่")
             hit = {"code": code, "name": name}
-            st["people"] = ppl + [hit]
-            _ot_write(OT_DIR / "settings.json", st)
+            ppl.append(hit)
+        if area:
+            hit["area"] = area
+        st["people"] = ppl
+        _ot_write(OT_DIR / "settings.json", st)
         pf = _ot_profiles()
         pf[u["emp_id"]] = {"code": hit.get("code") or "", "name": hit.get("name") or ""}
         _ot_write(OT_DIR / "profiles.json", pf)
-    return {"ok": True, "profile": pf[u["emp_id"]]}
+    return {"ok": True, "profile": _ot_person(hit)}
 
 
 @app.post("/api/ot/mgr")
@@ -172,6 +193,7 @@ async def api_ot_delpin(request: Request):
 @app.put("/api/ot/settings")
 async def api_ot_settings_put(request: Request):
     """บันทึกรายชื่อ / ผู้อนุมัติ · del = คนที่ลบ (ต้องมี pin) · ren = {รหัสเดิม: รหัสใหม่}
+    people[].area ส่งมาเฉพาะคนที่แก้พื้นที่ · ไม่ส่ง = ใช้ค่าเดิม (พนักงานอาจเพิ่งเลือกเองระหว่างที่เปิดหน้าต่างค้าง)
     คนที่หายไปโดยไม่ได้ระบุว่าลบ (เช่น มีคนเพิ่มชื่อระหว่างที่เปิดหน้าต่างค้าง) = เก็บไว้"""
     u = _ot_need_mgr(request)
     d = await request.json()
@@ -184,19 +206,22 @@ async def api_ot_settings_put(request: Request):
         c, n = _ot_s((x or {}).get("code"), 30), _ot_s((x or {}).get("name"))
         if (c or n) and (c or n) not in seen:
             seen.add(c or n)
-            ppl.append({"code": c, "name": n})
+            ppl.append({"code": c, "name": n, **({"area": _ot_area(x["area"])} if "area" in x else {})})
     s = {"people": ppl, "sup": _ot_who(d.get("sup")), "admin": _ot_who(d.get("admin")), "creator": _ot_who(d.get("creator")),
          "updatedAt": int(now().timestamp() * 1000), "by": u["name"]}
     with _OT_LOCK:
         old = _ot_settings().get("people") or []
         was, sent = {_ot_key(x) for x in old}, set(seen)
         ren = {a: b for a, b in ren.items() if a in was and a not in sent and b in sent and b not in was}
+        area, src = {_ot_key(x): _ot_area(x.get("area")) for x in old}, {b: a for a, b in ren.items()}
+        for x in ppl:
+            x.setdefault("area", area.get(src.get(_ot_key(x), _ot_key(x)), ""))
         ppl += [x for x in old if _ot_key(x) not in sent and _ot_key(x) not in dels and _ot_key(x) not in ren]
         _ot_write(OT_DIR / "settings.json", s)
         pf = _ot_profiles()  # แก้รหัสพนักงาน → บัญชีที่เลือกคนนี้ไว้ตามไปด้วย ไม่ต้องเลือกใหม่
         if any(_ot_key(v) in ren for v in pf.values()):
             by = {_ot_key(x): x for x in ppl}
-            _ot_write(OT_DIR / "profiles.json", {k: dict(by[ren[_ot_key(v)]]) if _ot_key(v) in ren else v for k, v in pf.items()})
+            _ot_write(OT_DIR / "profiles.json", {k: {f: by[ren[_ot_key(v)]][f] for f in ("code", "name")} if _ot_key(v) in ren else v for k, v in pf.items()})
     return {"ok": True, "settings": s}
 
 
