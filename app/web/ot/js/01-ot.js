@@ -2,7 +2,7 @@
    โครงเหมือนโฟลเดอร์เดิม: ปี → เดือน (1 JAN 27 …) → งวด 1 (1–15) / งวด 2 (16–สิ้นเดือน)
    หน้ากรอกหน้าตาเหมือนไฟล์ Excel (คอลัมน์ A–L · 1 แถว = 1 คน 1 วัน) ทั้งคอมและมือถือ · EndWorkingTime ว่าง = ไม่มี OT
    บันทึกอัตโนมัติ · ส่งออก Excel ตามแบบฟอร์มนำเข้า (emCode … CreaterName)
-   พนักงาน: แต่ละบัญชีกรอกของตัวเอง (รหัส/ชื่อพนักงานกรอกครั้งแรกครั้งเดียว) · ดูทั้งหมด (รหัส): เห็นทุกคน · ตั้งค่า · Excel */
+   พนักงาน: แต่ละบัญชีกรอกของตัวเอง (รหัส/ชื่อพนักงานกรอกครั้งแรกครั้งเดียว) · ดูทั้งหมด: เห็นทุกคน · ตั้งค่า · Excel */
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const pad = n => String(n).padStart(2, "0");
@@ -49,12 +49,11 @@ function gate() {
     try { await api("/api/ot/unlock", { method: "POST", body: JSON.stringify({ pin: $("#gPin").value }) }); boot(); }
     catch (er) { $("#gErr").textContent = er.message || "รหัสไม่ถูกต้อง"; $("#gPin").select(); } };
 }
-/* มุมมอง: ดูทั้งหมด (ใส่รหัส · เห็นทุกคน · ตั้งค่ารายชื่อ/ผู้อนุมัติ · ส่งออก Excel) / ดูเฉพาะของตัวเอง */
+/* มุมมอง: ดูทั้งหมด (เห็นทุกคน · ตั้งค่ารายชื่อ/ผู้อนุมัติ · ส่งออก Excel) / ดูเฉพาะของตัวเอง */
 async function setView(all) {
   if (all === OT.mgr) return;
-  const pin = all ? prompt("ใส่รหัสเพื่อดูทั้งหมด") : ""; if (all && !pin) return;
   if (!await flush()) { toast("ยังบันทึกไม่สำเร็จ · ลองอีกครั้ง"); return; }
-  try { await api("/api/ot/mgr", { method: "POST", body: JSON.stringify(all ? { pin } : { off: true }) }); OT.mgr = all; await loadAll(); }
+  try { await api("/api/ot/mgr", { method: "POST", body: JSON.stringify(all ? {} : { off: true }) }); OT.mgr = all; await loadAll(); }
   catch (e) { toast(e.message); }
 }
 $("#viewAll").onclick = () => setView(true);
@@ -95,7 +94,6 @@ function profileForm(edit) {
 const people = () => { if (!OT.mgr) return OT.profile ? [OT.profile] : []; const L = (OT.set.people || []).slice(), ks = new Set(L.map(keyOf));
   OT.rows.forEach(r => { const k = keyOf(r); if (!ks.has(k)) { ks.add(k); L.push({ code: r.code, name: r.name, gone: true }); } }); return L; };
 const cellOf = (d, k) => OT.rows.find(r => r.d === d && keyOf(r) === k);
-const T0 = () => OT.set.start || "07:00";
 /* "17:30" / "1730" / "17.30" → "17:30" · ว่าง → null · ผิดรูปแบบ → undefined */
 function parseCell(v) {
   v = String(v || "").trim().replace(/[.;]/g, ":").replace(/\s+/g, "");
@@ -111,6 +109,9 @@ const dateTo = (d, s, e) => dmy((e ? e <= s : s >= "16:00") ? nextDay(d) : d);  
 const COLS = ["emCode", "emName", "OTDateFrom", "StartWorkingTime", "OTDateTo", "EndWorkingTime", "SupervisorCode", "SupervisorName", "AdminCode", "AdminName", "CreaterCode", "CreaterName"];
 const SH = { day: "" };  // วันที่ของชีตที่เปิดอยู่ (หัวหน้า)
 const isoToday = () => { const t = new Date(); return `${t.getFullYear()}-${pad(t.getMonth() + 1)}-${pad(t.getDate())}`; };
+/* ใส่เวลาเข้า/ออกมาช่องเดียว → เตือนช่องที่ยังขาด */
+const miss = r => !r ? "" : r.e && !r.s ? "s" : r.s && !r.e ? "e" : "";
+const markMiss = (tr, r) => ["s", "e"].forEach(c => tr.querySelector(`input[data-c="${c}"]`).parentNode.classList.toggle("miss", miss(r) === c));
 const filled = () => OT.rows.filter(r => r.e).length;
 function render() {
   const P = people(), y = OT.y;
@@ -124,10 +125,10 @@ function render() {
   const cols = COLS.map((c, i) => [c, "c" + i, i === 1 || (i > 6 && i % 2)]); cols.splice(6, 0, ["หมายเหตุ", "nt", false]); if (!OT.mgr) cols.length = 7;  // พนักงาน: A–F + หมายเหตุ (ไม่มีผู้อนุมัติ)
   let n = 1;
   const body = (OT.mgr ? [SH.day] : OT.days).map(d => P.map(x => {
-    const k = keyOf(x), r = cellOf(d, k), s = r ? r.s : T0(), dow = new Date(d + "T00:00:00").getDay(), at = `data-d="${d}" data-k="${esc(k)}"`; n++;
+    const k = keyOf(x), r = cellOf(d, k), s = r ? r.s || "" : "", dow = new Date(d + "T00:00:00").getDay(), at = `data-d="${d}" data-k="${esc(k)}"`; n++;
     return `<tr class="${r && r.e ? "has" : ""} ${dow || OT.mgr ? "" : "sun"}"><th>${n}</th><td class="c">${esc(x.code)}</td><td class="nm" title="${esc(x.name)}">${esc(x.name)}</td><td class="c dt" title="${DOW[dow]}">${dmy(d)}</td>
-      <td class="in"><input data-c="s" ${at} value="${esc(s)}" inputmode="numeric" autocomplete="off" aria-label="StartWorkingTime ${dmy(d)} ${esc(x.name)}"></td><td class="c dt to">${dateTo(d, s, r && r.e)}</td>
-      <td class="in"><input data-c="e" ${at} value="${esc(r ? r.e : "")}" list="otTimes" inputmode="numeric" autocomplete="off" aria-label="EndWorkingTime ${dmy(d)} ${esc(x.name)}"></td>
+      <td class="in ${miss(r) === "s" ? "miss" : ""}"><input data-c="s" ${at} value="${esc(s)}" inputmode="numeric" autocomplete="off" aria-label="StartWorkingTime ${dmy(d)} ${esc(x.name)}"></td><td class="c dt to">${dateTo(d, s, r && r.e)}</td>
+      <td class="in ${miss(r) === "e" ? "miss" : ""}"><input data-c="e" ${at} value="${esc(r ? r.e : "")}" list="otTimes" inputmode="numeric" autocomplete="off" aria-label="EndWorkingTime ${dmy(d)} ${esc(x.name)}"></td>
       <td class="in note"><input data-c="n" ${at} value="${esc((r && r.n) || "")}" maxlength="200" autocomplete="off" aria-label="หมายเหตุ ${esc(x.name)}"></td>
       ${!OT.mgr ? "" : W.map((v, j) => `<td class="w ${n === 2 && v ? "ap" : ""} ${j % 2 ? "dim" : ""}">${n === 2 ? esc(v) : ""}</td>`).join("")}</tr>`; }).join("")).join("");
   const one = !OT.mgr && P[0] && keyOf(P[0]);
@@ -138,8 +139,8 @@ function render() {
     <section class="card sheetcard">
       <div class="bar"><div class="bt"><b>งวด ${OT.p} · ${OT.p === 1 ? 1 : 16}–${OT.p === 1 ? 15 : lastDay(y, OT.m)} ${MON_TH[OT.m - 1]} ${y + 543}</b><small id="saveSt">${OT.at ? `บันทึกล่าสุด ${new Date(OT.at).toLocaleString("th-TH", { dateStyle: "short", timeStyle: "short" })}${OT.mgr && OT.by ? " · " + esc(OT.by) : ""}` : "ยังไม่มีข้อมูล"}</small></div>
         ${OT.mgr ? `<button type="button" class="ghost" id="setBtn">⚙ รายชื่อ / ผู้อนุมัติ</button><button type="button" class="ghost" id="xlImp" title="ทั้งงวดในชีตเดียว ตามแบบฟอร์มนำเข้า · เฉพาะแถวที่มีเวลาเลิก">⬇ ไฟล์นำเข้า (ชีตเดียว)</button><button type="button" class="pri" id="xlBtn" title="1 วัน = 1 ชีต · พนักงานทุกคน + หมายเหตุ"></button>` : ""}</div>
-      <div class="tools">${one ? `<button type="button" class="tb" id="fillBtn">เติม ${esc(OT.set.end)} ทุกวันที่ว่าง</button><button type="button" class="tb" id="clrBtn">ล้างเวลาทั้งงวด</button>` : ""}${OT.mgr ? "" : `<button type="button" class="tb" id="pfEdit">แก้รหัส / ชื่อ</button>`}
-        <span class="hint">${OT.mgr ? "เลือกวันที่จากแท็บด้านล่าง · " : ""}พิมพ์เวลาเลิกในช่อง EndWorkingTime เช่น 1730 · วันที่ไม่มี OT เว้นว่าง<span class="ph"> · เลื่อนตารางไปทางขวาเพื่อใส่หมายเหตุ</span> · บันทึกอัตโนมัติ</span></div>
+      <div class="tools">${one ? `<button type="button" class="tb" id="clrBtn">ล้างเวลาทั้งงวด</button>` : ""}${OT.mgr ? "" : `<button type="button" class="tb" id="pfEdit">แก้รหัส / ชื่อ</button>`}
+        <span class="hint">${OT.mgr ? "เลือกวันที่จากแท็บด้านล่าง · " : ""}พิมพ์เวลาเข้า–ออกเอง เช่น 0700 และ 1730 · วันที่ไม่มี OT เว้นว่าง<span class="ph"> · เลื่อนตารางไปทางขวาเพื่อใส่หมายเหตุ</span> · บันทึกอัตโนมัติ</span></div>
       ${!P.length ? `<div class="empty">ยังไม่มีรายชื่อพนักงาน · กด <b>⚙ รายชื่อ / ผู้อนุมัติ</b> เพื่อเพิ่ม (วางจาก Excel ได้)</div>`
         : `<div class="tw"><table class="xl ${OT.mgr ? "mgr" : ""}"><colgroup><col class="n">${cols.map(c => `<col class="${c[1]}">`).join("")}</colgroup>
         <thead><tr class="abc"><th></th>${cols.map((c, i) => `<th>${String.fromCharCode(65 + i)}</th>`).join("")}</tr><tr class="hd"><th>1</th>${cols.map(c => `<td class="${c[2] ? "dim" : ""}">${c[0].replace(/([a-z])([A-Z])/g, "$1<wbr>$2")}</td>`).join("")}</tr></thead>
@@ -150,9 +151,9 @@ function render() {
 }
 function setCell(d, k, v) {
   const i = OT.rows.findIndex(r => r.d === d && keyOf(r) === k), old = OT.rows[i] || {}, x = people().find(p => keyOf(p) === k) || {};
-  const r = { d, code: x.code || "", name: x.name || "", s: ("s" in v ? v.s : old.s) || T0(), e: ("e" in v ? v.e : old.e) || "", n: ("n" in v ? v.n : old.n) || "" };
+  const r = { d, code: x.code || "", name: x.name || "", s: ("s" in v ? v.s : old.s) || "", e: ("e" in v ? v.e : old.e) || "", n: ("n" in v ? v.n : old.n) || "" };
   if (old.u) r.u = old.u;  // แถวที่พนักงานกรอกเอง: คงเจ้าของเดิม
-  const keep = r.e || r.n || r.s !== T0();
+  const keep = r.e || r.n || r.s;
   if (i >= 0) OT.rows.splice(i, 1, ...(keep ? [r] : [])); else if (keep) OT.rows.push(r); else return;
   mark(Object.assign({ d, code: r.code, name: r.name }, r.u ? { u: r.u } : {}, v));
 }
@@ -161,7 +162,7 @@ function mark(r) { const k = r.d + "|" + keyOf(r); OT.chg[k] = Object.assign(OT.
 function refresh(rows) {
   OT.rows = rows;
   document.querySelectorAll(".xl tbody tr").forEach(tr => { const I = [...tr.querySelectorAll("input")]; if (!I.length || I.includes(document.activeElement) || tr.querySelector(".bad")) return;
-    const { d, k } = I[0].dataset, r = cellOf(d, k) || { s: T0(), e: "", n: "" }; I.forEach(x => x.value = r[x.dataset.c] || ""); tr.classList.toggle("has", !!r.e); tr.querySelector(".to").textContent = dateTo(d, r.s, r.e); });
+    const { d, k } = I[0].dataset, r = cellOf(d, k) || { s: "", e: "", n: "" }; I.forEach(x => x.value = r[x.dataset.c] || ""); tr.classList.toggle("has", !!r.e); markMiss(tr, r); tr.querySelector(".to").textContent = dateTo(d, r.s, r.e); });
   updTotals();
 }
 /* ออกจากชีต/งวดนี้: บันทึกให้เสร็จก่อน แล้วโหลดข้อมูลล่าสุด (พนักงานคนอื่นอาจกรอกเพิ่ม) */
@@ -169,8 +170,7 @@ async function leave(fn) { if (!await flush()) { toast("ยังบันทึ
 function wire(one) {
   const m = $("#main"), rd = () => { const w = $(".tw"), t = w ? w.scrollTop : 0, l = w ? w.scrollLeft : 0, y = scrollY; render(); const z = $(".tw"); if (z) { z.scrollTop = t; z.scrollLeft = l; } scrollTo(0, y); };
   m.onclick = e => { const b = e.target.closest("button"); if (!b) return;
-    if (b.id === "fillBtn") { OT.days.forEach(d => { if (!(cellOf(d, one) || {}).e && new Date(d + "T00:00:00").getDay() !== 0) setCell(d, one, { e: OT.set.end || "17:30" }); }); rd(); toast("เติมแล้ว (ไม่รวมวันอาทิตย์)"); }
-    else if (b.id === "clrBtn") { if (!confirm("ล้างเวลา OT ทั้งงวดนี้?")) return; OT.days.forEach(d => setCell(d, one, { s: "", e: "" })); rd(); }
+    if (b.id === "clrBtn") { if (!confirm("ล้างเวลา OT ทั้งงวดนี้?")) return; OT.days.forEach(d => setCell(d, one, { s: "", e: "" })); rd(); }
     else if (b.dataset.day) leave(() => { SH.day = b.dataset.day; });
     else if (b.dataset.step) { const d = OT.days[OT.days.indexOf(SH.day) + +b.dataset.step]; if (d) leave(() => { SH.day = d; }); }
     else if (b.id === "setBtn") openSettings();
@@ -185,10 +185,10 @@ function wire(one) {
     if (c === "n") inp.onchange = () => { inp.value = inp.value.trim(); setCell(d, k, { n: inp.value }); };
     else inp.onchange = () => { let v = parseCell(inp.value);
       if (v === undefined) { inp.parentNode.classList.add("bad"); toast("เวลาไม่ถูกต้อง · พิมพ์เช่น 17:30 หรือ 1730"); return; }
-      inp.parentNode.classList.remove("bad"); if (c === "s" && !v) v = T0(); inp.value = v || "";
-      const s = c === "s" ? v : parseCell(other.value) || T0(), en = c === "e" ? v : parseCell(other.value) || null;
-      setCell(d, k, c === "s" ? { s } : { e: en || "" });
-      tr.classList.toggle("has", !!en); tr.querySelector(".to").textContent = dateTo(d, s, en); updTotals(); };
+      inp.parentNode.classList.remove("bad"); inp.value = v || "";
+      const s = c === "s" ? v : parseCell(other.value) || "", en = c === "e" ? v : parseCell(other.value) || null;
+      setCell(d, k, c === "s" ? { s: s || "" } : { e: en || "" });
+      tr.classList.toggle("has", !!en); tr.querySelector(".to").textContent = dateTo(d, s || "", en); markMiss(tr, { s, e: en }); updTotals(); };
     inp.onkeydown = e => { const up = e.key === "ArrowUp"; if (!up && e.key !== "Enter" && e.key !== "ArrowDown") return; e.preventDefault();
       const all = [...m.querySelectorAll(`.xl input[data-c="${c}"]`)], n = all[all.indexOf(inp) + (up ? -1 : 1)]; if (n) n.focus(); else inp.blur(); };
   });
@@ -215,51 +215,64 @@ addEventListener("beforeunload", e => { if (OT.dirty) { save(); e.preventDefault
 
 async function exportXl(daily) {
   if (!await flush()) { toast("ยังบันทึกไม่สำเร็จ · ลองอีกครั้ง"); return; }
+  const ms = OT.rows.filter(r => r.e && !r.s); if (ms.length) toast(`มี ${ms.length} รายการยังไม่ใส่เวลาเข้า · ในไฟล์จะเว้นว่าง`);
   try { const r = await fetch(`/api/ot/export.xlsx?y=${OT.y}&m=${OT.m}&p=${OT.p}&daily=${daily}`); if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail || r.statusText);
     const b = await r.blob(), a = document.createElement("a"); a.href = URL.createObjectURL(b);
     a.download = `OT งวด ${OT.p} (${perLab(OT.y, OT.m, OT.p)})${daily ? " รายวัน" : ""}.xlsx`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
   catch (e) { toast("ส่งออกไม่สำเร็จ: " + e.message); }
 }
 
-/* ---------- ตั้งค่า: รายชื่อพนักงาน · ผู้อนุมัติ / ผู้สร้าง · เวลาปกติ ---------- */
+/* ---------- ตั้งค่า: รายชื่อพนักงาน · ผู้อนุมัติ / ผู้สร้าง ---------- */
+/* ข้อความที่คัดลอกมา → [{code, name}] · รหัส + ชื่อ คั่นด้วย Tab / เว้นวรรค / ขึ้นบรรทัดใหม่ ได้หมด · ข้ามหัวตาราง */
+function parsePeople(txt) {
+  const one = v => v.replace(/[\s\u00a0]+/g, " ").trim(), L = [];
+  for (const m of String(txt).matchAll(/([A-Z]{2,4}\d{6,})(?!\d)([^]*?)(?=[A-Z]{2,4}\d{6,}|$)/gi)) L.push({ code: m[1].toUpperCase(), name: one(m[2].split(/[\t\r\n]/).find(x => one(x)) || "") });
+  if (L.length) return L;
+  return String(txt).split(/\r?\n/).map(one).filter(l => l && !/^em ?(code|name)\b/i.test(l))
+    .map(l => { const m = /^(\d{4,})(?: (.+))?$/.exec(l); return m ? { code: m[1], name: m[2] || "" } : { code: "", name: l }; });
+}
 function openSettings() {
   const s = JSON.parse(JSON.stringify(OT.set)); s.people = s.people || [];
   const box = $("#mbox"), md = $("#modal");
   const who = (k, l) => `<div class="wrow"><span>${l}</span><input data-w="${k}" data-f="code" value="${esc(s[k].code)}" placeholder="รหัส เช่น ITC…"><input data-w="${k}" data-f="name" value="${esc(s[k].name)}" placeholder="ชื่อ-สกุล"></div>`;
   const draw = () => {
     box.innerHTML = `<div class="mh"><b>รายชื่อ / ผู้อนุมัติ</b><button type="button" class="x" data-close>✕</button></div>
-      <h3>พนักงาน (เรียงตามลำดับใน Excel)</h3>
+      <h3>พนักงาน ${s.people.length} คน (เรียงตามลำดับใน Excel)</h3>
       <div class="plist">${s.people.map((x, i) => `<div class="prow"><span class="n">${i + 1}</span><input data-pi="${i}" data-f="code" value="${esc(x.code)}" placeholder="emCode"><input data-pi="${i}" data-f="name" value="${esc(x.name)}" placeholder="emName">
         <button type="button" data-up="${i}" ${i ? "" : "disabled"}>↑</button><button type="button" data-dn="${i}" ${i < s.people.length - 1 ? "" : "disabled"}>↓</button><button type="button" class="del" data-del="${i}">ลบ</button></div>`).join("") || `<p class="sub">ยังไม่มีรายชื่อ</p>`}</div>
       <div class="prow-add"><button type="button" class="ghost" id="pAdd">＋ เพิ่มพนักงาน</button><button type="button" class="ghost" id="pPaste">วางจาก Excel (รหัส ↹ ชื่อ)</button></div>
-      <textarea id="pPasteTx" hidden rows="5" placeholder="คัดลอก 2 คอลัมน์ emCode, emName จาก Excel แล้ววางที่นี่ (บรรทัดละคน)"></textarea>
+      <p class="pmsg" id="pMsg" hidden></p>
+      <textarea id="pPasteTx" hidden rows="5" placeholder="กด Ctrl+V ที่นี่ (โทรศัพท์: แตะค้างแล้วเลือก วาง) · คัดลอก 2 คอลัมน์ emCode, emName มาก่อน · วางแล้วเพิ่มให้ทันที"></textarea>
       <h3>ผู้อนุมัติ / ผู้สร้าง (ใส่ในแถวแรกของ Excel)</h3>
       ${who("sup", "Supervisor")}${who("admin", "Admin")}${who("creator", "Creater")}
-      <h3>เวลาปกติ</h3>
-      <div class="wrow"><span>เริ่ม</span><input id="sStart" value="${esc(s.start)}" placeholder="07:00"><span>เลิก (ปุ่ม "เติม")</span><input id="sEnd" value="${esc(s.end)}" placeholder="17:30"></div>
       <div class="mf"><button type="button" class="ghost" data-close>ยกเลิก</button><button type="button" class="pri" id="sSave">บันทึก</button></div>`;
   };
   const sync = () => { box.querySelectorAll("[data-pi]").forEach(e => s.people[+e.dataset.pi][e.dataset.f] = e.value.trim());
-    box.querySelectorAll("[data-w]").forEach(e => s[e.dataset.w][e.dataset.f] = e.value.trim());
-    if ($("#sStart")) { s.start = $("#sStart").value.trim(); s.end = $("#sEnd").value.trim(); } };
+    box.querySelectorAll("[data-w]").forEach(e => s[e.dataset.w][e.dataset.f] = e.value.trim()); };
+  const say = (t, ok) => { const e = $("#pMsg"); e.hidden = false; e.textContent = t; e.classList.toggle("ok", !!ok); };
+  const addText = txt => { sync(); const add = parsePeople(txt); s.people = s.people.filter(x => x.code || x.name);
+    const ks = new Set(s.people.map(keyOf)), n0 = s.people.length; add.forEach(x => { if (!ks.has(keyOf(x))) { ks.add(keyOf(x)); s.people.push(x); } });
+    const n = s.people.length - n0; draw(); say(!add.length ? "ไม่พบรายชื่อในข้อความที่วาง" : `เพิ่ม ${n} รายชื่อแล้ว${add.length > n ? ` · มีอยู่แล้ว ${add.length - n}` : ""}${n ? " · กด บันทึก ด้านล่างเพื่อยืนยัน" : ""}`, n); };
+  // วางในช่องไหนก็ได้: ช่องวาง หรือช่องรหัส/ชื่อ (หลายบรรทัด = เพิ่มเป็นรายชื่อ)
+  box.onpaste = e => { const t = e.clipboardData ? e.clipboardData.getData("text") : ""; if (!t.trim() || (e.target.id !== "pPasteTx" && !/[\r\n]./.test(t.trim()) && !/\t/.test(t.trim()))) return; e.preventDefault(); addText(t); };
   draw(); md.hidden = false;
   box.onclick = async e => { const b = e.target.closest("button"); if (!b) return; const ds = b.dataset;
     if ("close" in ds) { md.hidden = true; return; }
     sync();
     if (b.id === "pAdd") { s.people.push({ code: "", name: "" }); draw(); box.querySelector(`[data-pi="${s.people.length - 1}"]`).focus(); }
     else if (b.id === "pPaste") { const t = $("#pPasteTx");
-      if (t.hidden) { t.hidden = false; t.focus(); b.textContent = "เพิ่มจากที่วาง"; return; }
-      // บรรทัดละคน: รหัส ↹ ชื่อ (หรือเว้นวรรค) · ข้ามหัวตาราง emCode / emName · ยุบช่องว่างซ้ำในชื่อ
-      const add = t.value.split(/\r?\n/).map(l => l.replace(/[\s\u00a0]+/g, " ").trim()).filter(l => l && !/^em ?code\b/i.test(l))
-        .map(l => { const m = /^([A-Z]*\d{4,})(?: (.+))?$/i.exec(l); return m ? { code: m[1].toUpperCase(), name: m[2] || "" } : { code: "", name: l }; });
-      const ks = new Set(s.people.map(keyOf)), n0 = s.people.length; add.forEach(x => { if (!ks.has(keyOf(x))) { ks.add(keyOf(x)); s.people.push(x); } });
-      const n = s.people.length - n0; draw(); toast(`เพิ่ม ${n} รายชื่อ${add.length > n ? ` · มีอยู่แล้ว ${add.length - n}` : ""} · กด บันทึก`); }
+      if (t.hidden) {  // อ่านจากที่คัดลอกไว้ให้เลย (ถ้าเบราว์เซอร์อนุญาต) · ไม่ได้ → เปิดช่องให้กด Ctrl+V
+        let c = ""; try { c = await navigator.clipboard.readText(); } catch (er) { /* http / ไม่อนุญาต */ }
+        if (/[A-Z]{2,4}\d{6,}/i.test(c)) return addText(c);
+        t.hidden = false; t.focus(); b.textContent = "เพิ่มจากที่วาง"; say("กด Ctrl+V ในช่องด้านล่าง แล้วรายชื่อจะเพิ่มให้ทันที"); return; }
+      if (t.value.trim()) return addText(t.value);
+      t.focus(); }
     else if (ds.up) { const i = +ds.up; [s.people[i - 1], s.people[i]] = [s.people[i], s.people[i - 1]]; draw(); }
     else if (ds.dn) { const i = +ds.dn; [s.people[i + 1], s.people[i]] = [s.people[i], s.people[i + 1]]; draw(); }
     else if (ds.del) { s.people.splice(+ds.del, 1); draw(); }
     else if (b.id === "sSave") {
+      if ($("#pPasteTx").value.trim()) addText($("#pPasteTx").value);  // พิมพ์/วางค้างไว้แล้วกดบันทึกเลย
       s.people = s.people.filter(x => x.code || x.name);
-      if (!parseCell(s.start) || !parseCell(s.end)) { toast("เวลาปกติไม่ถูกต้อง เช่น 07:00"); return; }
       // เปลี่ยนรหัส/ชื่อ → ช่องที่กรอกไว้ตามไปด้วย (จับคู่ตามลำดับเดิม)
       const old = OT.set.people || [];
       try { b.disabled = true; const r = await api("/api/ot/settings", { method: "PUT", body: JSON.stringify(s) });

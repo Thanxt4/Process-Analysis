@@ -102,3 +102,6 @@ table.xl.mgr{width:1816px}table.xl:not(.mgr){width:100%;min-width:1080px}.ph{dis
 @media(min-width:1500px){.wrap{max-width:1880px}}  /* จอกว้าง: เห็นครบทุกคอลัมน์ */
 .ghost:disabled{opacity:.5;cursor:default}
 @media(max-width:600px){.sheetcard .tw{max-height:calc(100vh - 200px);max-height:calc(100dvh - 200px)}}  /* แถบบนมีปุ่มสลับมุมมองเพิ่ม 1 แถว */
+/* ใส่เวลาเข้า/ออกมาช่องเดียว: ช่องที่ยังขาด */
+.xl td.miss{background:#fef3c7;box-shadow:inset 0 0 0 2px #f59e0b}
+.pmsg{margin:8px 0 0;padding:8px 12px;border-radius:10px;background:#fef3c7;color:#92400e;font-weight:600}.pmsg.ok{background:#dcfce7;color:#166534}.pmsg[hidden]{display:none}
