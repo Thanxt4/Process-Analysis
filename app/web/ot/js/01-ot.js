@@ -82,7 +82,7 @@ function profileForm(edit) {
   const pf = OT.profile || {};
   $("#main").innerHTML = `<form class="card gate pform" id="pfForm" autocomplete="off"><div class="gic">🪪</div><h2>${edit ? "แก้ไขข้อมูลพนักงาน" : "ข้อมูลพนักงาน"}</h2>
     <p class="sub">${edit ? "" : "กรอกครั้งแรกครั้งเดียว · ครั้งต่อไประบบจำไว้ให้ · "}ใช้เป็น emCode / emName ในไฟล์ OT</p>
-    <label class="mf1"><span>รหัสพนักงาน (emCode)</span><input id="pfCode" value="${esc(pf.code || "")}" placeholder="เช่น ITC16930395" autocapitalize="characters" required></label>
+    <label class="mf1"><span>รหัสพนักงาน (emCode)</span><input id="pfCode" value="${esc(pf.code || "")}" placeholder="เช่น ITC00000000" autocapitalize="characters" required></label>
     <label class="mf1"><span>ชื่อ-สกุล (emName)</span><input id="pfName" value="${esc(pf.name || (OT.me && OT.me.name) || "")}" placeholder="ชื่อ นามสกุล" required></label>
     <p class="err" id="pfErr"></p><div class="mf3">${edit ? `<button type="button" class="ghost" id="pfBack">ยกเลิก</button>` : ""}<button class="pri" type="submit">บันทึก</button></div></form>`;
   if (edit) $("#pfBack").onclick = () => render();
@@ -249,8 +249,11 @@ function openSettings() {
     if (b.id === "pAdd") { s.people.push({ code: "", name: "" }); draw(); box.querySelector(`[data-pi="${s.people.length - 1}"]`).focus(); }
     else if (b.id === "pPaste") { const t = $("#pPasteTx");
       if (t.hidden) { t.hidden = false; t.focus(); b.textContent = "เพิ่มจากที่วาง"; return; }
-      const add = t.value.split(/\r?\n/).map(l => l.split("\t").map(v => v.trim())).filter(c => c[0] || c[1]).map(c => c.length > 1 ? { code: c[0], name: c[1] } : /^[A-Z]{2,}\d+$/i.test(c[0]) ? { code: c[0], name: "" } : { code: "", name: c[0] });
-      const ks = new Set(s.people.map(keyOf)); add.forEach(x => { if (!ks.has(keyOf(x))) { ks.add(keyOf(x)); s.people.push(x); } }); draw(); toast(`เพิ่ม ${add.length} รายชื่อ`); }
+      // บรรทัดละคน: รหัส ↹ ชื่อ (หรือเว้นวรรค) · ข้ามหัวตาราง emCode / emName · ยุบช่องว่างซ้ำในชื่อ
+      const add = t.value.split(/\r?\n/).map(l => l.replace(/[\s\u00a0]+/g, " ").trim()).filter(l => l && !/^em ?code\b/i.test(l))
+        .map(l => { const m = /^([A-Z]*\d{4,})(?: (.+))?$/i.exec(l); return m ? { code: m[1].toUpperCase(), name: m[2] || "" } : { code: "", name: l }; });
+      const ks = new Set(s.people.map(keyOf)), n0 = s.people.length; add.forEach(x => { if (!ks.has(keyOf(x))) { ks.add(keyOf(x)); s.people.push(x); } });
+      const n = s.people.length - n0; draw(); toast(`เพิ่ม ${n} รายชื่อ${add.length > n ? ` · มีอยู่แล้ว ${add.length - n}` : ""} · กด บันทึก`); }
     else if (ds.up) { const i = +ds.up; [s.people[i - 1], s.people[i]] = [s.people[i], s.people[i - 1]]; draw(); }
     else if (ds.dn) { const i = +ds.dn; [s.people[i + 1], s.people[i]] = [s.people[i], s.people[i + 1]]; draw(); }
     else if (ds.del) { s.people.splice(+ds.del, 1); draw(); }
