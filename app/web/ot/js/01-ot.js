@@ -9,6 +9,7 @@ const MON = ["JAN", "FEB", "MAR", "APR", "MAY", "JUNE", "JULY", "AUG", "SEP", "O
 const MON_TH = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
 const DOW = ["อา", "จ", "อ", "พ", "พฤ", "ศ", "ส"];
 const TIMES = ["16:00", "16:30", "17:00", "17:20", "17:30", "18:00", "18:30", "19:00", "20:00"];
+const MOB = matchMedia("(max-width:600px)");  // มือถือ: กรอกทีละรายการด้วยช่อง input (คอม: ตาราง)
 const OT = { y: 0, m: 0, p: 1, set: null, days: [], rows: [], sum: {}, dirty: false, saving: false, at: 0, by: "" };
 
 function toast(t) { const e = $("#toast"); e.textContent = t; e.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => e.hidden = true, 2600); }
@@ -93,13 +94,58 @@ function render() {
     <section class="card">
       <div class="bar"><div class="bt"><b>งวด ${OT.p} · ${OT.p === 1 ? 1 : 16}–${OT.p === 1 ? 15 : lastDay(y, OT.m)} ${MON_TH[OT.m - 1]} ${y + 543}</b><small id="saveSt">${OT.at ? `บันทึกล่าสุด ${new Date(OT.at).toLocaleString("th-TH", { dateStyle: "short", timeStyle: "short" })}${OT.by ? " · " + esc(OT.by) : ""}` : "ยังไม่มีข้อมูล"}</small></div>
         <button type="button" class="ghost" id="setBtn">⚙ รายชื่อ / ผู้อนุมัติ</button><button type="button" class="pri" id="xlBtn" ${OT.rows.length ? "" : "disabled"}>⬇ Excel งวดนี้ (${OT.rows.length} รายการ)</button></div>
-      <p class="hint">พิมพ์ <b>เวลาเลิก</b> เช่น 17:30 (เริ่ม ${esc(OT.set.start)} อัตโนมัติ) · เริ่มเวลาอื่นพิมพ์ <b>08:00-17:30</b> · ลบให้ว่าง = ไม่มี OT · บันทึกอัตโนมัติ</p>
+      ${MOB.matches ? mobHtml(P) : `<p class="hint">พิมพ์ <b>เวลาเลิก</b> เช่น 17:30 (เริ่ม ${esc(OT.set.start)} อัตโนมัติ) · เริ่มเวลาอื่นพิมพ์ <b>08:00-17:30</b> · ลบให้ว่าง = ไม่มี OT · บันทึกอัตโนมัติ</p>
       ${P.length ? `<div class="tw"><table class="ot"><thead><tr><th class="dc">วันที่</th>${head}</tr></thead><tbody>${body}</tbody><tfoot><tr><th class="dc">รวม (วัน)</th>${tot}</tr></tfoot></table></div>`
-        : `<div class="empty">ยังไม่มีรายชื่อพนักงาน · กด <b>⚙ รายชื่อ / ผู้อนุมัติ</b> เพื่อเพิ่ม (วางจาก Excel ได้)</div>`}
+        : `<div class="empty">ยังไม่มีรายชื่อพนักงาน · กด <b>⚙ รายชื่อ / ผู้อนุมัติ</b> เพื่อเพิ่ม (วางจาก Excel ได้)</div>`}`}
       <datalist id="otTimes">${TIMES.map(t => `<option value="${t}">`).join("")}</datalist>
     </section>`;
   wire();
 }
+/* ---------- มือถือ: ฟอร์มกรอก (วันที่ · พนักงาน · เวลาเริ่ม · เวลาเลิก) + รายการที่กรอกแล้ว ---------- */
+const MF = { d: "", ks: [], s: "", e: "", edit: null };
+const dLab = d => { const t = new Date(d + "T00:00:00"); return `${pad(t.getDate())}/${pad(t.getMonth() + 1)} ${DOW[t.getDay()]}`; };
+function mobHtml(P) {
+  if (!P.length) return `<div class="empty">ยังไม่มีรายชื่อพนักงาน · กด <b>⚙ รายชื่อ / ผู้อนุมัติ</b> เพื่อเพิ่ม</div>`;
+  const t = new Date(), today = `${t.getFullYear()}-${pad(t.getMonth() + 1)}-${pad(t.getDate())}`;
+  if (!OT.days.includes(MF.d)) MF.d = OT.days.includes(today) ? today : OT.days[0];
+  MF.ks = MF.ks.filter(k => P.some(x => keyOf(x) === k)); MF.s = MF.s || OT.set.start || "07:00"; MF.e = MF.e || OT.set.end || "17:30";
+  const ed = MF.edit;
+  const list = OT.days.map(d => { const R = P.map(x => cellOf(d, keyOf(x))).filter(Boolean); if (!R.length) return "";
+    return `<div class="mday"><b>${dLab(d)}</b>${R.map(r => `<div class="mrow ${ed && ed.d === r.d && ed.k === keyOf(r) ? "on" : ""}"><span class="nm">${esc(r.name || r.code)}</span><span class="tm ${r.s !== OT.set.start ? "alt" : ""}">${esc(r.s)}–${esc(r.e)}</span>
+      <button type="button" data-med="${esc(r.d)}|${esc(keyOf(r))}">แก้</button><button type="button" class="del" data-mdel="${esc(r.d)}|${esc(keyOf(r))}">ลบ</button></div>`).join("")}</div>`; }).join("");
+  return `<div class="mform">
+    <div class="mh2">${ed ? "แก้ไขรายการ" : "กรอก OT"}</div>
+    <label class="mf1"><span>วันที่</span><select id="mfD" ${ed ? "disabled" : ""}>${OT.days.map(d => `<option value="${d}" ${d === MF.d ? "selected" : ""}>${(t => `${DOW[t.getDay()]} ${pad(t.getDate())}/${pad(t.getMonth() + 1)}/${t.getFullYear() + 543}`)(new Date(d + "T00:00:00"))}</option>`).join("")}</select></label>
+    <div class="mf1"><span>พนักงาน ${ed ? "" : `<button type="button" class="lnk" id="mfAll">${MF.ks.length === P.length ? "ไม่เลือกทั้งหมด" : "เลือกทุกคน"}</button>`}</span>
+      <div class="mppl">${P.map(x => { const k = keyOf(x), has = cellOf(MF.d, k), on = ed ? ed.k === k : MF.ks.includes(k);
+        return `<button type="button" class="pp ${on ? "on" : ""}" data-mk="${esc(k)}" ${ed && !on ? "disabled" : ""}>${on ? "✓ " : ""}${esc(x.name || x.code)}${has && !ed ? `<small>${esc(has.e)}</small>` : ""}</button>`; }).join("")}</div></div>
+    <div class="mf2"><label class="mf1"><span>เวลาเริ่ม</span><input type="time" id="mfS" value="${esc(MF.s)}"></label><label class="mf1"><span>เวลาเลิก</span><input type="time" id="mfE" value="${esc(MF.e)}"></label></div>
+    <div class="mf3">${ed ? `<button type="button" class="ghost" id="mfCancel">ยกเลิก</button>` : ""}<button type="button" class="pri" id="mfSave">${ed ? "บันทึกการแก้ไข" : `บันทึก OT${MF.ks.length > 1 ? ` (${MF.ks.length} คน)` : ""}`}</button></div>
+  </div>
+  <div class="mlist"><div class="mh2">รายการในงวดนี้ · ${OT.rows.length} รายการ</div>${list || `<p class="sub">ยังไม่มีรายการ</p>`}</div>`;
+}
+function wireMob() {
+  const m = $("#main"), P = people(), rd = () => { const y = scrollY; render(); scrollTo(0, y); };
+  const keep = () => { const s = $("#mfS"), e = $("#mfE"); if (s) MF.s = s.value; if (e) MF.e = e.value; };
+  const d = $("#mfD"); if (d) d.onchange = () => { keep(); MF.d = d.value; rd(); };
+  m.querySelectorAll("[data-mk]").forEach(b => b.onclick = () => { if (MF.edit) return; keep(); const k = b.dataset.mk;
+    MF.ks = MF.ks.includes(k) ? MF.ks.filter(x => x !== k) : [...MF.ks, k]; rd(); });
+  const all = $("#mfAll"); if (all) all.onclick = () => { keep(); MF.ks = MF.ks.length === P.length ? [] : P.map(keyOf); rd(); };
+  const cancel = $("#mfCancel"); if (cancel) cancel.onclick = () => { MF.edit = null; MF.s = MF.e = ""; rd(); };
+  const sv = $("#mfSave"); if (sv) sv.onclick = () => { keep();
+    if (!/^\d\d:\d\d$/.test(MF.s) || !/^\d\d:\d\d$/.test(MF.e)) { toast("ใส่เวลาเริ่ม / เวลาเลิกให้ครบ"); return; }
+    const ks = MF.edit ? [MF.edit.k] : MF.ks, day = MF.edit ? MF.edit.d : MF.d;
+    if (!ks.length) { toast("เลือกพนักงานก่อน"); return; }
+    const over = !MF.edit && ks.filter(k => cellOf(day, k));
+    if (over && over.length && !confirm(`มีเวลาของ ${over.length} คนในวันนี้อยู่แล้ว · บันทึกทับไหม?`)) return;
+    ks.forEach(k => setCell(day, k, { s: MF.s, e: MF.e }));
+    toast(MF.edit ? "แก้ไขแล้ว" : `บันทึก ${ks.length} รายการ · ${dLab(day)}`); MF.edit = null; MF.ks = []; rd(); };
+  m.querySelectorAll("[data-med]").forEach(b => b.onclick = () => { const [dd, k] = b.dataset.med.split("|"), r = cellOf(dd, k); if (!r) return;
+    MF.edit = { d: dd, k }; MF.d = dd; MF.s = r.s; MF.e = r.e; render(); $(".mform").scrollIntoView({ behavior: "smooth", block: "start" }); });
+  m.querySelectorAll("[data-mdel]").forEach(b => b.onclick = () => { const [dd, k] = b.dataset.mdel.split("|"), r = cellOf(dd, k);
+    if (!r || !confirm(`ลบ OT ของ ${r.name || r.code} วันที่ ${dLab(dd)}?`)) return; setCell(dd, k, null); if (MF.edit && MF.edit.d === dd && MF.edit.k === k) MF.edit = null; rd(); });
+}
+MOB.addEventListener("change", () => { if (OT.set && OT.days.length) render(); });
 function setCell(d, k, v) {
   const i = OT.rows.findIndex(r => r.d === d && keyOf(r) === k);
   if (v === null) { if (i >= 0) OT.rows.splice(i, 1); }
@@ -108,7 +154,7 @@ function setCell(d, k, v) {
   OT.dirty = true; schedule();
 }
 function wire() {
-  const m = $("#main");
+  const m = $("#main"); if (MOB.matches) wireMob();
   m.onclick = e => { const b = e.target.closest("button"); if (!b) return; const ds = b.dataset;
     if (ds.fill) { OT.days.forEach(d => { if (!cellOf(d, ds.fill) && new Date(d + "T00:00:00").getDay() !== 0) setCell(d, ds.fill, { s: OT.set.start, e: OT.set.end }); }); render(); }
     else if (ds.clr) { if (!confirm("ล้างเวลาของพนักงานคนนี้ทั้งงวด?")) return; OT.days.forEach(d => setCell(d, ds.clr, null)); render(); }
