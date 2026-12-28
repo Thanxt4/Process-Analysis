@@ -48,9 +48,10 @@ function renderForm(){
   const sum = zs => [zs.reduce((a,z)=>a+z.done,0), zs.reduce((a,z)=>a+z.total,0)];
   const G = GROUPS.find(g => g.key === curGroup);
   const CZ = G ? chemZones(G.key) : [];  // การ์ดห้องเคมี (ด้านหน้าสุดในหมวด) → PF1 / PF2
-  if(G && curSub && curSub !== CHEM_SUB && !G.zones.some(z => z.sub === curSub)) curSub = null;
+  const GZ = G ? G.zones.map(noChem).filter(Boolean) : [];  // หัวข้อห้องเคมีอยู่ในการ์ดห้องเคมีที่เดียว
+  if(G && curSub && curSub !== CHEM_SUB && !GZ.some(z => z.sub === curSub)) curSub = null;
   if(curSub === CHEM_SUB && !CZ.length) curSub = null;
-  const subZones = G && curSub ? (curSub === CHEM_SUB ? CZ : G.zones.filter(z => z.sub === curSub)) : null;
+  const subZones = G && curSub ? (curSub === CHEM_SUB ? CZ : GZ.filter(z => z.sub === curSub)) : null;
   $("#groupBar").hidden = !G; $("#stepTitle").hidden = !!G;
   if(G){ const [d, t] = sum(subZones || G.zones); $("#groupName").textContent = G.name + (curSub ? " · " + curSub : ""); $("#groupCount").textContent = `${d}/${t}`; }
   const lastZ = allZ.find(z => z.id === last);
@@ -83,8 +84,8 @@ function renderForm(){
   if(!G && ME && ME.dept === "QC") cards += otCard();  // แบบฟอร์ม OT รายวัน: เฉพาะบัญชีแผนก QC
   else if(subZones) cards = subZones.map((z, i) => zoneCard(z, i)).join("");
   else { const seen = new Set();
-    const L = G.zones.map((z, i) => { if(!z.sub) return zoneCard(z, i); if(seen.has(z.sub)) return ""; seen.add(z.sub);
-      return subCard(z.sub, G.zones.filter(x => x.sub === z.sub), i); }).filter(Boolean);
+    const L = GZ.map((z, i) => { if(!z.sub) return zoneCard(z, i); if(seen.has(z.sub)) return ""; seen.add(z.sub);
+      return subCard(z.sub, GZ.filter(x => x.sub === z.sub), i); }).filter(Boolean);
     if(CZ.length) L.splice(Math.min(3, L.length), 0, subCard(CHEM_SUB, CZ, 3));  // การ์ดห้องเคมี = ลำดับที่ 4
     cards = L.join(""); }
   $("#zoneGrid").innerHTML = cards;
@@ -93,7 +94,7 @@ function renderForm(){
   $("#zoneItems").hidden = !curZone;
   inSubList = false;
   if(!curZone) return;
-  const z = FS().zones.find(z=>z.id===curZone) || DECK_LIST.flatMap(g => chemZones(g.key)).find(z=>z.id===curZone);
+  const z0 = FS().zones.find(z=>z.id===curZone), z = z0 ? noChem(z0) : DECK_LIST.flatMap(g => chemZones(g.key)).find(z=>z.id===curZone);
   if(!z){ curZone = null; return renderForm(); }
   // พื้นที่ที่มี Check List ลูกค้า (สำเนาหัวข้อ MARS, Smucker, Weruva ที่ลิงก์กับหัวข้อทั่วไป) → เลือกเมนูก่อน
   const czItems = z.citems || [], hasCust = czItems.length > 0;
@@ -167,7 +168,7 @@ setTimeout(loadRetortSum, 1500);
 $("#zoneGrid").addEventListener("click", e => { const b=e.target.closest(".zbtn"); if(!b || b.tagName === "A") return;
   if(b.dataset.g){ curGroup = b.dataset.g; curSub = null; renderForm(); scrollTo({top:0}); history.pushState({group:curGroup}, ""); return; }
   if(b.dataset.s){ curSub = b.dataset.s; renderForm(); scrollTo({top:0}); history.pushState({group:curGroup, sub:curSub}, ""); return; }
-  const zz = CFG.zones.find(z=>z.id===b.dataset.z);
+  const z0 = CFG.zones.find(z=>z.id===b.dataset.z), zz = z0 && noChem(z0);
   if(zz && zz.items.length === 1){ store.set("pc_zone", zz.id); openSheet(zz.items[0].id, formRound || CFG.current_round); return; } // พื้นที่ที่มีรายการเดียว (เช่น GMP) เปิดฟอร์มเลย
   curZone=b.dataset.z; curList = null; curCust = ""; store.set("pc_zone",curZone); renderForm(); scrollTo({top:0}); history.pushState({zone:curZone, group:curGroup, sub:curSub}, ""); });
 $("#backZones").onclick = () => {

@@ -61,16 +61,26 @@ const DECK_LIST = [{key: "pc", name: "Process Control"}, {key: "gmp", name: "GMP
 const deckOf = z => (z && z.deck) || "pc";
 const deckIdx = z => Math.max(0, DECK_LIST.findIndex(d => d.key === deckOf(z)));
 const deckName = k => (DECK_LIST.find(d => d.key === k) || DECK_LIST[0]).name;
-/* การ์ด "ห้องเคมี" ใน Process Control / GMP: รวมหัวข้อห้องเคมีของหมวดนั้นจากทุกพื้นที่ แยกเป็น PF1 / PF2 · หัวข้อยังอยู่ในพื้นที่เดิมด้วย (ผลตรวจเดียวกัน) */
+/* การ์ด "ห้องเคมี" ใน Process Control / GMP: รวมหัวข้อห้องเคมีของหมวดนั้นจากทุกพื้นที่ แยกเป็น PF1 / PF2 · หน้ากรอกฟอร์ม / แท็บ PD แสดงหัวข้อเหล่านี้เฉพาะในการ์ดนี้ ไม่แสดงซ้ำในพื้นที่เดิม (noChem) */
 const CHEM = "chem", CHEM_SUB = "ห้องเคมี", isChemItem = it => !it.extra && (it.proc === "ห้องเคมี" || /ห้องเคมี/.test(it.name || ""));
 function chemZones(deck, src){
   const by = new Map();
   ((src || FS() || {}).zones || []).forEach(z => { if(deckOf(z) === "retort" || (deck && deckOf(z) !== deck)) return; const pl = (/^(PF\s*\d+)/i.exec(String(z.name || "")) || [])[1];
     z.items.filter(isChemItem).forEach(it => { const k = pl ? pl.replace(/\s+/g, "").toUpperCase() : "อื่น ๆ";
-      if(!by.has(k)) by.set(k, []); by.get(k).push({...it, _src: deckName(deckOf(z)) + " · " + z.name}); }); });
+      if(!by.has(k)) by.set(k, []); const ci = it.cust ? null : (z.citems || []).find(c => (c.links || [c.id]).includes(it.id));  // ป้ายลูกค้าจาก Check List ลูกค้าของพื้นที่เดิม
+      by.get(k).push({...it, ...(ci ? {cust: ci.cust} : {}), _src: deckName(deckOf(z)) + " · " + z.name}); }); });
   return [...by.entries()].sort((a, b) => a[0].localeCompare(b[0], "th", {numeric: true})).map(([k, items]) => { const cnt = items.filter(it => !it.pilot);
     return {id: CHEM + ":" + (deck ? deck + ":" : "") + k, name: "ห้องเคมี " + k, sub: CHEM_SUB, cdeck: deck, owner: [...new Set(items.map(it => it._src))].join(" / "), deck: CHEM, chem: true, items,
       done: cnt.filter(it => it.checked).length, total: cnt.length}; });
+}
+/* พื้นที่เดิมที่ตัดหัวข้อห้องเคมีออกแล้ว (นับจำนวนใหม่) · พื้นที่ที่มีแต่หัวข้อห้องเคมี = null (ไม่ต้องแสดงการ์ด) */
+function noChem(z){
+  if(deckOf(z) === "retort") return z;
+  const ch = z.items.filter(isChemItem); if(!ch.length) return z;
+  const items = z.items.filter(it => !isChemItem(it)); if(!items.some(it => !it.extra)) return null;
+  const ids = new Set(ch.map(it => it.id)), cnt = ch.filter(it => !it.pilot);
+  return {...z, items, citems: (z.citems || []).filter(c => !(c.links || [c.id]).every(id => ids.has(id))),
+    done: (z.done || 0) - cnt.filter(it => it.checked).length, total: (z.total || 0) - cnt.length};
 }
 const zLabel = z => z.chem ? (z.cdeck && z.cdeck !== "pc" ? deckName(z.cdeck) + " · " : "") + z.name : deckOf(z) === "pc" ? z.name : deckName(deckOf(z)) + " · " + z.name;
 let curSub = null;    // กลุ่มย่อยในหัวข้อ เช่น "WH" (WH1, WH5, ...)

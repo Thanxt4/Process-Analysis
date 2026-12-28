@@ -58,7 +58,12 @@ async function ntGo(e){
     if(fb.hidden){ toast("พื้นที่นี้ยังไม่ส่งผลตรวจ (QC เป็นผู้ส่ง)"); return; }
     fb.click(); formRound = CFG.current_round;
     const z = CFG.zones.find(x => x.id === e.zid); if(!z){ toast("ไม่พบพื้นที่นี้", true); return; }
-    curGroup = deckOf(z); curSub = z.sub || null; curZone = z.id; curList = "gen"; store.set("pc_zone", z.id); renderForm(); scrollTo({top: 0}); return; }
+    curGroup = deckOf(z); curSub = z.sub || null; curZone = z.id; curList = "gen"; store.set("pc_zone", z.id);
+    const sz = ((STATUS || {}).zones || []).find(x => x.id === z.id), rest = sz && noChem(sz);
+    if(sz && (!rest || rest.done >= rest.total) && sz.done < sz.total){  // เหลือเฉพาะหัวข้อห้องเคมี → เปิดการ์ดห้องเคมี
+      const ids = new Set(sz.items.filter(it => isChemItem(it) && !it.checked).map(it => it.id)), c = chemZones(deckOf(z), STATUS).find(x => x.items.some(it => ids.has(it.id)));
+      if(c){ curSub = CHEM_SUB; curZone = c.id; } }
+    renderForm(); scrollTo({top: 0}); return; }
   if(e.type === "followup"){ document.querySelector('nav.tabs [data-tab="follow"]')?.click(); if(!FU.loaded) await loadFollowups(); const x = FU.items.find(y => y.id === e.fid); if(x) fuOpen(x); else toast("ไม่พบเรื่องนี้ (อาจถูกลบไปแล้ว)", true); return; }
   if(!findItem(e.area_id)){ toast("ไม่พบหัวข้อนี้ (อาจถูกลบไปแล้ว)", true); return; }
   await openSheet(e.area_id, e.round || CFG.current_round);
