@@ -30,7 +30,7 @@ def _ot_is_mgr(request: Request) -> bool:
 def _ot_need_mgr(request: Request):
     u = _ot_auth(request)
     if not _ot_is_mgr(request):
-        raise HTTPException(403, "เฉพาะโหมดหัวหน้า")
+        raise HTTPException(403, "เฉพาะมุมมองดูทั้งหมด · ใส่รหัสก่อน")
     return u
 
 
