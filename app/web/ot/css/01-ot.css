@@ -100,3 +100,12 @@ tr.we .dc{background:#fef2f2}tr.we td{background:#fffafa}
 .mrow{display:flex;align-items:center;gap:6px;padding:7px 10px;border-top:1px solid var(--line)}.mrow.on{background:#eff6ff}
 .mrow .nm{flex:1;font-size:13.5px}.mrow .tm{font-weight:700;color:#065f46;font-size:13.5px}.mrow .tm.alt{color:#854d0e}
 .mrow button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:4px 10px;font-size:12.5px;cursor:pointer}.mrow .del{color:#dc2626}
+/* พนักงานกรอกของตัวเอง · โหมดหัวหน้า */
+.hbtn.mgr.on{background:#1d4ed8;color:#fff;border-color:#1d4ed8}
+.mine{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;background:#eff6ff;border:1px solid #bfdbfe;border-radius:12px;padding:8px 12px}
+.mine small{color:var(--mute);font-size:12px}.mine b{font-size:15px;color:var(--brand)}.mine span{font-size:12.5px;color:var(--mute)}
+.pform{text-align:left}.pform h2,.pform .gic,.pform>.sub{text-align:center}
+.pform .mf1 input{width:100%;border:1px solid var(--line);border-radius:10px;padding:11px 12px;font-size:16px;letter-spacing:0;text-align:left}
+@media(min-width:601px){.mform,.mlist{max-width:620px}}
+@media(max-width:600px){.hbtn{padding:6px 10px;font-size:13px}}
+@media(max-width:600px){.hrow{gap:6px}.hrow .t small{display:none}.bar{flex-direction:column;align-items:stretch}.bt{flex:none}.mine{width:100%}}
