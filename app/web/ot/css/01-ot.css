@@ -18,35 +18,11 @@ main{padding-top:14px!important;padding-bottom:40px!important}
 .pri:disabled{opacity:.5;cursor:default}
 .ghost{background:#fff;border:1px solid var(--line);border-radius:12px;padding:9px 14px;cursor:pointer;font-weight:600}
 .empty{padding:30px;text-align:center;color:var(--mute)}
-/* โฟลเดอร์: ปี → เดือน → งวด */
-.yrow{display:flex;align-items:center;gap:8px;margin-bottom:10px}.yrow b{font-size:17px}
-.yb{border:1px solid var(--line);background:#fff;border-radius:8px;width:30px;height:30px;cursor:pointer}
 .path{margin-left:auto;color:var(--mute);font-size:12.5px}
-.mons{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
-.mon,.pers button{display:flex;flex-direction:column;align-items:flex-start;gap:1px;border:1px solid var(--line);background:#fafcff;border-radius:10px;padding:6px 10px;cursor:pointer;text-align:left}
-.mon b{font-size:13px}.mon small,.pers small{font-size:11px;color:var(--mute)}.fi{font-size:14px;line-height:1}
-.mon{flex-direction:row;flex-wrap:wrap;align-items:center;column-gap:6px}.mon small{width:100%;padding-left:20px}
-.mon.on,.pers button.on{border-color:var(--brand-2);background:#eff6ff;box-shadow:0 0 0 2px rgba(37,99,235,.15)}
-.pers{display:flex;gap:8px;margin-top:10px}.pers button{flex-direction:row;align-items:center;gap:8px;font-weight:600}
 /* ตาราง */
 .bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.bt{flex:1;display:flex;flex-direction:column}.bt b{font-size:16px}.bt small{color:var(--mute);font-size:12px}
 .hint{font-size:12.5px;color:var(--mute);margin:8px 0}
 .tw{overflow:auto;max-height:calc(100vh - 230px);border:1px solid var(--line);border-radius:12px}
-table.ot{border-collapse:separate;border-spacing:0;min-width:100%}
-table.ot th,table.ot td{border-bottom:1px solid var(--line);border-right:1px solid var(--line);padding:3px}
-table.ot thead th{position:sticky;top:0;background:#f8fafc;z-index:2;vertical-align:top}
-table.ot tfoot th,table.ot tfoot td{position:sticky;bottom:0;background:#f8fafc;font-weight:700;text-align:center}
-.dc{position:sticky;left:0;background:#fff;z-index:1;text-align:left;min-width:118px;white-space:nowrap}
-thead .dc,tfoot .dc{z-index:3;background:#f8fafc}
-.dc b{font-size:13px}.dc small{margin-left:4px;color:var(--mute);font-size:11px}
-.dc .cp{display:block;margin-top:2px;font-size:10.5px;border:0;background:none;color:var(--brand-2);cursor:pointer;padding:0}
-tr.we .dc{background:#fef2f2}tr.we td{background:#fffafa}
-.pc{min-width:108px;text-align:left;font-weight:400}.pc b{display:block;font-size:12.5px;white-space:nowrap}.pc small{font-size:10.5px;color:var(--mute)}.pc.gone b{color:#b45309}
-.pa{display:flex;gap:4px;margin-top:3px}.pa button{font-size:10.5px;border:1px solid var(--line);background:#fff;border-radius:6px;padding:1px 6px;cursor:pointer}
-.cell{width:100%;min-width:96px;border:1px solid transparent;border-radius:6px;padding:5px 6px;text-align:center;background:transparent}
-.cell:focus{outline:0;border-color:var(--brand-2);background:#fff}
-.cell.has{background:#ecfdf5;color:#065f46;font-weight:700}.cell.alt{background:#fef9c3;color:#854d0e}.cell.bad{border-color:#dc2626;background:#fef2f2}
-.tc{font-weight:700}
 /* ตั้งค่า */
 .modal{position:fixed;inset:0;background:rgba(15,23,42,.45);display:flex;align-items:flex-start;justify-content:center;padding:30px 12px;z-index:20;overflow:auto}
 .modal[hidden]{display:none}
@@ -62,7 +38,7 @@ tr.we .dc{background:#fef2f2}tr.we td{background:#fffafa}
 .mf{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#0f172a;color:#fff;padding:10px 16px;border-radius:12px;z-index:30}
 .toast[hidden]{display:none}
-@media(max-width:800px){.mons{grid-template-columns:repeat(3,1fr)}.mon{flex-wrap:nowrap;padding:6px 8px}.mon b{white-space:nowrap;font-size:12px}.mon small{display:none}.path{display:none}.pers{flex-direction:column}.hrow h1{font-size:17px}.tag.soon{display:none}.tw{max-height:none}}
+@media(max-width:800px){.path{display:none}.hrow h1{font-size:17px}.tag.soon{display:none}}
 /* เลือก ปี / เดือน / งวด แบบ dropdown */
 .dds{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
 .dd{display:flex;flex-direction:column;gap:3px}.dd span{font-size:12px;color:var(--mute);font-weight:600}
@@ -71,41 +47,47 @@ tr.we .dc{background:#fef2f2}tr.we td{background:#fffafa}
 .dd select:focus{outline:0;border-color:var(--brand-2);box-shadow:0 0 0 3px rgba(37,99,235,.15)}
 .dds .path{margin-left:auto;align-self:center}
 @media(max-width:800px){.dds{display:grid;grid-template-columns:1fr 1.4fr;gap:8px}.dd:last-of-type{grid-column:1/-1}.dd select{width:100%}}
-/* มือถือ: ตารางแคบลง เห็นหลายคนพร้อมกัน · ช่องเวลาไม่ถูกตัด · ตั้งค่ารายชื่อแถวละ 2 บรรทัด */
+/* มือถือ: ตั้งค่ารายชื่อแถวละ 2 บรรทัด */
 @media(max-width:600px){
   .wrap{padding:0 10px}
-  .dc{min-width:58px;padding:3px 4px}.dc b{font-size:12px}.dc small{display:block;margin:0}
-  .dc .cp{font-size:0;margin-top:1px}.dc .cp::before{content:"↓ ซ้ำ";font-size:10.5px}
-  .pc{min-width:84px}.pc b{font-size:11.5px;white-space:normal;line-height:1.25}.pc small{font-size:9.5px}
-  .cell{min-width:78px;padding:6px 2px;font-size:13px}.cell.alt{font-size:11px;letter-spacing:-.02em}
   .prow{flex-wrap:wrap;row-gap:4px;padding:5px 0;border-bottom:1px dashed var(--line)}.prow .n{width:18px}
   .prow input{flex:1 1 34%;padding:6px 7px;font-size:13px}.prow input+input{flex:1 1 46%}
   .prow button{padding:2px 10px;font-size:12px}.prow button[data-up]{margin-left:24px}
   .wrow{flex-wrap:wrap}.wrow span{width:100%}.wrow input{flex:1 1 40%}
 }
-/* มือถือ: ฟอร์มกรอก OT ทีละรายการ */
-.mform,.mlist{margin-top:12px;display:flex;flex-direction:column;gap:12px}
-.mform{background:#f8fafc;border:1px solid var(--line);border-radius:14px;padding:12px}
-.mh2{font-weight:800;color:var(--brand);font-size:15px}
+/* ฟอร์มรหัส / ชื่อพนักงาน */
 .mf1{display:flex;flex-direction:column;gap:5px}.mf1>span{font-size:12.5px;color:var(--mute);font-weight:600;display:flex;align-items:center;justify-content:space-between}
-.mf1 select,.mf1 input{width:100%;border:1px solid var(--line);border-radius:10px;padding:11px 12px;font-size:16px;font-weight:700;background:#fff;min-height:46px}
-.mf2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mf1 input{width:100%;border:1px solid var(--line);border-radius:10px;padding:11px 12px;font-size:16px;font-weight:700;background:#fff;min-height:46px}
 .mf3{display:flex;gap:8px}.mf3 .pri{flex:1;padding:13px;font-size:15px}.mf3 .ghost{padding:13px 16px}
-.lnk{border:0;background:none;color:var(--brand-2);font-weight:700;font-size:12.5px;cursor:pointer;padding:0}
-.mppl{display:flex;flex-wrap:wrap;gap:6px}
-.pp{border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 12px;font-size:13.5px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px}
-.pp small{font-size:11px;background:#ecfdf5;color:#065f46;border-radius:999px;padding:1px 6px}
-.pp.on{background:var(--brand-2);border-color:var(--brand-2);color:#fff}.pp:disabled{opacity:.4}
-.mday{border:1px solid var(--line);border-radius:12px;overflow:hidden}.mday>b{display:block;background:#f1f5f9;padding:6px 10px;font-size:13px}
-.mrow{display:flex;align-items:center;gap:6px;padding:7px 10px;border-top:1px solid var(--line)}.mrow.on{background:#eff6ff}
-.mrow .nm{flex:1;font-size:13.5px}.mrow .tm{font-weight:700;color:#065f46;font-size:13.5px}.mrow .tm.alt{color:#854d0e}
-.mrow button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:4px 10px;font-size:12.5px;cursor:pointer}.mrow .del{color:#dc2626}
 /* พนักงานกรอกของตัวเอง · โหมดหัวหน้า */
 .hbtn.mgr.on{background:#1d4ed8;color:#fff;border-color:#1d4ed8}
-.mine{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;background:#eff6ff;border:1px solid #bfdbfe;border-radius:12px;padding:8px 12px}
-.mine small{color:var(--mute);font-size:12px}.mine b{font-size:15px;color:var(--brand)}.mine span{font-size:12.5px;color:var(--mute)}
 .pform{text-align:left}.pform h2,.pform .gic,.pform>.sub{text-align:center}
 .pform .mf1 input{width:100%;border:1px solid var(--line);border-radius:10px;padding:11px 12px;font-size:16px;letter-spacing:0;text-align:left}
-@media(min-width:601px){.mform,.mlist{max-width:620px}}
 @media(max-width:600px){.hbtn{padding:6px 10px;font-size:13px}}
-@media(max-width:600px){.hrow{gap:6px}.hrow .t small{display:none}.bar{flex-direction:column;align-items:stretch}.bt{flex:none}.mine{width:100%}}
+@media(max-width:600px){.hrow{gap:6px}.hrow .t small{display:none}.bar{flex-direction:column;align-items:stretch}.bt{flex:none}}
+
+/* แบบฟอร์มเหมือนไฟล์ Excel */
+.tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0 8px}.tools .hint{margin:0}
+.tools select,.tb{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 10px;font-size:13px;font-weight:600;cursor:pointer}
+.ck{display:flex;align-items:center;gap:5px;font-size:13px;cursor:pointer}
+.sheetcard .tw{border-radius:0;border:1px solid #bfbfbf;max-height:calc(100vh - 150px);max-height:calc(100dvh - 150px)}
+table.xl{border-collapse:separate;border-spacing:0;table-layout:fixed;width:1636px;background:#fff;color:#000;font-family:Tahoma,'Noto Sans Thai','IBM Plex Sans Thai',sans-serif;font-size:13px;line-height:1.3}
+.xl col.n{width:36px}.xl .c0{width:126px}.xl .c1{width:170px}.xl .c2,.xl .c4{width:122px}.xl .c3{width:144px}.xl .c5{width:136px}.xl .c6,.xl .c8,.xl .c10{width:122px}.xl .c7,.xl .c9,.xl .c11{width:138px}
+.xl th{background:#f3f3f3;color:#555;font-weight:400;font-size:11.5px;text-align:center;border-right:1px solid #bfbfbf;border-bottom:1px solid #d4d4d4;position:sticky;left:0;z-index:1;padding:0}
+.xl td{border-right:1px solid #000;border-bottom:1px solid #000;padding:0 5px;height:27px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.xl td.c{text-align:center}.xl .dim{color:#8c8c8c}
+.xl thead th,.xl thead td{position:sticky;z-index:2}.xl .abc th{top:0;height:20px}.xl .hd th,.xl .hd td{top:20px;height:28px}
+.xl .hd td{background:#ff0;text-align:center}.xl thead th:first-child{z-index:3}
+.xl tr.y td{background:#ff0}.xl tr.g td{background:#d9d9d9}.xl tbody tr td:nth-child(n+8){background:#fff}.xl tbody tr td.ap{background:#fce4d6}
+.xl tbody tr:not(.has) td{color:#8c8c8c}.xl tbody tr td.nm,.xl tbody tr td.ap:not(.dim){color:#000}.xl tbody tr.sun td.dt{color:#c00000}
+.xl td.in{padding:0}.xl input{display:block;width:100%;height:26px;border:0;border-radius:0;background:transparent;text-align:center;padding:0;font:inherit;color:inherit}
+.xl input::-webkit-calendar-picker-indicator{display:none!important}
+.xl input:focus{outline:2px solid #217346;outline-offset:-2px;background:#fff;color:#000}.xl td.bad{background:#ffc7ce!important}
+.xl td.none{text-align:center;color:#8c8c8c}
+@media(max-width:600px){
+  .sheetcard{margin-left:-10px;margin-right:-10px;border-radius:0;border-left:0;border-right:0;padding:12px 0}.sheetcard .bar,.sheetcard .tools{padding:0 10px}.sheetcard .tw{border-left:0;border-right:0}
+  table.xl{width:982px;font-size:11px}
+  .xl col.n{width:20px}.xl .c0{width:78px}.xl .c1{width:74px}.xl .c2,.xl .c4{width:66px}.xl .c3,.xl .c5{width:43px}.xl .c6,.xl .c8,.xl .c10{width:88px}.xl .c7,.xl .c9,.xl .c11{width:109px}
+  .xl td{padding:0 2px;height:38px}.xl input{height:37px}.xl th{font-size:10px}.xl .hd th,.xl .hd td{height:40px}.xl .hd td{white-space:normal;font-size:9.5px;line-height:1.15}
+  .tools select,.tb{padding:8px 10px}
+}
