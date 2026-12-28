@@ -102,7 +102,7 @@ const nextDay = d => { const t = new Date(d + "T00:00:00"); t.setDate(t.getDate(
 const dateTo = (d, s, e) => dmy((e ? e <= s : s >= "16:00") ? nextDay(d) : d);  // เลิกหลังเที่ยงคืน = วันถัดไป · ยังไม่ใส่เวลาเลิก: กะเย็น/ดึกถือว่าวันถัดไป
 
 /* ---------- แบบฟอร์มเหมือนไฟล์ Excel · แถวที่ EndWorkingTime ว่าง = ไม่มี OT (ไม่ออกในไฟล์) ----------
-   พนักงาน: 1 แถว = 1 วัน ของตัวเองทั้งงวด · หัวหน้า: 1 ชีต = 1 วัน เห็นทุกคน เลือกวันที่แท็บด้านล่าง · มีคอลัมน์หมายเหตุ */
+   พนักงาน: 1 แถว = 1 วัน ของตัวเองทั้งงวด · หัวหน้า: 1 ชีต = 1 วัน เห็นทุกคน เลือกวันที่แท็บด้านล่าง · มีผู้อนุมัติ · ทั้งสองแบบมีคอลัมน์หมายเหตุ */
 const COLS = ["emCode", "emName", "OTDateFrom", "StartWorkingTime", "OTDateTo", "EndWorkingTime", "SupervisorCode", "SupervisorName", "AdminCode", "AdminName", "CreaterCode", "CreaterName"];
 const SH = { day: "" };  // วันที่ของชีตที่เปิดอยู่ (หัวหน้า)
 const isoToday = () => { const t = new Date(); return `${t.getFullYear()}-${pad(t.getMonth() + 1)}-${pad(t.getDate())}`; };
@@ -116,15 +116,15 @@ function render() {
   const selM = `<label class="dd"><span>เดือน</span><select id="selM">${MON.map((n, i) => `<option value="${i + 1}" ${OT.m === i + 1 ? "selected" : ""}>${i + 1} ${n} ${pad(y % 100)}${cnt((OT.sum[`${i + 1}-1`] || 0) + (OT.sum[`${i + 1}-2`] || 0))}</option>`).join("")}</select></label>`;
   const selP = `<label class="dd"><span>งวด</span><select id="selP">${[1, 2].map(p => `<option value="${p}" ${OT.p === p ? "selected" : ""}>งวด ${p} ( ${perLab(y, OT.m, p)} )${cnt(OT.sum[`${OT.m}-${p}`])}</option>`).join("")}</select></label>`;
   const W = ["sup", "admin", "creator"].flatMap(k => { const w = OT.set[k] || {}; return [w.code || "", w.name || ""]; });
-  const cols = COLS.map((c, i) => [c, "c" + i, i === 1 || (i > 6 && i % 2)]); if (OT.mgr) cols.splice(6, 0, ["หมายเหตุ", "nt", false]);
+  const cols = COLS.map((c, i) => [c, "c" + i, i === 1 || (i > 6 && i % 2)]); cols.splice(6, 0, ["หมายเหตุ", "nt", false]); if (!OT.mgr) cols.length = 7;  // พนักงาน: A–F + หมายเหตุ (ไม่มีผู้อนุมัติ)
   let n = 1;
   const body = (OT.mgr ? [SH.day] : OT.days).map(d => P.map(x => {
     const k = keyOf(x), r = cellOf(d, k), s = r ? r.s : T0(), dow = new Date(d + "T00:00:00").getDay(), at = `data-d="${d}" data-k="${esc(k)}"`; n++;
     return `<tr class="${r && r.e ? "has" : ""} ${dow || OT.mgr ? "" : "sun"}"><th>${n}</th><td class="c">${esc(x.code)}</td><td class="nm" title="${esc(x.name)}">${esc(x.name)}</td><td class="c dt" title="${DOW[dow]}">${dmy(d)}</td>
       <td class="in"><input data-c="s" ${at} value="${esc(s)}" inputmode="numeric" autocomplete="off" aria-label="StartWorkingTime ${dmy(d)} ${esc(x.name)}"></td><td class="c dt to">${dateTo(d, s, r && r.e)}</td>
       <td class="in"><input data-c="e" ${at} value="${esc(r ? r.e : "")}" list="otTimes" inputmode="numeric" autocomplete="off" aria-label="EndWorkingTime ${dmy(d)} ${esc(x.name)}"></td>
-      ${OT.mgr ? `<td class="in note"><input data-c="n" ${at} value="${esc((r && r.n) || "")}" maxlength="200" autocomplete="off" aria-label="หมายเหตุ ${esc(x.name)}"></td>` : ""}
-      ${W.map((v, j) => `<td class="w ${n === 2 && v ? "ap" : ""} ${j % 2 ? "dim" : ""}">${n === 2 ? esc(v) : ""}</td>`).join("")}</tr>`; }).join("")).join("");
+      <td class="in note"><input data-c="n" ${at} value="${esc((r && r.n) || "")}" maxlength="200" autocomplete="off" aria-label="หมายเหตุ ${esc(x.name)}"></td>
+      ${!OT.mgr ? "" : W.map((v, j) => `<td class="w ${n === 2 && v ? "ap" : ""} ${j % 2 ? "dim" : ""}">${n === 2 ? esc(v) : ""}</td>`).join("")}</tr>`; }).join("")).join("");
   const one = !OT.mgr && P[0] && keyOf(P[0]);
   const tabs = !OT.mgr ? "" : `<div class="tabs"><button type="button" class="ar" data-step="-1" aria-label="วันก่อนหน้า">‹</button><button type="button" class="ar" data-step="1" aria-label="วันถัดไป">›</button>
         <div class="ts">${OT.days.map(d => `<button type="button" data-day="${d}" class="${d === SH.day ? "on" : ""}">${d.slice(8)}.${d.slice(5, 7)}.${d.slice(2, 4)}</button>`).join("")}</div></div>`;
@@ -133,8 +133,8 @@ function render() {
     <section class="card sheetcard">
       <div class="bar"><div class="bt"><b>งวด ${OT.p} · ${OT.p === 1 ? 1 : 16}–${OT.p === 1 ? 15 : lastDay(y, OT.m)} ${MON_TH[OT.m - 1]} ${y + 543}</b><small id="saveSt">${OT.at ? `บันทึกล่าสุด ${new Date(OT.at).toLocaleString("th-TH", { dateStyle: "short", timeStyle: "short" })}${OT.mgr && OT.by ? " · " + esc(OT.by) : ""}` : "ยังไม่มีข้อมูล"}</small></div>
         ${OT.mgr ? `<button type="button" class="ghost" id="setBtn">⚙ รายชื่อ / ผู้อนุมัติ</button><button type="button" class="ghost" id="xlImp" title="ทั้งงวดในชีตเดียว ตามแบบฟอร์มนำเข้า · เฉพาะแถวที่มีเวลาเลิก">⬇ ไฟล์นำเข้า (ชีตเดียว)</button><button type="button" class="pri" id="xlBtn" title="1 วัน = 1 ชีต · พนักงานทุกคน + หมายเหตุ"></button>` : ""}</div>
-      <div class="tools">${one ? `<button type="button" class="tb" id="fillBtn">เติม ${esc(OT.set.end)} ทุกวันที่ว่าง</button><button type="button" class="tb" id="clrBtn">ล้างทั้งงวด</button>` : ""}${OT.mgr ? "" : `<button type="button" class="tb" id="pfEdit">แก้รหัส / ชื่อ</button>`}
-        <span class="hint">${OT.mgr ? "เลือกวันที่จากแท็บด้านล่าง · " : ""}พิมพ์เวลาเลิกในช่อง EndWorkingTime เช่น 1730 · วันที่ไม่มี OT เว้นว่าง · บันทึกอัตโนมัติ</span></div>
+      <div class="tools">${one ? `<button type="button" class="tb" id="fillBtn">เติม ${esc(OT.set.end)} ทุกวันที่ว่าง</button><button type="button" class="tb" id="clrBtn">ล้างเวลาทั้งงวด</button>` : ""}${OT.mgr ? "" : `<button type="button" class="tb" id="pfEdit">แก้รหัส / ชื่อ</button>`}
+        <span class="hint">${OT.mgr ? "เลือกวันที่จากแท็บด้านล่าง · " : ""}พิมพ์เวลาเลิกในช่อง EndWorkingTime เช่น 1730 · วันที่ไม่มี OT เว้นว่าง<span class="ph"> · เลื่อนตารางไปทางขวาเพื่อใส่หมายเหตุ</span> · บันทึกอัตโนมัติ</span></div>
       ${!P.length ? `<div class="empty">ยังไม่มีรายชื่อพนักงาน · กด <b>⚙ รายชื่อ / ผู้อนุมัติ</b> เพื่อเพิ่ม (วางจาก Excel ได้)</div>`
         : `<div class="tw"><table class="xl ${OT.mgr ? "mgr" : ""}"><colgroup><col class="n">${cols.map(c => `<col class="${c[1]}">`).join("")}</colgroup>
         <thead><tr class="abc"><th></th>${cols.map((c, i) => `<th>${String.fromCharCode(65 + i)}</th>`).join("")}</tr><tr class="hd"><th>1</th>${cols.map(c => `<td class="${c[2] ? "dim" : ""}">${c[0].replace(/([a-z])([A-Z])/g, "$1<wbr>$2")}</td>`).join("")}</tr></thead>
