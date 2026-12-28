@@ -80,6 +80,7 @@ function renderForm(){
   };
   let cards;
   if(!G) cards = (GROUPS.length ? GROUPS.map(groupCard).join("") : `<div class="fac-empty"><b>ยังไม่มีหัวข้อ Checklist ของ ${esc(CFG.factory || "โรงงานนี้")}</b><span>ผู้ดูแลเพิ่มพื้นที่และหัวข้อได้ที่ปุ่ม <b>แก้ไขหัวข้อ</b> (ใช้รหัสแก้ไข)</span></div>`) + retortCard();
+  if(!G && ME && ME.dept === "QC") cards += otCard();  // แบบฟอร์ม OT รายวัน: เฉพาะบัญชีแผนก QC
   else if(subZones) cards = subZones.map((z, i) => zoneCard(z, i)).join("");
   else { const seen = new Set();
     const L = G.zones.map((z, i) => { if(!z.sub) return zoneCard(z, i); if(seen.has(z.sub)) return ""; seen.add(z.sub);
@@ -144,6 +145,13 @@ function retortCard(){  // ป้ายตัวเลขแสดงเมื�
   return `<a class="zbtn fc fc-c grp rt" href="/retort.html">
       <span class="fc-panel"><b class="fc-t">Retort Analysis<span class="gtag">บันทึกปัญหา</span></b>
         ${s ? `<span class="badge ${s && s.today ? "" : "ok"}">${s.today ? `วันนี้พบปัญหา ${s.today} ครั้ง` : "วันนี้ยังไม่มีปัญหา ✓"}${s ? ` · 7 วัน ${s.week} ครั้ง` : ""}</span>` : ""}
+        <span class="fc-go">Open</span></span></a>`;
+}
+/* การ์ด OT รายวัน (เฉพาะ QC): หน้าแยก /ot.html · ตอนนี้ล็อคด้วยรหัส · เริ่มใช้ ม.ค. 2570 */
+function otCard(){
+  return `<a class="zbtn fc fc-c grp ot" href="/ot.html">
+      <span class="fc-panel"><b class="fc-t">OT รายวัน<span class="gtag">QC</span></b>
+        <span class="badge">🔒 เริ่มใช้งาน ม.ค. 2570 · แบ่งงวด 1–15 / 16–สิ้นเดือน</span>
         <span class="fc-go">Open</span></span></a>`;
 }
 async function loadRetortSum(){

@@ -4,7 +4,8 @@
 # ชื่อไฟล์มีเลขเวอร์ชัน (?v=…) ตามเนื้อหา → เบราว์เซอร์จำไว้ได้ถาวร โหลดใหม่เฉพาะตอนโค้ดเปลี่ยน
 # sw.js ได้เลขเวอร์ชันอัตโนมัติจากเนื้อหาหน้าเว็บ → ไม่ต้องแก้เลขเองทุกครั้ง
 WEB_DIR = BASE_DIR / "web"
-WEB_PAGES = {"index", "retort", "users", "chat", "keep"}  # chat = แชทชุมชน · keep = เก็บข้อความที่พิมพ์ค้างไว้ (ใช้ร่วมกันในหน้าหลักและหน้า Retort)
+WEB_PAGES = {"index", "retort", "users", "chat", "keep", "ot"}  # ot = แบบฟอร์มกรอก OT (QC)
+_WEB_PAGES_NOTE = None  # chat = แชทชุมชน · keep = เก็บข้อความที่พิมพ์ค้างไว้ (ใช้ร่วมกันในหน้าหลักและหน้า Retort)
 _WEB_CACHE: dict = {}
 _WEB_LOCK = threading.Lock()
 _WEB_TAG_RE = re.compile(r"\{\{(css|js|inline-css):(\w+)\}\}")
@@ -61,6 +62,11 @@ def web_index(request: Request):
 @app.get("/retort.html")
 def web_retort(request: Request):
     return _web_html_response(request, "retort")
+
+
+@app.get("/ot.html")
+def web_ot(request: Request):
+    return _web_html_response(request, "ot")
 
 
 @app.get("/users.html")

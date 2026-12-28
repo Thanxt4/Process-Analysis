@@ -367,3 +367,7 @@ textarea{min-height:96px;resize:vertical}
 .due-c{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:8px 0 2px;font-size:13px}.due-c label{display:flex;align-items:center;gap:6px;font-weight:600;color:var(--muted)}
 .due-t{display:inline-block;border-radius:99px;padding:2px 10px;font-size:12.5px;font-weight:700;background:var(--slate-100,#f1f5f9);color:#334155;white-space:nowrap}
 .due-t.soon{background:#ffedd5;color:#9a3412}.due-t.over{background:#fee2e2;color:#b91c1c}
+/* การ์ด OT รายวัน (QC) */
+.zbtn.grp.ot{border-color:#0f766e;background:linear-gradient(180deg,#fff,#f0fdfa)}
+.zbtn.grp.ot .gtag{background:#0f766e}
+.zbtn.grp.ot .badge{background:#ccfbf1;color:#115e59}

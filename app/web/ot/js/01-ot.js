@@ -1,0 +1,207 @@
+/* ---------- แบบฟอร์มกรอก OT รายวัน (QC) ----------
+   โครงเหมือนโฟลเดอร์เดิม: ปี → เดือน (1 JAN 27 …) → งวด 1 (1–15) / งวด 2 (16–สิ้นเดือน)
+   ตาราง: แถว = วันที่ · คอลัมน์ = พนักงาน · ช่อง = เวลาเลิก (เช่น 17:30) หรือ "08:00-17:30" ถ้าเริ่มไม่ใช่เวลาปกติ · ว่าง = ไม่มี OT
+   บันทึกอัตโนมัติ · ส่งออก Excel ตามแบบฟอร์มนำเข้า (emCode … CreaterName) */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const pad = n => String(n).padStart(2, "0");
+const MON = ["JAN", "FEB", "MAR", "APR", "MAY", "JUNE", "JULY", "AUG", "SEP", "OCT", "NOV", "DEC"];
+const MON_TH = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
+const DOW = ["อา", "จ", "อ", "พ", "พฤ", "ศ", "ส"];
+const TIMES = ["16:00", "16:30", "17:00", "17:20", "17:30", "18:00", "18:30", "19:00", "20:00"];
+const OT = { y: 0, m: 0, p: 1, set: null, days: [], rows: [], sum: {}, dirty: false, saving: false, at: 0, by: "" };
+
+function toast(t) { const e = $("#toast"); e.textContent = t; e.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => e.hidden = true, 2600); }
+async function api(url, opt = {}) {
+  const r = await fetch(url, Object.assign({ headers: opt.body ? { "Content-Type": "application/json" } : {} }, opt));
+  let j = null; try { j = await r.json(); } catch {}
+  if (!r.ok) { const e = new Error((j && j.detail) || r.statusText); e.status = r.status; throw e; }
+  return j;
+}
+const keyOf = x => x.code || x.name;
+const curPeriod = () => { const d = new Date(); return { y: d.getFullYear(), m: d.getMonth() + 1, p: d.getDate() <= 15 ? 1 : 2 }; };
+const lastDay = (y, m) => new Date(y, m, 0).getDate();
+const perLab = (y, m, p) => p === 1 ? `1-15.${pad(m)}.${pad(y % 100)}` : `16-${lastDay(y, m)}.${pad(m)}.${pad(y % 100)}`;
+
+/* ---------- เข้าใช้งาน: เฉพาะบัญชีแผนก QC · ตอนนี้ล็อคด้วยรหัส ---------- */
+async function boot() {
+  const c = curPeriod(); Object.assign(OT, c);
+  try { const q = new URLSearchParams(location.search); if (+q.get("y")) OT.y = +q.get("y"); if (+q.get("m")) OT.m = +q.get("m"); if (+q.get("p")) OT.p = +q.get("p"); } catch {}
+  let st;
+  try { st = await api("/api/ot/state"); }
+  catch (e) {
+    $("#main").innerHTML = e.status === 401 ? `<div class="card gate"><h2>ยังไม่ได้เข้าสู่ระบบ</h2><p class="sub">เข้าสู่ระบบด้วยบัญชีแผนก QC ที่หน้าหลักก่อน</p><a class="pri" href="/">ไปหน้าหลัก</a></div>`
+      : `<div class="card gate"><h2>แบบฟอร์ม OT</h2><p class="sub">${esc(e.message)}</p><a class="pri" href="/">กลับหน้าหลัก</a></div>`; return; }
+  if (!st.unlocked) return gate();
+  $("#lockBtn").hidden = false;
+  await loadAll();
+}
+function gate() {
+  $("#lockBtn").hidden = true;
+  $("#main").innerHTML = `<form class="card gate" id="gForm" autocomplete="off"><div class="gic">🔒</div><h2>แบบฟอร์ม OT รายวัน</h2>
+    <p class="sub">เริ่มใช้งานเดือนมกราคม 2570 · ตอนนี้ล็อคไว้ ใส่รหัสเพื่อเข้า</p>
+    <input type="password" id="gPin" inputmode="numeric" placeholder="รหัส" autocomplete="off" required><p class="err" id="gErr"></p>
+    <button class="pri" type="submit">เข้า</button></form>`;
+  $("#gPin").focus();
+  $("#gForm").onsubmit = async e => { e.preventDefault();
+    try { await api("/api/ot/unlock", { method: "POST", body: JSON.stringify({ pin: $("#gPin").value }) }); $("#lockBtn").hidden = false; await loadAll(); }
+    catch (er) { $("#gErr").textContent = er.message || "รหัสไม่ถูกต้อง"; $("#gPin").select(); } };
+}
+$("#lockBtn").onclick = async () => { await flush(); try { await api("/api/ot/lock", { method: "POST" }); } catch {} gate(); };
+
+async function loadAll() {
+  try { OT.set = (await api("/api/ot/settings")).settings; } catch (e) { if (e.status === 403) return gate(); toast(e.message); return; }
+  await loadPeriod();
+}
+async function loadPeriod() {
+  try {
+    const [d, s] = await Promise.all([api(`/api/ot/period?y=${OT.y}&m=${OT.m}&p=${OT.p}`), api(`/api/ot/summary?y=${OT.y}`)]);
+    OT.days = d.days; OT.rows = d.rows; OT.at = d.updatedAt; OT.by = d.by; OT.sum = s.n || {}; OT.dirty = false;
+  } catch (e) { if (e.status === 403) return gate(); toast(e.message); return; }
+  history.replaceState(null, "", `?y=${OT.y}&m=${OT.m}&p=${OT.p}`);
+  render();
+}
+
+/* ---------- ตาราง ---------- */
+const people = () => { const L = (OT.set.people || []).slice(), ks = new Set(L.map(keyOf));
+  OT.rows.forEach(r => { const k = keyOf(r); if (!ks.has(k)) { ks.add(k); L.push({ code: r.code, name: r.name, gone: true }); } }); return L; };
+const cellOf = (d, k) => OT.rows.find(r => r.d === d && keyOf(r) === k);
+const cellTxt = r => !r ? "" : (r.s && r.s !== (OT.set.start || "07:00") ? `${r.s}-${r.e}` : r.e);
+function parseCell(v) {
+  v = String(v || "").trim().replace(/[.;]/g, ":").replace(/\s+/g, "");
+  if (!v) return null;
+  const hm = t => { const m = /^(\d{1,2}):?(\d{2})$/.exec(t); if (!m || +m[1] > 23 || +m[2] > 59) return ""; return pad(+m[1]) + ":" + m[2]; };
+  const parts = v.split(/[-–~]/);
+  if (parts.length === 2) { const s = hm(parts[0]), e = hm(parts[1]); return s && e ? { s, e } : undefined; }
+  const e = hm(v); return e ? { s: OT.set.start || "07:00", e } : undefined;
+}
+function render() {
+  const P = people(), y = OT.y;
+  const months = MON.map((n, i) => { const a = OT.sum[`${i + 1}-1`] || 0, b = OT.sum[`${i + 1}-2`] || 0;
+    return `<button class="mon ${OT.m === i + 1 ? "on" : ""}" data-m="${i + 1}"><span class="fi">📁</span><b>${i + 1} ${n} ${pad(y % 100)}</b><small>${a + b ? `${a + b} รายการ` : "—"}</small></button>`; }).join("");
+  const per = [1, 2].map(p => `<button class="${OT.p === p ? "on" : ""}" data-p="${p}"><span class="fi">📁</span>งวด ${p} ( ${perLab(y, OT.m, p)} )<small>${OT.sum[`${OT.m}-${p}`] ? OT.sum[`${OT.m}-${p}`] + " รายการ" : "ยังไม่มี"}</small></button>`).join("");
+  const head = P.map(x => `<th class="pc ${x.gone ? "gone" : ""}" title="${esc(x.code)}"><b>${esc(x.name || x.code)}</b><small>${esc(x.code)}</small>
+      <span class="pa"><button type="button" data-fill="${esc(keyOf(x))}" title="เติมเวลาเลิกปกติ (${esc(OT.set.end)}) ในวันที่ยังว่าง">เติม</button><button type="button" data-clr="${esc(keyOf(x))}" title="ล้างทั้งงวด">ล้าง</button></span></th>`).join("");
+  const body = OT.days.map((d, i) => { const dt = new Date(d + "T00:00:00"), we = dt.getDay() === 0;
+    return `<tr class="${we ? "we" : ""}"><th class="dc"><b>${pad(dt.getDate())}/${pad(OT.m)}</b><small>${DOW[dt.getDay()]}</small>${i ? `<button type="button" class="cp" data-copy="${d}" title="ใช้เวลาเหมือนวันก่อนหน้า">↓ เหมือนเมื่อวาน</button>` : ""}</th>
+      ${P.map(x => { const r = cellOf(d, keyOf(x)); return `<td><input class="cell ${r ? "has" : ""} ${r && r.s !== (OT.set.start || "07:00") ? "alt" : ""}" data-d="${d}" data-k="${esc(keyOf(x))}" value="${esc(cellTxt(r))}" list="otTimes" inputmode="numeric" placeholder="–" autocomplete="off"></td>`; }).join("")}</tr>`; }).join("");
+  const tot = P.map(x => `<td class="tc">${OT.rows.filter(r => keyOf(r) === keyOf(x)).length || ""}</td>`).join("");
+  $("#main").innerHTML = `
+    <section class="card nav">
+      <div class="yrow"><button type="button" class="yb" data-y="-1">‹</button><b>📂 ${y}</b><button type="button" class="yb" data-y="1">›</button><span class="path">OT รายวัน › ${y} › ${OT.m} ${MON[OT.m - 1]} ${pad(y % 100)} › งวด ${OT.p}</span></div>
+      <div class="mons">${months}</div>
+      <div class="pers">${per}</div>
+    </section>
+    <section class="card">
+      <div class="bar"><div class="bt"><b>งวด ${OT.p} · ${OT.p === 1 ? 1 : 16}–${OT.p === 1 ? 15 : lastDay(y, OT.m)} ${MON_TH[OT.m - 1]} ${y + 543}</b><small id="saveSt">${OT.at ? `บันทึกล่าสุด ${new Date(OT.at).toLocaleString("th-TH", { dateStyle: "short", timeStyle: "short" })}${OT.by ? " · " + esc(OT.by) : ""}` : "ยังไม่มีข้อมูล"}</small></div>
+        <button type="button" class="ghost" id="setBtn">⚙ รายชื่อ / ผู้อนุมัติ</button><button type="button" class="pri" id="xlBtn" ${OT.rows.length ? "" : "disabled"}>⬇ Excel งวดนี้ (${OT.rows.length} รายการ)</button></div>
+      <p class="hint">พิมพ์ <b>เวลาเลิก</b> เช่น 17:30 (เริ่ม ${esc(OT.set.start)} อัตโนมัติ) · เริ่มเวลาอื่นพิมพ์ <b>08:00-17:30</b> · ลบให้ว่าง = ไม่มี OT · บันทึกอัตโนมัติ</p>
+      ${P.length ? `<div class="tw"><table class="ot"><thead><tr><th class="dc">วันที่</th>${head}</tr></thead><tbody>${body}</tbody><tfoot><tr><th class="dc">รวม (วัน)</th>${tot}</tr></tfoot></table></div>`
+        : `<div class="empty">ยังไม่มีรายชื่อพนักงาน · กด <b>⚙ รายชื่อ / ผู้อนุมัติ</b> เพื่อเพิ่ม (วางจาก Excel ได้)</div>`}
+      <datalist id="otTimes">${TIMES.map(t => `<option value="${t}">`).join("")}</datalist>
+    </section>`;
+  wire();
+}
+function setCell(d, k, v) {
+  const i = OT.rows.findIndex(r => r.d === d && keyOf(r) === k);
+  if (v === null) { if (i >= 0) OT.rows.splice(i, 1); }
+  else { const x = people().find(p => keyOf(p) === k) || {}; const r = { d, code: x.code || "", name: x.name || "", s: v.s, e: v.e };
+    if (i >= 0) OT.rows[i] = r; else OT.rows.push(r); }
+  OT.dirty = true; schedule();
+}
+function wire() {
+  const m = $("#main");
+  m.onclick = e => { const b = e.target.closest("button"); if (!b) return; const ds = b.dataset;
+    if (ds.y) { flush().then(() => { OT.y += +ds.y; loadPeriod(); }); }
+    else if (ds.m) { flush().then(() => { OT.m = +ds.m; loadPeriod(); }); }
+    else if (ds.p) { flush().then(() => { OT.p = +ds.p; loadPeriod(); }); }
+    else if (ds.fill) { OT.days.forEach(d => { if (!cellOf(d, ds.fill) && new Date(d + "T00:00:00").getDay() !== 0) setCell(d, ds.fill, { s: OT.set.start, e: OT.set.end }); }); render(); }
+    else if (ds.clr) { if (!confirm("ล้างเวลาของพนักงานคนนี้ทั้งงวด?")) return; OT.days.forEach(d => setCell(d, ds.clr, null)); render(); }
+    else if (ds.copy) { const i = OT.days.indexOf(ds.copy), prev = OT.days[i - 1];
+      people().forEach(x => { const r = cellOf(prev, keyOf(x)); setCell(ds.copy, keyOf(x), r ? { s: r.s, e: r.e } : null); }); render(); }
+    else if (b.id === "setBtn") openSettings();
+    else if (b.id === "xlBtn") exportXl(); };
+  m.querySelectorAll("input.cell").forEach(inp => {
+    inp.onchange = () => { const v = parseCell(inp.value);
+      if (v === undefined) { inp.classList.add("bad"); toast("รูปแบบเวลาไม่ถูกต้อง · เช่น 17:30 หรือ 08:00-17:30"); return; }
+      inp.classList.remove("bad"); setCell(inp.dataset.d, inp.dataset.k, v);
+      const r = cellOf(inp.dataset.d, inp.dataset.k); inp.value = cellTxt(r); inp.classList.toggle("has", !!r); inp.classList.toggle("alt", !!r && r.s !== OT.set.start);
+      updTotals(); };
+    inp.onkeydown = e => { if (e.key !== "Enter" && e.key !== "ArrowDown" && e.key !== "ArrowUp") return; e.preventDefault();
+      const all = [...m.querySelectorAll(`input.cell[data-k="${CSS.escape(inp.dataset.k)}"]`)], i = all.indexOf(inp), n = all[i + (e.key === "ArrowUp" ? -1 : 1)];
+      inp.dispatchEvent(new Event("change")); if (n) { n.focus(); n.select(); } };
+  });
+}
+function updTotals() { const P = people(); document.querySelectorAll("tfoot .tc").forEach((td, i) => td.textContent = OT.rows.filter(r => keyOf(r) === keyOf(P[i])).length || "");
+  const x = $("#xlBtn"); if (x) { x.disabled = !OT.rows.length; x.textContent = `⬇ Excel งวดนี้ (${OT.rows.length} รายการ)`; } }
+
+/* ---------- บันทึกอัตโนมัติ ---------- */
+function schedule() { clearTimeout(schedule.t); const s = $("#saveSt"); if (s) s.textContent = "กำลังบันทึก…"; schedule.t = setTimeout(save, 700); }
+async function save() {
+  if (!OT.dirty) return; if (OT.saving) { schedule(); return; }
+  OT.saving = true; OT.dirty = false; const y = OT.y, m = OT.m, p = OT.p;
+  try { const r = await api(`/api/ot/period?y=${y}&m=${m}&p=${p}`, { method: "PUT", body: JSON.stringify({ rows: OT.rows }) });
+    OT.at = r.updatedAt; OT.sum[`${m}-${p}`] = r.n; const s = $("#saveSt"); if (s) s.textContent = "บันทึกแล้ว ✓ " + new Date(r.updatedAt).toLocaleTimeString("th-TH", { timeStyle: "short" });
+    document.querySelectorAll(".mon.on small").forEach(e => e.textContent = (OT.sum[`${m}-1`] || 0) + (OT.sum[`${m}-2`] || 0) + " รายการ");
+    document.querySelectorAll(".pers button.on small").forEach(e => e.textContent = r.n ? r.n + " รายการ" : "ยังไม่มี"); }
+  catch (e) { OT.dirty = true; const s = $("#saveSt"); if (s) s.textContent = "บันทึกไม่สำเร็จ · " + e.message; if (e.status === 403) gate(); }
+  finally { OT.saving = false; }
+}
+async function flush() { clearTimeout(schedule.t); if (OT.dirty) await save(); }
+addEventListener("beforeunload", e => { if (OT.dirty) { save(); e.preventDefault(); } });
+
+async function exportXl() {
+  await flush();
+  try { const r = await fetch(`/api/ot/export.xlsx?y=${OT.y}&m=${OT.m}&p=${OT.p}`); if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail || r.statusText);
+    const b = await r.blob(), a = document.createElement("a"); a.href = URL.createObjectURL(b);
+    a.download = `OT งวด ${OT.p} (${perLab(OT.y, OT.m, OT.p)}).xlsx`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
+  catch (e) { toast("ส่งออกไม่สำเร็จ: " + e.message); }
+}
+
+/* ---------- ตั้งค่า: รายชื่อพนักงาน · ผู้อนุมัติ / ผู้สร้าง · เวลาปกติ ---------- */
+function openSettings() {
+  const s = JSON.parse(JSON.stringify(OT.set)); s.people = s.people || [];
+  const box = $("#mbox"), md = $("#modal");
+  const who = (k, l) => `<div class="wrow"><span>${l}</span><input data-w="${k}" data-f="code" value="${esc(s[k].code)}" placeholder="รหัส เช่น ITC…"><input data-w="${k}" data-f="name" value="${esc(s[k].name)}" placeholder="ชื่อ-สกุล"></div>`;
+  const draw = () => {
+    box.innerHTML = `<div class="mh"><b>รายชื่อ / ผู้อนุมัติ</b><button type="button" class="x" data-close>✕</button></div>
+      <h3>พนักงาน (เรียงตามลำดับใน Excel)</h3>
+      <div class="plist">${s.people.map((x, i) => `<div class="prow"><span class="n">${i + 1}</span><input data-pi="${i}" data-f="code" value="${esc(x.code)}" placeholder="emCode"><input data-pi="${i}" data-f="name" value="${esc(x.name)}" placeholder="emName">
+        <button type="button" data-up="${i}" ${i ? "" : "disabled"}>↑</button><button type="button" data-dn="${i}" ${i < s.people.length - 1 ? "" : "disabled"}>↓</button><button type="button" class="del" data-del="${i}">ลบ</button></div>`).join("") || `<p class="sub">ยังไม่มีรายชื่อ</p>`}</div>
+      <div class="prow-add"><button type="button" class="ghost" id="pAdd">＋ เพิ่มพนักงาน</button><button type="button" class="ghost" id="pPaste">วางจาก Excel (รหัส ↹ ชื่อ)</button></div>
+      <textarea id="pPasteTx" hidden rows="5" placeholder="คัดลอก 2 คอลัมน์ emCode, emName จาก Excel แล้ววางที่นี่ (บรรทัดละคน)"></textarea>
+      <h3>ผู้อนุมัติ / ผู้สร้าง (ใส่ในแถวแรกของ Excel)</h3>
+      ${who("sup", "Supervisor")}${who("admin", "Admin")}${who("creator", "Creater")}
+      <h3>เวลาปกติ</h3>
+      <div class="wrow"><span>เริ่ม</span><input id="sStart" value="${esc(s.start)}" placeholder="07:00"><span>เลิก (ปุ่ม "เติม")</span><input id="sEnd" value="${esc(s.end)}" placeholder="17:30"></div>
+      <div class="mf"><button type="button" class="ghost" data-close>ยกเลิก</button><button type="button" class="pri" id="sSave">บันทึก</button></div>`;
+  };
+  const sync = () => { box.querySelectorAll("[data-pi]").forEach(e => s.people[+e.dataset.pi][e.dataset.f] = e.value.trim());
+    box.querySelectorAll("[data-w]").forEach(e => s[e.dataset.w][e.dataset.f] = e.value.trim());
+    if ($("#sStart")) { s.start = $("#sStart").value.trim(); s.end = $("#sEnd").value.trim(); } };
+  draw(); md.hidden = false;
+  box.onclick = async e => { const b = e.target.closest("button"); if (!b) return; const ds = b.dataset;
+    if ("close" in ds) { md.hidden = true; return; }
+    sync();
+    if (b.id === "pAdd") { s.people.push({ code: "", name: "" }); draw(); box.querySelector(`[data-pi="${s.people.length - 1}"]`).focus(); }
+    else if (b.id === "pPaste") { const t = $("#pPasteTx");
+      if (t.hidden) { t.hidden = false; t.focus(); b.textContent = "เพิ่มจากที่วาง"; return; }
+      const add = t.value.split(/\r?\n/).map(l => l.split("\t").map(v => v.trim())).filter(c => c[0] || c[1]).map(c => c.length > 1 ? { code: c[0], name: c[1] } : /^[A-Z]{2,}\d+$/i.test(c[0]) ? { code: c[0], name: "" } : { code: "", name: c[0] });
+      const ks = new Set(s.people.map(keyOf)); add.forEach(x => { if (!ks.has(keyOf(x))) { ks.add(keyOf(x)); s.people.push(x); } }); draw(); toast(`เพิ่ม ${add.length} รายชื่อ`); }
+    else if (ds.up) { const i = +ds.up; [s.people[i - 1], s.people[i]] = [s.people[i], s.people[i - 1]]; draw(); }
+    else if (ds.dn) { const i = +ds.dn; [s.people[i + 1], s.people[i]] = [s.people[i], s.people[i + 1]]; draw(); }
+    else if (ds.del) { s.people.splice(+ds.del, 1); draw(); }
+    else if (b.id === "sSave") {
+      s.people = s.people.filter(x => x.code || x.name);
+      if (parseCell(s.start) === undefined || parseCell(s.end) === undefined) { toast("เวลาปกติไม่ถูกต้อง เช่น 07:00"); return; }
+      // เปลี่ยนรหัส/ชื่อ → ช่องที่กรอกไว้ตามไปด้วย (จับคู่ตามลำดับเดิม)
+      const old = OT.set.people || [];
+      try { b.disabled = true; const r = await api("/api/ot/settings", { method: "PUT", body: JSON.stringify(s) });
+        const ren = {}; old.forEach((o, i) => { const n = s.people[i]; if (n && keyOf(o) !== keyOf(n) && !old.some(z => keyOf(z) === keyOf(n))) ren[keyOf(o)] = n; });
+        if (Object.keys(ren).length) { OT.rows.forEach(r2 => { const n = ren[keyOf(r2)]; if (n) { r2.code = n.code; r2.name = n.name; } }); OT.dirty = true; schedule(); }
+        OT.rows.forEach(r2 => { const n = s.people.find(p => p.code && p.code === r2.code); if (n && n.name !== r2.name) { r2.name = n.name; OT.dirty = true; schedule(); } });
+        OT.set = r.settings; md.hidden = true; toast("บันทึกแล้ว"); render(); }
+      catch (er) { toast(er.message); } finally { b.disabled = false; } } };
+}
+$("#modal").addEventListener("click", e => { if (e.target.id === "modal") $("#modal").hidden = true; });
+boot();
