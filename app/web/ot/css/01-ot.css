@@ -71,3 +71,15 @@ tr.we .dc{background:#fef2f2}tr.we td{background:#fffafa}
 .dd select:focus{outline:0;border-color:var(--brand-2);box-shadow:0 0 0 3px rgba(37,99,235,.15)}
 .dds .path{margin-left:auto;align-self:center}
 @media(max-width:800px){.dds{display:grid;grid-template-columns:1fr 1.4fr;gap:8px}.dd:last-of-type{grid-column:1/-1}.dd select{width:100%}}
+/* มือถือ: ตารางแคบลง เห็นหลายคนพร้อมกัน · ช่องเวลาไม่ถูกตัด · ตั้งค่ารายชื่อแถวละ 2 บรรทัด */
+@media(max-width:600px){
+  .wrap{padding:0 10px}
+  .dc{min-width:58px;padding:3px 4px}.dc b{font-size:12px}.dc small{display:block;margin:0}
+  .dc .cp{font-size:0;margin-top:1px}.dc .cp::before{content:"↓ ซ้ำ";font-size:10.5px}
+  .pc{min-width:84px}.pc b{font-size:11.5px;white-space:normal;line-height:1.25}.pc small{font-size:9.5px}
+  .cell{min-width:78px;padding:6px 2px;font-size:13px}.cell.alt{font-size:11px;letter-spacing:-.02em}
+  .prow{flex-wrap:wrap;row-gap:4px;padding:5px 0;border-bottom:1px dashed var(--line)}.prow .n{width:18px}
+  .prow input{flex:1 1 34%;padding:6px 7px;font-size:13px}.prow input+input{flex:1 1 46%}
+  .prow button{padding:2px 10px;font-size:12px}.prow button[data-up]{margin-left:24px}
+  .wrow{flex-wrap:wrap}.wrow span{width:100%}.wrow input{flex:1 1 40%}
+}
