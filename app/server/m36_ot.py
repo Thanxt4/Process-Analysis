@@ -76,7 +76,7 @@ def _ot_who(d) -> dict:
 
 
 OT_DEFAULT_SET = {"people": [], "sup": {"code": "", "name": ""}, "admin": {"code": "", "name": ""},
-                  "creator": {"code": "", "name": ""}, "start": "07:00", "end": "17:30"}
+                  "creator": {"code": "", "name": ""}}  # ไม่มีเวลาปกติ: หน้างานใส่เวลาเข้า–ออกเอง
 
 
 def _ot_settings() -> dict:
@@ -182,7 +182,6 @@ async def api_ot_settings_put(request: Request):
             seen.add(c or n)
             ppl.append({"code": c, "name": n})
     s = {"people": ppl, "sup": _ot_who(d.get("sup")), "admin": _ot_who(d.get("admin")), "creator": _ot_who(d.get("creator")),
-         "start": _ot_hm(d.get("start"), "07:00"), "end": _ot_hm(d.get("end"), "17:30"),
          "updatedAt": int(now().timestamp() * 1000), "by": u["name"]}
     with _OT_LOCK:
         _ot_write(OT_DIR / "settings.json", s)
@@ -212,10 +211,10 @@ def api_ot_period_get(request: Request, y: int, m: int, p: int):
 
 
 def _ot_apply(y, m, p, changes, by, same, fill):
-    """แก้เฉพาะช่องที่เปลี่ยน (คนอื่นบันทึกพร้อมกันได้ ไม่ทับกัน) · แถวที่ไม่มีเวลาเลิก / หมายเหตุ และเริ่มเวลาปกติ = ลบ
+    """แก้เฉพาะช่องที่เปลี่ยน (คนอื่นบันทึกพร้อมกันได้ ไม่ทับกัน) · แถวที่ไม่มีทั้งเวลาเข้า เวลาเลิก และหมายเหตุ = ลบ
     same(r, x) = แถวเดิมของรายการนี้ · fill(x) = (code, name, u) ของแถวใหม่"""
     f, days, _ = _ot_load(y, m, p)
-    ok_days, start = set(days), _ot_settings().get("start") or "07:00"
+    ok_days = set(days)
     with _OT_LOCK:
         rows = (_ot_read(f, {}) or {}).get("rows") or []
         for x in changes[:5000]:
@@ -226,11 +225,11 @@ def _ot_apply(y, m, p, changes, by, same, fill):
                 continue
             old = next((r for r in rows if r["d"] == day and same(r, x)), None)
             o = old or {}  # ช่องที่ไม่ได้ส่งมา = ไม่ได้แก้ → ใช้ค่าเดิมในไฟล์
-            st = (_ot_hm(x.get("s")) if "s" in x else o.get("s")) or start
+            st = (_ot_hm(x.get("s")) if "s" in x else o.get("s")) or ""
             en = (_ot_hm(x.get("e")) if "e" in x else o.get("e")) or ""
             note = (_ot_s(x.get("n"), 200) if "n" in x else o.get("n")) or ""
             new = None
-            if en or note or st != start:
+            if en or note or st:
                 new = {"d": day, "code": code, "name": name, "s": st, "e": en}
                 if note:
                     new["n"] = note
@@ -315,7 +314,7 @@ def _ot_xlsx(y, m, p):
         ws.set_column(i, i, w)
     who = [s["sup"], s["admin"], s["creator"]]
     for r, x in enumerate(rows, start=1):
-        st, en = x.get("s") or s.get("start") or "07:00", x["e"]
+        st, en = x.get("s") or "", x["e"]
         d_to = x["d"]
         if en <= st:  # เลิกงานหลังเที่ยงคืน → วันถัดไป
             d_to = (date.fromisoformat(x["d"]) + timedelta(days=1)).isoformat()
@@ -338,7 +337,6 @@ def _ot_xlsx_daily(y, m, p):
     import xlsxwriter
     f, days, d = _ot_load(y, m, p)
     s = _ot_settings()
-    start = s.get("start") or "07:00"
     by, ppl, seen = {}, [], set()
     for r in d.get("rows") or []:
         by[(r["d"], r.get("code") or r.get("name"))] = r
@@ -365,7 +363,7 @@ def _ot_xlsx_daily(y, m, p):
             ws.set_column(i, i, w)
         for r, (k, code, name) in enumerate(ppl, start=1):
             x = by.get((day, k)) or {}
-            st, en = x.get("s") or start, x.get("e") or ""
+            st, en = x.get("s") or "", x.get("e") or ""
             d_to = day
             if (en <= st) if en else st >= "16:00":  # ข้ามคืน → วันถัดไป (ยังไม่มีเวลาเลิก: ดูจากเวลาเริ่ม เหมือนหน้าจอ)
                 d_to = (date.fromisoformat(day) + timedelta(days=1)).isoformat()
