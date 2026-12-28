@@ -77,9 +77,11 @@ function parseCell(v) {
 }
 function render() {
   const P = people(), y = OT.y;
-  const months = MON.map((n, i) => { const a = OT.sum[`${i + 1}-1`] || 0, b = OT.sum[`${i + 1}-2`] || 0;
-    return `<button class="mon ${OT.m === i + 1 ? "on" : ""}" data-m="${i + 1}"><span class="fi">📁</span><b>${i + 1} ${n} ${pad(y % 100)}</b><small>${a + b ? `${a + b} รายการ` : "—"}</small></button>`; }).join("");
-  const per = [1, 2].map(p => `<button class="${OT.p === p ? "on" : ""}" data-p="${p}"><span class="fi">📁</span>งวด ${p} ( ${perLab(y, OT.m, p)} )<small>${OT.sum[`${OT.m}-${p}`] ? OT.sum[`${OT.m}-${p}`] + " รายการ" : "ยังไม่มี"}</small></button>`).join("");
+  const cnt = n => n ? ` · ${n} รายการ` : "";
+  const years = []; for (let k = 2026; k <= Math.max(new Date().getFullYear() + 1, y); k++) years.push(k);
+  const selY = `<label class="dd"><span>ปี</span><select id="selY">${years.map(k => `<option value="${k}" ${k === y ? "selected" : ""}>${k}</option>`).join("")}</select></label>`;
+  const selM = `<label class="dd"><span>เดือน</span><select id="selM">${MON.map((n, i) => `<option value="${i + 1}" ${OT.m === i + 1 ? "selected" : ""}>${i + 1} ${n} ${pad(y % 100)}${cnt((OT.sum[`${i + 1}-1`] || 0) + (OT.sum[`${i + 1}-2`] || 0))}</option>`).join("")}</select></label>`;
+  const selP = `<label class="dd"><span>งวด</span><select id="selP">${[1, 2].map(p => `<option value="${p}" ${OT.p === p ? "selected" : ""}>งวด ${p} ( ${perLab(y, OT.m, p)} )${cnt(OT.sum[`${OT.m}-${p}`])}</option>`).join("")}</select></label>`;
   const head = P.map(x => `<th class="pc ${x.gone ? "gone" : ""}" title="${esc(x.code)}"><b>${esc(x.name || x.code)}</b><small>${esc(x.code)}</small>
       <span class="pa"><button type="button" data-fill="${esc(keyOf(x))}" title="เติมเวลาเลิกปกติ (${esc(OT.set.end)}) ในวันที่ยังว่าง">เติม</button><button type="button" data-clr="${esc(keyOf(x))}" title="ล้างทั้งงวด">ล้าง</button></span></th>`).join("");
   const body = OT.days.map((d, i) => { const dt = new Date(d + "T00:00:00"), we = dt.getDay() === 0;
@@ -87,11 +89,7 @@ function render() {
       ${P.map(x => { const r = cellOf(d, keyOf(x)); return `<td><input class="cell ${r ? "has" : ""} ${r && r.s !== (OT.set.start || "07:00") ? "alt" : ""}" data-d="${d}" data-k="${esc(keyOf(x))}" value="${esc(cellTxt(r))}" list="otTimes" inputmode="numeric" placeholder="–" autocomplete="off"></td>`; }).join("")}</tr>`; }).join("");
   const tot = P.map(x => `<td class="tc">${OT.rows.filter(r => keyOf(r) === keyOf(x)).length || ""}</td>`).join("");
   $("#main").innerHTML = `
-    <section class="card nav">
-      <div class="yrow"><button type="button" class="yb" data-y="-1">‹</button><b>📂 ${y}</b><button type="button" class="yb" data-y="1">›</button><span class="path">OT รายวัน › ${y} › ${OT.m} ${MON[OT.m - 1]} ${pad(y % 100)} › งวด ${OT.p}</span></div>
-      <div class="mons">${months}</div>
-      <div class="pers">${per}</div>
-    </section>
+    <section class="card nav"><div class="dds">${selY}${selM}${selP}<span class="path">OT รายวัน › ${y} › ${OT.m} ${MON[OT.m - 1]} ${pad(y % 100)} › งวด ${OT.p}</span></div></section>
     <section class="card">
       <div class="bar"><div class="bt"><b>งวด ${OT.p} · ${OT.p === 1 ? 1 : 16}–${OT.p === 1 ? 15 : lastDay(y, OT.m)} ${MON_TH[OT.m - 1]} ${y + 543}</b><small id="saveSt">${OT.at ? `บันทึกล่าสุด ${new Date(OT.at).toLocaleString("th-TH", { dateStyle: "short", timeStyle: "short" })}${OT.by ? " · " + esc(OT.by) : ""}` : "ยังไม่มีข้อมูล"}</small></div>
         <button type="button" class="ghost" id="setBtn">⚙ รายชื่อ / ผู้อนุมัติ</button><button type="button" class="pri" id="xlBtn" ${OT.rows.length ? "" : "disabled"}>⬇ Excel งวดนี้ (${OT.rows.length} รายการ)</button></div>
@@ -112,15 +110,13 @@ function setCell(d, k, v) {
 function wire() {
   const m = $("#main");
   m.onclick = e => { const b = e.target.closest("button"); if (!b) return; const ds = b.dataset;
-    if (ds.y) { flush().then(() => { OT.y += +ds.y; loadPeriod(); }); }
-    else if (ds.m) { flush().then(() => { OT.m = +ds.m; loadPeriod(); }); }
-    else if (ds.p) { flush().then(() => { OT.p = +ds.p; loadPeriod(); }); }
-    else if (ds.fill) { OT.days.forEach(d => { if (!cellOf(d, ds.fill) && new Date(d + "T00:00:00").getDay() !== 0) setCell(d, ds.fill, { s: OT.set.start, e: OT.set.end }); }); render(); }
+    if (ds.fill) { OT.days.forEach(d => { if (!cellOf(d, ds.fill) && new Date(d + "T00:00:00").getDay() !== 0) setCell(d, ds.fill, { s: OT.set.start, e: OT.set.end }); }); render(); }
     else if (ds.clr) { if (!confirm("ล้างเวลาของพนักงานคนนี้ทั้งงวด?")) return; OT.days.forEach(d => setCell(d, ds.clr, null)); render(); }
     else if (ds.copy) { const i = OT.days.indexOf(ds.copy), prev = OT.days[i - 1];
       people().forEach(x => { const r = cellOf(prev, keyOf(x)); setCell(ds.copy, keyOf(x), r ? { s: r.s, e: r.e } : null); }); render(); }
     else if (b.id === "setBtn") openSettings();
     else if (b.id === "xlBtn") exportXl(); };
+  [["#selY", "y"], ["#selM", "m"], ["#selP", "p"]].forEach(([id, k]) => { const e = m.querySelector(id); if (e) e.onchange = () => flush().then(() => { OT[k] = +e.value; loadPeriod(); }); });
   m.querySelectorAll("input.cell").forEach(inp => {
     inp.onchange = () => { const v = parseCell(inp.value);
       if (v === undefined) { inp.classList.add("bad"); toast("รูปแบบเวลาไม่ถูกต้อง · เช่น 17:30 หรือ 08:00-17:30"); return; }
@@ -142,8 +138,9 @@ async function save() {
   OT.saving = true; OT.dirty = false; const y = OT.y, m = OT.m, p = OT.p;
   try { const r = await api(`/api/ot/period?y=${y}&m=${m}&p=${p}`, { method: "PUT", body: JSON.stringify({ rows: OT.rows }) });
     OT.at = r.updatedAt; OT.sum[`${m}-${p}`] = r.n; const s = $("#saveSt"); if (s) s.textContent = "บันทึกแล้ว ✓ " + new Date(r.updatedAt).toLocaleTimeString("th-TH", { timeStyle: "short" });
-    document.querySelectorAll(".mon.on small").forEach(e => e.textContent = (OT.sum[`${m}-1`] || 0) + (OT.sum[`${m}-2`] || 0) + " รายการ");
-    document.querySelectorAll(".pers button.on small").forEach(e => e.textContent = r.n ? r.n + " รายการ" : "ยังไม่มี"); }
+    const om = document.querySelector(`#selM option[value="${m}"]`), op = document.querySelector(`#selP option[value="${p}"]`), c = n => n ? ` · ${n} รายการ` : "";
+    if (om && OT.m === m) om.textContent = `${m} ${MON[m - 1]} ${pad(y % 100)}${c((OT.sum[`${m}-1`] || 0) + (OT.sum[`${m}-2`] || 0))}`;
+    if (op && OT.p === p) op.textContent = `งวด ${p} ( ${perLab(y, m, p)} )${c(r.n)}`; }
   catch (e) { OT.dirty = true; const s = $("#saveSt"); if (s) s.textContent = "บันทึกไม่สำเร็จ · " + e.message; if (e.status === 403) gate(); }
   finally { OT.saving = false; }
 }
