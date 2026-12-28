@@ -148,11 +148,11 @@ function retortCard(){  // ป้ายตัวเลขแสดงเมื�
         ${s ? `<span class="badge ${s && s.today ? "" : "ok"}">${s.today ? `วันนี้พบปัญหา ${s.today} ครั้ง` : "วันนี้ยังไม่มีปัญหา ✓"}${s ? ` · 7 วัน ${s.week} ครั้ง` : ""}</span>` : ""}
         <span class="fc-go">Open</span></span></a>`;
 }
-/* การ์ด OT รายวัน (เฉพาะ QC): หน้าแยก /ot.html · ตอนนี้ล็อคด้วยรหัส · เริ่มใช้ ม.ค. 2570 */
+/* การ์ด OT รายวัน (เฉพาะ QC): หน้าแยก /ot.html */
 function otCard(){
   return `<a class="zbtn fc fc-c grp ot" href="/ot.html">
       <span class="fc-panel"><b class="fc-t">OT รายวัน<span class="gtag">QC</span></b>
-        <span class="badge">🔒 เริ่มใช้งาน ม.ค. 2570 · แบ่งงวด 1–15 / 16–สิ้นเดือน</span>
+        <span class="badge">แบ่งงวด 1–15 / 16–สิ้นเดือน</span>
         <span class="fc-go">Open</span></span></a>`;
 }
 async function loadRetortSum(){

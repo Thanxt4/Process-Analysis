@@ -144,7 +144,7 @@ table.xl.mgr{width:1816px}table.xl:not(.mgr){width:100%;min-width:1080px}.ph{dis
 .pk-list{display:flex;flex-direction:column;gap:6px;max-height:calc(100vh - 340px);max-height:calc(100dvh - 340px);min-height:180px;overflow:auto}
 .pk-list button{flex:none;display:flex;align-items:center;gap:10px;text-align:left;border:1px solid var(--line);border-radius:12px;background:#fff;padding:9px 14px;min-height:56px;cursor:pointer}.pk-list button:hover{border-color:var(--brand-2);background:#f8fafc}
 .pk-list span{flex:1;min-width:0;display:flex;flex-direction:column}.pk-list b{font-size:16px}.pk-list small{color:var(--mute);font-size:13px}
-.pk-list em{font-style:normal;font-size:12px;font-weight:600;color:var(--brand)}.pk-list em.tk{color:#b45309}.pk-list .on{border-color:var(--brand);background:#eff6ff}.pick [hidden]{display:none!important}
+.pk-list em{font-style:normal;font-size:12px;font-weight:600;color:var(--brand)}.pk-list .on{border-color:var(--brand);background:#eff6ff}.pick [hidden]{display:none!important}
 .pk-f{display:flex;justify-content:space-between;gap:8px;margin-top:14px}.mename{font-size:14px}
 @media(max-width:600px){.pick{margin:0;padding:16px 14px}}
 /* iPhone (เปิดจากไอคอนหน้าจอโฮม): เว้นแถบเวลา / แบตด้านบน และขีดด้านล่าง ไม่ให้ทับปุ่ม */

@@ -26,7 +26,7 @@ const curPeriod = () => { const d = new Date(); return { y: d.getFullYear(), m: 
 const lastDay = (y, m) => new Date(y, m, 0).getDate();
 const perLab = (y, m, p) => p === 1 ? `1-15.${pad(m)}.${pad(y % 100)}` : `16-${lastDay(y, m)}.${pad(m)}.${pad(y % 100)}`;
 
-/* ---------- เข้าใช้งาน: เฉพาะบัญชีแผนก QC · ตอนนี้ล็อคด้วยรหัส ---------- */
+/* ---------- เข้าใช้งาน: เฉพาะบัญชีแผนก QC ---------- */
 async function boot() {
   const c = curPeriod(); Object.assign(OT, c);
   try { const q = new URLSearchParams(location.search); if (+q.get("y")) OT.y = +q.get("y"); if (+q.get("m")) OT.m = +q.get("m"); if (+q.get("p")) OT.p = +q.get("p"); } catch {}
@@ -36,22 +36,10 @@ async function boot() {
     $("#main").innerHTML = e.status === 401 ? `<div class="card gate"><h2>ยังไม่ได้เข้าสู่ระบบ</h2><p class="sub">เข้าสู่ระบบด้วยบัญชีแผนก QC ที่หน้าหลักก่อน</p><a class="pri" href="/">ไปหน้าหลัก</a></div>`
       : `<div class="card gate"><h2>แบบฟอร์ม OT</h2><p class="sub">${esc(e.message)}</p><a class="pri" href="/">กลับหน้าหลัก</a></div>`; return; }
   OT.mgr = !!st.mgr; OT.me = st.me; OT.profile = st.profile || null;
-  if (!st.unlocked) return gate();
-  $("#lockBtn").hidden = false;
+  if (st.unlocked === false) { $("#main").innerHTML = `<div class="card gate"><h2>แบบฟอร์ม OT</h2><p class="sub">ระบบกำลังอัปเดต · รอสักครู่แล้วเปิดใหม่ (ต้อง restart เซิร์ฟเวอร์)</p></div>`; return; }
   if (PHONE && OT.mgr) {  // เครื่องนี้เคยเปิด "ดูทั้งหมด" ไว้ → กลับเป็นของตัวเอง
     try { await api("/api/ot/mgr", { method: "POST", body: JSON.stringify({ off: true }) }); OT.mgr = false; } catch (e) { toast(e.message); return; } }
   await loadAll();
-}
-function gate() {
-  $("#lockBtn").hidden = true; $("#viewSeg").hidden = true;
-  $("#main").innerHTML = `<form class="card gate" id="gForm" autocomplete="off"><div class="gic">🔒</div><h2>แบบฟอร์ม OT รายวัน</h2>
-    <p class="sub">เริ่มใช้งานเดือนมกราคม 2570 · ตอนนี้ล็อคไว้ ใส่รหัสเพื่อเข้า</p>
-    <input type="password" id="gPin" inputmode="numeric" placeholder="รหัส" autocomplete="off" required><p class="err" id="gErr"></p>
-    <button class="pri" type="submit">เข้า</button></form>`;
-  $("#gPin").focus();
-  $("#gForm").onsubmit = async e => { e.preventDefault();
-    try { await api("/api/ot/unlock", { method: "POST", body: JSON.stringify({ pin: $("#gPin").value }) }); boot(); }
-    catch (er) { $("#gErr").textContent = er.message || "รหัสไม่ถูกต้อง"; $("#gPin").select(); } };
 }
 /* มุมมอง: ดูทั้งหมด (เห็นทุกคน · ตั้งค่ารายชื่อ/ผู้อนุมัติ · ส่งออก Excel) / ดูเฉพาะของตัวเอง */
 async function setView(all) {
@@ -62,19 +50,18 @@ async function setView(all) {
 }
 $("#viewAll").onclick = () => setView(true);
 $("#viewMine").onclick = () => setView(false);
-$("#lockBtn").onclick = async () => { await flush(); try { await api("/api/ot/lock", { method: "POST" }); } catch {} gate(); };
 
 async function loadAll() {
   $("#viewSeg").hidden = PHONE;
   [["#viewAll", OT.mgr], ["#viewMine", !OT.mgr]].forEach(([id, on]) => { $(id).classList.toggle("on", on); $(id).setAttribute("aria-pressed", on); });
-  try { OT.set = (await api("/api/ot/settings")).settings; } catch (e) { if (e.status === 403) return gate(); toast(e.message); return; }
+  try { OT.set = (await api("/api/ot/settings")).settings; } catch (e) { if (e.status === 403) return boot(); toast(e.message); return; }
   await loadPeriod();
 }
 async function loadPeriod() {
   try {
     const [d, s] = await Promise.all([api(`/api/ot/period?y=${OT.y}&m=${OT.m}&p=${OT.p}`), api(`/api/ot/summary?y=${OT.y}`)]);
     OT.days = d.days; OT.rows = d.rows; OT.at = d.updatedAt; OT.by = d.by; OT.sum = s.n || {}; OT.dirty = false; OT.chg = {};
-  } catch (e) { if (e.status === 403) return gate(); toast(e.message); return; }
+  } catch (e) { if (e.status === 403) return boot(); toast(e.message); return; }
   history.replaceState(null, "", `?y=${OT.y}&m=${OT.m}&p=${OT.p}`);
   if (!OT.mgr && !OT.profile) return pickForm();
   render();
@@ -84,13 +71,13 @@ async function loadPeriod() {
 async function setMe(body) { const r = await api("/api/ot/me", { method: "PUT", body: JSON.stringify(body) }); OT.profile = r.profile; toast(`เลือก ${r.profile.name || r.profile.code} แล้ว`); scrollTo(0, 0); await loadPeriod(); }
 async function pickForm() {
   if (OT.dirty && !await flush()) { toast("ยังบันทึกไม่สำเร็จ · ลองอีกครั้ง"); return; }
-  let L; try { L = (await api("/api/ot/people")).people; } catch (e) { if (e.status === 403) return gate(); toast(e.message); return; }
+  let L; try { L = (await api("/api/ot/people")).people; } catch (e) { if (e.status === 403) return boot(); toast(e.message); return; }
   const cur = OT.profile && keyOf(OT.profile); if (!L.length) return newMeForm();
   scrollTo(0, 0);
   $("#main").innerHTML = `<section class="card pick"><h2>${cur ? "เปลี่ยนรายชื่อ" : "เลือกรายชื่อของคุณ"}</h2>
     <p class="sub">${cur ? "เวลาที่กรอกไว้แล้วยังอยู่กับชื่อเดิม" : "เลือกครั้งเดียว ครั้งต่อไประบบจำไว้ให้ · เปลี่ยนได้ภายหลัง"}</p>
     <input id="pkQ" type="text" placeholder="ค้นหาชื่อ / รหัสพนักงาน" autocomplete="off" enterkeyhint="search" aria-label="ค้นหาชื่อหรือรหัสพนักงาน">
-    <div class="pk-list">${L.map((x, i) => { const on = keyOf(x) === cur; return `<button type="button" data-pk="${i}" class="${on ? "on" : ""}"><span><b>${esc(x.name || x.code)}</b><small>${esc(x.code)}</small></span>${on ? "<em>✓ เลือกอยู่</em>" : x.taken ? `<em class="tk">มีบัญชีอื่นเลือกไว้</em>` : ""}</button>`; }).join("")}</div>
+    <div class="pk-list">${L.map((x, i) => { const on = keyOf(x) === cur; return `<button type="button" data-pk="${i}" class="${on ? "on" : ""}"><span><b>${esc(x.name || x.code)}</b><small>${esc(x.code)}</small></span>${on ? "<em>✓ เลือกอยู่</em>" : ""}</button>`; }).join("")}</div>
     <p class="sub" id="pkNo" hidden>ไม่พบชื่อที่ค้นหา</p>
     <div class="pk-f"><button type="button" class="ghost" id="pkNew">ไม่มีชื่อในรายการ</button>${cur ? `<button type="button" class="ghost" id="pkBack">ยกเลิก</button>` : ""}</div></section>`;
   const B = [...document.querySelectorAll("[data-pk]")];
@@ -100,7 +87,6 @@ async function pickForm() {
     if (b.id === "pkBack") return render();
     if (b.id === "pkNew") return newMeForm(true);
     if (!b.dataset.pk) return; const x = L[+b.dataset.pk]; if (keyOf(x) === cur) return render();
-    if (x.taken && !confirm(`"${x.name || x.code}" มีบัญชีอื่นเลือกไว้แล้ว\nใช่ชื่อของคุณแน่นอนไหม?`)) return;
     B.forEach(y => y.disabled = true);
     try { await setMe({ pick: keyOf(x) }); } catch (er) { toast(er.message); B.forEach(y => y.disabled = false); } };
 }
@@ -316,7 +302,11 @@ function parsePeople(txt) {
     .map(l => { const m = /^(\d{4,})(?: (.+))?$/.exec(l); return m ? { code: m[1], name: m[2] || "" } : { code: "", name: l }; });
 }
 function openSettings() {
-  const s = JSON.parse(JSON.stringify(OT.set)); s.people = s.people || [];
+  const s = JSON.parse(JSON.stringify(OT.set)); s.people = (s.people || []).map(x => ({ ...x, was: keyOf(x) }));  // was = รหัสเดิมก่อนแก้
+  const gone = new Set(); let pin = "";
+  const askPin = async who => {  // ลบพนักงาน: ใส่รหัสครั้งแรกครั้งเดียวต่อการเปิดหน้าต่างนี้
+    if (pin) return true; const v = prompt(`ใส่รหัสเพื่อลบ ${who}`); if (v === null) return false;
+    try { await api("/api/ot/delpin", { method: "POST", body: JSON.stringify({ pin: v }) }); pin = v; return true; } catch (e) { toast(e.message); return false; } };
   const box = $("#mbox"), md = $("#modal");
   const who = (k, l) => `<div class="wrow"><span>${l}</span><input data-w="${k}" data-f="code" value="${esc(s[k].code)}" placeholder="รหัส เช่น ITC…"><input data-w="${k}" data-f="name" value="${esc(s[k].name)}" placeholder="ชื่อ-สกุล"></div>`;
   const draw = () => {
@@ -353,14 +343,17 @@ function openSettings() {
       t.focus(); }
     else if (ds.up) { const i = +ds.up; [s.people[i - 1], s.people[i]] = [s.people[i], s.people[i - 1]]; draw(); }
     else if (ds.dn) { const i = +ds.dn; [s.people[i + 1], s.people[i]] = [s.people[i], s.people[i + 1]]; draw(); }
-    else if (ds.del) { s.people.splice(+ds.del, 1); draw(); }
+    else if (ds.del) { const x = s.people[+ds.del], had = pin;  // แถวที่เพิ่งเพิ่ม ยังไม่บันทึก = ลบได้เลย
+      if (x.was) { if (!await askPin(x.name || x.code || x.was)) return; if (had && !confirm(`ลบ ${x.name || x.code || x.was} ออกจากรายชื่อ?`)) return; gone.add(x.was); }
+      const l = box.querySelector(".plist"), t = l.scrollTop, i = s.people.indexOf(x); if (i < 0) return; s.people.splice(i, 1); draw(); box.querySelector(".plist").scrollTop = t; }
     else if (b.id === "sSave") {
       if ($("#pPasteTx").value.trim()) addText($("#pPasteTx").value);  // พิมพ์/วางค้างไว้แล้วกดบันทึกเลย
-      s.people = s.people.filter(x => x.code || x.name);
-      // เปลี่ยนรหัส/ชื่อ → ช่องที่กรอกไว้ตามไปด้วย (จับคู่ตามลำดับเดิม)
-      const old = OT.set.people || [];
-      try { b.disabled = true; const r = await api("/api/ot/settings", { method: "PUT", body: JSON.stringify(s) });
-        const ren = {}; old.forEach((o, i) => { const n = s.people[i]; if (n && keyOf(o) !== keyOf(n) && !old.some(z => keyOf(z) === keyOf(n))) ren[keyOf(o)] = n; });
+      const blank = s.people.filter(x => x.was && !x.code && !x.name);  // ลบข้อความจนว่าง = ลบคนนั้น → ต้องใส่รหัสเหมือนกัน
+      if (blank.length && !await askPin(blank.map(x => x.was).join(", "))) return;
+      blank.forEach(x => gone.add(x.was)); s.people = s.people.filter(x => x.code || x.name);
+      const dup = s.people.find((x, i) => s.people.findIndex(y => keyOf(y) === keyOf(x)) !== i); if (dup) { toast(`รหัส ${keyOf(dup)} ซ้ำกันในรายชื่อ`); return; }
+      const ren = {}, renk = {}; s.people.forEach(x => { if (x.was && x.was !== keyOf(x)) { ren[x.was] = x; renk[x.was] = keyOf(x); } });  // แก้รหัส → เวลาที่กรอกไว้ตามไปด้วย
+      try { b.disabled = true; const r = await api("/api/ot/settings", { method: "PUT", body: JSON.stringify({ ...s, del: [...gone].filter(k => !s.people.some(x => keyOf(x) === k)), ren: renk, pin }) });
         OT.set = r.settings;
         OT.rows.forEach(r2 => { const n = ren[keyOf(r2)]; if (n) { mark({ d: r2.d, code: r2.code, name: r2.name, s: "", e: "", n: "" }); r2.code = n.code; r2.name = n.name; mark(r2); } });
         OT.rows.forEach(r2 => { const n = s.people.find(p => p.code && p.code === r2.code); if (n && n.name !== r2.name) { r2.name = n.name; mark(r2); } });
