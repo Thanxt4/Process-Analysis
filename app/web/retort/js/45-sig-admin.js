@@ -1,4 +1,4 @@
-/* ---------- ลายเซ็นของบัญชีอื่น: ใส่รหัส (0000) → เลือกบัญชี → ถ่ายรูป/เลือกรูป → ตัดพื้นหลัง (ใช้ sigProcess) → บันทึกให้บัญชีนั้น */
+/* ---------- ลายเซ็นของบัญชีอื่น: ใส่รหัส → เลือกบัญชี → ถ่ายรูป/เลือกรูป → ตัดพื้นหลัง (ใช้ sigProcess) → บันทึกให้บัญชีนั้น */
 const SGA = { pin: "", users: [], q: "" };
 const sgaApi = (url, opt = {}) => api(url, { ...opt, headers: { ...(opt.headers || {}), "X-Sig-Pin": SGA.pin, ...(opt.body ? { "Content-Type": "application/json" } : {}) } });
 function sigAdminOpen() {

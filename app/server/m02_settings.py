@@ -10,8 +10,49 @@ TZ = ZoneInfo(os.environ.get("TZ_NAME", "Asia/Bangkok"))
 _h, _m = os.environ.get("CUTOFF", "07:00").split(":")
 CUTOFF = time(int(_h), int(_m))
 ADMIN_PIN = os.environ.get("ADMIN_PIN", "").strip()  # ถ้าตั้งไว้ ต้องใส่ PIN ก่อนลบรายการ
-EDIT_PIN = os.environ.get("EDIT_PIN", "2780").strip()
-SLIDE_PIN = os.environ.get("SLIDE_PIN", "0000").strip()  # รหัสก่อน Generate / ดาวน์โหลดสไลด์  # รหัสสำหรับแก้ไขหัวข้อ Checklist ผ่านหน้าเว็บ
+# ---- รหัสต่าง ๆ: ไม่เขียนไว้ในโค้ด (โค้ดเป็นสาธารณะ) ----
+# ลำดับ: ค่าใน settings_local.bat (environment) → data/pins.txt → ไม่มีทั้งคู่ = สุ่มให้แล้วเขียนลง data/pins.txt
+PINS_PATH = DATA_DIR / "pins.txt"
+PINS_INFO = {"ADMIN_PASS": "หน้า Admin (/users.html)", "EDIT_PIN": "แก้หัวข้อ Checklist / หัวหน้าเข้าหน้า Retort", "RETORT_PIN": "พนักงานเข้าหน้า Retort",
+             "SLIDE_PIN": "สร้าง / ดาวน์โหลดสไลด์", "HACCP_PIN": "แก้แผนผัง HACCP", "SIG_ADMIN_PIN": "จัดการลายเซ็นของบัญชีอื่น",
+             "OT_DEL_PIN": "ลบพนักงานออกจากรายชื่อ OT"}
+
+
+def _load_pins() -> dict:
+    env = {k: os.environ.get(k, "").strip() for k in PINS_INFO}
+    env["HACCP_PIN"] = env["HACCP_PIN"] or os.environ.get("PDR_PIN", "").strip()  # PDR_PIN = ชื่อเดิม
+    raw = b""
+    if PINS_PATH.exists():
+        raw = PINS_PATH.read_bytes()
+    try:
+        text = raw.decode("utf-8-sig")
+    except UnicodeDecodeError:  # Notepad รุ่นเก่าบันทึกเป็น ANSI (ไทย)
+        text = raw.decode("cp874", errors="replace")
+    saved = {}
+    for ln in text.splitlines():
+        k, sep, v = ln.partition("=")
+        if sep and k.strip() in PINS_INFO and v.strip():
+            saved[k.strip()] = v.strip()
+    new = {k: (secrets.token_urlsafe(9) if k == "ADMIN_PASS" else f"{secrets.randbelow(900000) + 100000}")
+           for k in PINS_INFO if not env[k] and k not in saved and not (k == "RETORT_PIN" and "RETORT_PIN" in os.environ)}
+    if new:  # เขียนเฉพาะตัวที่ยังไม่มี · ของเดิมในไฟล์ไม่แตะ
+        saved.update(new)
+        out = ["# รหัสของระบบ - แก้เลขหลังเครื่องหมาย = ได้เลย แล้วรัน pm2_restart.bat",
+               "# เก็บไว้ในเครื่องนี้เท่านั้น ห้ามส่งต่อหรือเอาขึ้น GitHub", ""]
+        for k, info in PINS_INFO.items():
+            if k in saved:
+                out += [f"# {info}", f"{k}={saved[k]}", ""]
+        DATA_DIR.mkdir(parents=True, exist_ok=True)
+        tmp = PINS_PATH.with_suffix(".tmp")
+        tmp.write_text("\r\n".join(out), encoding="utf-8-sig", newline="")
+        os.replace(tmp, PINS_PATH)
+        print(f"[รหัส] สุ่มรหัสใหม่ให้ {len(new)} รายการ: {', '.join(new)} · ดู/แก้ได้ที่ {PINS_PATH}", flush=True)
+    return {k: env[k] or saved.get(k, "") for k in PINS_INFO}
+
+
+PINS = _load_pins()
+EDIT_PIN = PINS["EDIT_PIN"]  # รหัสสำหรับแก้ไขหัวข้อ Checklist
+SLIDE_PIN = PINS["SLIDE_PIN"]  # รหัสก่อน Generate / ดาวน์โหลดสไลด์
 MAX_IMAGES = int(os.environ.get("MAX_IMAGES", "8"))      # รูปสูงสุดต่อ 1 สไลด์
 MAX_PAGES = int(os.environ.get("MAX_PAGES", "15"))       # สไลด์สูงสุดต่อ 1 การตรวจ
 MAX_VIDEO_SEC = float(os.environ.get("MAX_VIDEO_SEC", "15"))   # ความยาววิดีโอสูงสุด (วินาที)

@@ -1,6 +1,6 @@
 # ---------------------------------------------------------------- Retort Analysis (บันทึกปัญหา Retort + วิเคราะห์)
 RETORT_CFG_PATH = DATA_DIR / "retort_config.json"
-RETORT_PIN = os.environ.get("RETORT_PIN", "1111").strip()  # รหัสเข้าหน้า Retort Analysis
+RETORT_PIN = PINS["RETORT_PIN"]  # รหัสเข้าหน้า Retort Analysis
 RT_TOKEN = hashlib.sha256(("retort:" + RETORT_PIN).encode()).hexdigest()[:32]
 APPROVE_PIN = os.environ.get("APPROVE_PIN", "").strip()  # รหัสผู้อนุมัติ (ไม่ตั้ง = ไม่ต้องใช้รหัส)
 _RP_APPROVAL = ("approvedBy", "approvedAt")  # ข้อมูลการอนุมัติ: เปลี่ยนได้เฉพาะ /approve เท่านั้น
