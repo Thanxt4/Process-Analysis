@@ -8,11 +8,8 @@ REM Website access code. Empty = no password.  Example: set "ACCESS_CODE=1234"
 set "ACCESS_CODE="
 REM PIN before deleting a record. Empty = no PIN.
 set "ADMIN_PIN="
-REM PIN before generating slides / PIN for editing checklist items
-set "SLIDE_PIN=0000"
-set "EDIT_PIN=2780"
-REM Admin password for the user management page (/users.html)
-set "ADMIN_PASS=Admin#12345"
+REM Other PINs / admin password: see data\pins.txt (created automatically on first start).
+REM This file is public on GitHub - do NOT write real PINs here.
 REM Folder for old photos moved by "archive" button. Empty = data\archive_uploads
 REM Example (another drive): set "ARCHIVE_DIR=D:\pc-archive"
 set "ARCHIVE_DIR="

@@ -7,7 +7,7 @@ import urllib.parse
 
 OT_DIR = DATA_DIR / "ot"
 OT_MGR_COOKIE = "ot_mgr"
-OT_DEL_PIN = os.environ.get("OT_DEL_PIN", "0000").strip()  # รหัสยืนยันก่อนลบพนักงานออกจากรายชื่อ
+OT_DEL_PIN = PINS["OT_DEL_PIN"]  # รหัสยืนยันก่อนลบพนักงานออกจากรายชื่อ
 OT_AREAS = ["Incoming", "Rawmat", "PF1", "PF2"]  # พื้นที่ทำงาน: พนักงานเลือกต่อจากเลือกรายชื่อ · เก็บกับคนในรายชื่อ
 _OT_LOCK = threading.Lock()
 _OT_HM = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")

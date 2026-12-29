@@ -1,12 +1,16 @@
 # ---------------------------------------------------------------- หน้าจัดการผู้ใช้ (Admin)
+def _adm_hash(t: str) -> str:
+    return _tok_hash("adm:" + ADMIN_PASS + ":" + t)  # เปลี่ยนรหัส Admin = เครื่องที่เคยเข้าไว้ต้องใส่รหัสใหม่
+
+
 def _is_admin(request: Request) -> bool:
     t = request.cookies.get(ADMIN_COOKIE) or ""
     if not t:
         return False
     with db() as con:
-        r = con.execute("SELECT last_seen FROM admin_sessions WHERE token=?", (_tok_hash("adm:" + t),)).fetchone()
+        r = con.execute("SELECT last_seen FROM admin_sessions WHERE token=?", (_adm_hash(t),)).fetchone()
         if r and int(_time.time() * 1000) - r["last_seen"] > 3600_000:
-            con.execute("UPDATE admin_sessions SET last_seen=? WHERE token=?", (int(_time.time() * 1000), _tok_hash("adm:" + t)))
+            con.execute("UPDATE admin_sessions SET last_seen=? WHERE token=?", (int(_time.time() * 1000), _adm_hash(t)))
     return bool(r)
 
 
@@ -47,14 +51,14 @@ def api_uadmin_me(request: Request):
 async def api_uadmin_login(request: Request):
     d = await request.json()
     key = _fail_check(request, "__admin__")
-    if not secrets.compare_digest(str(d.get("password") or ""), ADMIN_PASS):
+    if not secrets.compare_digest(str(d.get("password") or "").encode(), ADMIN_PASS.encode()):
         _login_fail.setdefault(key, []).append(_time.time())
         raise HTTPException(401, "รหัส Admin ไม่ถูกต้อง")
     _login_fail.pop(key, None)
     t = secrets.token_urlsafe(32)
     ms = int(_time.time() * 1000)
     with db() as con:
-        con.execute("INSERT INTO admin_sessions(token, created_at, last_seen) VALUES(?,?,?)", (_tok_hash("adm:" + t), ms, ms))
+        con.execute("INSERT INTO admin_sessions(token, created_at, last_seen) VALUES(?,?,?)", (_adm_hash(t), ms, ms))
     resp = JSONResponse({"ok": True})
     resp.set_cookie(ADMIN_COOKIE, t, max_age=FOREVER, httponly=True, samesite="lax")
     return resp
@@ -65,7 +69,7 @@ def api_uadmin_logout(request: Request):
     t = request.cookies.get(ADMIN_COOKIE) or ""
     if t:
         with db() as con:
-            con.execute("DELETE FROM admin_sessions WHERE token=?", (_tok_hash("adm:" + t),))
+            con.execute("DELETE FROM admin_sessions WHERE token=?", (_adm_hash(t),))
     resp = JSONResponse({"ok": True})
     resp.delete_cookie(ADMIN_COOKIE, samesite="lax")
     return resp

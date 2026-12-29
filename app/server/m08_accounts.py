@@ -2,7 +2,7 @@
 DEPTS = ("QC", "PD", "TP", "QM", "QA", "EN", "RD")  # EN = วิศวกรรม: เข้าหน้า Retort Analysis ได้เลย (ดูอย่างเดียว)
 USER_COOKIE = "pc_user"
 ADMIN_COOKIE = "pc_uadmin"
-ADMIN_PASS = os.environ.get("ADMIN_PASS", "Admin#12345")  # รหัส Admin สำหรับหน้าจัดการผู้ใช้ (/users.html)
+ADMIN_PASS = PINS["ADMIN_PASS"]  # รหัส Admin สำหรับหน้าจัดการผู้ใช้ (/users.html)
 FOREVER = 10 * 365 * 24 * 3600  # เข้าสู่ระบบครั้งเดียว อยู่จนกว่าจะกดออกจากระบบ
 _EMP_RE = re.compile(r"^[A-Za-z0-9._-]{2,20}$")
 _login_fail = {}  # (ip, emp_id) → [เวลาที่ใส่รหัสผิด]

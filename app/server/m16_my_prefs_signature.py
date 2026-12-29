@@ -102,8 +102,8 @@ def api_my_sig_del(request: Request, n: int = 1):
 
 
 
-# ---- จัดการลายเซ็นของบัญชีอื่น (หน้า Retort) · ต้องเข้าสู่ระบบ + ใส่รหัส SIG_ADMIN_PIN (ค่าเริ่มต้น 0000)
-SIG_ADMIN_PIN = os.environ.get("SIG_ADMIN_PIN", "0000")
+# ---- จัดการลายเซ็นของบัญชีอื่น (หน้า Retort) · ต้องเข้าสู่ระบบ + ใส่รหัส SIG_ADMIN_PIN
+SIG_ADMIN_PIN = PINS["SIG_ADMIN_PIN"]
 
 
 def _sig_admin(request: Request):

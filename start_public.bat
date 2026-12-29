@@ -4,8 +4,10 @@ setlocal
 cd /d "%~dp0"
 title Process Control - Public link
 
-REM ---- team access code (CHANGE THIS) ----
-set ACCESS_CODE=1234
+REM ---- team access code: set "ACCESS_CODE=..." in settings_local.bat, or type it here each time ----
+if exist "%~dp0settings_local.bat" call "%~dp0settings_local.bat"
+if "%ACCESS_CODE%"=="" set /p "ACCESS_CODE=Type a team access code: "
+if "%ACCESS_CODE%"=="" (echo [ERROR] Access code is required for a public link. & pause & exit /b 1)
 
 REM ---- find Python (python or py) ----
 set PY=
