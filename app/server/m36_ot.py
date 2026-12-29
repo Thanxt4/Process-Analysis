@@ -373,7 +373,7 @@ def _ot_xlsx(y, m, p):
 
 
 def _ot_xlsx_daily(y, m, p):
-    """ไฟล์แยกชีตรายวัน (01.01.27 …) เหมือนหน้าจอโหมดหัวหน้า: ทุกคนทุกวัน + หมายเหตุ · คนที่ไม่มีเวลาเลิกก็แสดง"""
+    """ไฟล์แยกชีตรายวัน (01.01.27 …) เหมือนหน้าจอโหมดหัวหน้า: ทุกคนทุกวัน + พื้นที่ + หมายเหตุ · คนที่ไม่มีเวลาเลิกก็แสดง"""
     import xlsxwriter
     f, days, d = _ot_load(y, m, p)
     s = _ot_settings()
@@ -384,8 +384,8 @@ def _ot_xlsx_daily(y, m, p):
         k = x.get("code") or x.get("name")
         if k and k not in seen:
             seen.add(k)
-            ppl.append((k, x.get("code") or "", x.get("name") or ""))
-    cols = OT_COLS[:6] + ["หมายเหตุ"] + OT_COLS[6:]
+            ppl.append((k, x.get("code") or "", x.get("name") or "", _ot_area(x.get("area"))))
+    cols = OT_COLS[:2] + ["พื้นที่"] + OT_COLS[2:6] + ["หมายเหตุ"] + OT_COLS[6:]
     bio = io.BytesIO()
     wb = xlsxwriter.Workbook(bio, {"in_memory": True})
     base = {"font_name": "Tahoma", "font_size": 9, "num_format": "@"}
@@ -398,21 +398,23 @@ def _ot_xlsx_daily(y, m, p):
     for day in days:
         ws = wb.add_worksheet(f"{day[8:]}.{day[5:7]}.{day[2:4]}")
         for i, t in enumerate(cols):
-            ws.write_string(0, i, t, HG if i in (8, 10, 12) else H)
-        for i, w in enumerate([14, 24, 13, 17, 13, 16, 26, 14, 20, 14, 20, 14, 20]):
+            ws.write_string(0, i, t, HG if i in (9, 11, 13) else H)
+        for i, w in enumerate([14, 24, 11, 13, 17, 13, 16, 26, 14, 20, 14, 20, 14, 20]):
             ws.set_column(i, i, w)
-        for r, (k, code, name) in enumerate(ppl, start=1):
+        for r, (k, code, name, area) in enumerate(ppl, start=1):
             x = by.get((day, k)) or {}
             st, en = x.get("s") or "", x.get("e") or ""
             d_to = day
             if (en <= st) if en else st >= "16:00":  # ข้ามคืน → วันถัดไป (ยังไม่มีเวลาเลิก: ดูจากเวลาเริ่ม เหมือนหน้าจอ)
                 d_to = (date.fromisoformat(day) + timedelta(days=1)).isoformat()
-            for c, v in enumerate([code, name, _ot_dmy(day), st, _ot_dmy(d_to), en, x.get("n") or ""]):
-                ws.write_string(r, c, v, C if c in (1, 6) else CC) if v else ws.write_blank(r, c, None, C)
+            for c, v in enumerate([code, name, area, _ot_dmy(day), st, _ot_dmy(d_to), en, x.get("n") or ""]):
+                ws.write_string(r, c, v, C if c in (1, 7) else CC) if v else ws.write_blank(r, c, None, C)
         if ppl:
             for i, v in enumerate(who):  # ผู้อนุมัติ / ผู้สร้าง แถวแรกของแต่ละวัน
                 if v:
-                    ws.write_string(1, 7 + i, v, WG if i % 2 else W)
+                    ws.write_string(1, 8 + i, v, WG if i % 2 else W)
+        if ppl:  # ปุ่มกรอง/เรียงที่หัวตาราง (เช่น เลือกเฉพาะพื้นที่) · ไม่รวมคอลัมน์ผู้อนุมัติ
+            ws.autofilter(0, 0, len(ppl), 7)
         ws.freeze_panes(1, 0)
         if day == today:
             ws.activate()

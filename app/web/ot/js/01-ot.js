@@ -104,7 +104,7 @@ function areaForm(x) {
 }
 /* หน้ากรอก: เปลี่ยนพื้นที่ได้จาก dropdown เลย */
 const areaSel = () => OT.areas.length ? `<select id="meArea" aria-label="พื้นที่">${OT.areas.map(a => `<option ${a === OT.profile.area ? "selected" : ""}>${esc(a)}</option>`).join("")}</select>` : "";
-function wireArea() { const e = $("#meArea"); if (e) e.onchange = async () => { try { OT.profile = (await api("/api/ot/me", { method: "PUT", body: JSON.stringify({ pick: keyOf(OT.profile), area: e.value }) })).profile; toast(`เปลี่ยนพื้นที่เป็น ${e.value} แล้ว`); } catch (er) { e.value = OT.profile.area; toast(er.message); } }; }
+function wireArea() { const e = $("#meArea"); if (e) e.onchange = async () => { try { OT.profile = (await api("/api/ot/me", { method: "PUT", body: JSON.stringify({ pick: keyOf(OT.profile), area: e.value }) })).profile; document.querySelectorAll(".arc").forEach(c => c.textContent = e.value); toast(`เปลี่ยนพื้นที่เป็น ${e.value} แล้ว`); } catch (er) { e.value = OT.profile.area; toast(er.message); } }; }
 function newMeForm(back) {  // ไม่มีชื่อในรายการ → เพิ่มเอง (เข้ารายชื่อของ "ดูทั้งหมด" ด้วย)
   $("#main").innerHTML = `<form class="card gate pform" id="pfForm" autocomplete="off"><h2>เพิ่มชื่อของคุณ</h2>
     <p class="sub">ใช้เป็น emCode / emName ในไฟล์ OT</p>
@@ -151,11 +151,12 @@ function render() {
   const selM = `<label class="dd"><span>เดือน</span><select id="selM">${MON.map((n, i) => `<option value="${i + 1}" ${OT.m === i + 1 ? "selected" : ""}>${i + 1} ${n} ${pad(y % 100)}${cnt((OT.sum[`${i + 1}-1`] || 0) + (OT.sum[`${i + 1}-2`] || 0))}</option>`).join("")}</select></label>`;
   const selP = `<label class="dd"><span>งวด</span><select id="selP">${[1, 2].map(p => `<option value="${p}" ${OT.p === p ? "selected" : ""}>งวด ${p} ( ${perLab(y, OT.m, p)} )${cnt(OT.sum[`${OT.m}-${p}`])}</option>`).join("")}</select></label>`;
   const W = ["sup", "admin", "creator"].flatMap(k => { const w = OT.set[k] || {}; return [w.code || "", w.name || ""]; });
-  const cols = COLS.map((c, i) => [c, "c" + i, i === 1 || (i > 6 && i % 2)]); cols.splice(6, 0, ["หมายเหตุ", "nt", false]); if (!OT.mgr) cols.length = 7;  // พนักงาน: A–F + หมายเหตุ (ไม่มีผู้อนุมัติ)
+  const cols = COLS.map((c, i) => [c, "c" + i, i === 1 || (i > 6 && i % 2)]); cols.splice(6, 0, ["หมายเหตุ", "nt", false]); if (!OT.mgr) cols.length = 7;  // พนักงาน: ถึงหมายเหตุ (ไม่มีผู้อนุมัติ)
+  if (OT.areas.length) cols.splice(2, 0, ["พื้นที่", "ar", false]);
   let n = 1;
   const body = (OT.mgr ? [SH.day] : OT.days).map(d => P.map(x => {
     const k = keyOf(x), r = cellOf(d, k), s = r ? r.s || "" : "", dow = new Date(d + "T00:00:00").getDay(), at = `data-d="${d}" data-k="${esc(k)}"`; n++;
-    return `<tr class="${r && r.e ? "has" : ""} ${dow || OT.mgr ? "" : "sun"}"><th>${n}</th><td class="c">${esc(x.code)}</td><td class="nm" title="${esc(x.name)}">${OT.mgr && x.area ? `<span class="ann"><span>${esc(x.name)}</span><em>${esc(x.area)}</em></span>` : esc(x.name)}</td><td class="c dt" title="${DOW[dow]}">${dmy(d)}</td>
+    return `<tr class="${r && r.e ? "has" : ""} ${dow || OT.mgr ? "" : "sun"}"><th>${n}</th><td class="c">${esc(x.code)}</td><td class="nm" title="${esc(x.name)}">${esc(x.name)}</td>${OT.areas.length ? `<td class="c arc">${esc(x.area)}</td>` : ""}<td class="c dt" title="${DOW[dow]}">${dmy(d)}</td>
       <td class="in ${miss(r) === "s" ? "miss" : ""}"><input data-c="s" ${at} value="${esc(s)}" inputmode="numeric" autocomplete="off" aria-label="StartWorkingTime ${dmy(d)} ${esc(x.name)}"></td><td class="c dt to">${dateTo(d, s, r && r.e)}</td>
       <td class="in ${miss(r) === "e" ? "miss" : ""}"><input data-c="e" ${at} value="${esc(r ? r.e : "")}" list="otTimes" inputmode="numeric" autocomplete="off" aria-label="EndWorkingTime ${dmy(d)} ${esc(x.name)}"></td>
       <td class="in note"><input data-c="n" ${at} value="${esc((r && r.n) || "")}" maxlength="200" autocomplete="off" aria-label="หมายเหตุ ${esc(x.name)}"></td>
