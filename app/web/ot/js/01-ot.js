@@ -186,6 +186,21 @@ function applySearch() {
   R.forEach(tr => { const t = (tr.cells[1].textContent + " " + tr.cells[2].textContent).toLowerCase(), ok = W.every(w => t.includes(w)); tr.hidden = !ok; if (ok) n++; });
   $("#otQx").hidden = !SH.q; $("#otQn").textContent = W.length ? (n ? `พบ ${n} คน` : SH.area && SH.area !== "*" ? "ไม่พบในพื้นที่ที่เลือก" : "ไม่พบพนักงานที่ค้นหา") : ""; $("#otQn").classList.toggle("no", !n);
 }
+/* ล้างเวลาทั้งงวด: ยืนยันก่อน บอกชื่อ งวด และจำนวนวันที่จะหาย (หมายเหตุไม่ถูกล้าง) */
+function askClear(k, done) {
+  const has = () => OT.days.filter(d => { const r = cellOf(d, k); return r && (r.s || r.e); }), n = has().length;
+  if (!n) { toast("งวดนี้ยังไม่มีเวลาที่กรอกไว้"); return; }
+  const box = $("#mbox"), md = $("#modal"), x = OT.profile || {};
+  box.innerHTML = `<div class="ask" role="alertdialog" aria-labelledby="askT"><h2 id="askT">ล้างเวลาทั้งงวด?</h2>
+    <p><b>${esc(x.name || x.code)}</b><br>งวด ${OT.p} · ${OT.p === 1 ? 1 : 16}–${OT.p === 1 ? 15 : lastDay(OT.y, OT.m)} ${MON_TH[OT.m - 1]} ${OT.y + 543}</p>
+    <p class="warn">เวลาเข้า–ออกที่กรอกไว้ ${n} วัน จะถูกลบ และเรียกคืนไม่ได้</p><p class="sub">หมายเหตุยังอยู่เหมือนเดิม</p>
+    <div class="mf"><button type="button" class="ghost" id="askNo">ยกเลิก</button><button type="button" class="pri red" id="askYes">ล้างเวลา ${n} วัน</button></div></div>`;
+  box.onclick = null; md.hidden = false; $("#askNo").focus();
+  const close = () => { md.hidden = true; };
+  box.firstChild.onkeydown = e => { if (e.key === "Escape") close(); };
+  $("#askNo").onclick = close;
+  $("#askYes").onclick = () => { close(); has().forEach(d => setCell(d, k, { s: "", e: "" })); done(); toast("ล้างเวลาแล้ว"); };
+}
 function setCell(d, k, v) {
   const i = OT.rows.findIndex(r => r.d === d && keyOf(r) === k), old = OT.rows[i] || {}, x = people().find(p => keyOf(p) === k) || {};
   const r = { d, code: x.code || "", name: x.name || "", s: ("s" in v ? v.s : old.s) || "", e: ("e" in v ? v.e : old.e) || "", n: ("n" in v ? v.n : old.n) || "" };
@@ -208,7 +223,7 @@ function wire(one) {
   const m = $("#main"), rd = () => { const w = $(".tw"), t = w ? w.scrollTop : 0, l = w ? w.scrollLeft : 0, y = scrollY; render(); const z = $(".tw"); if (z) { z.scrollTop = t; z.scrollLeft = l; } scrollTo(0, y); };
   m.onclick = e => { const b = e.target.closest("button"); if (!b) return;
     if (b.id === "otQx") { SH.q = $("#otQ").value = ""; applySearch(); $("#otQ").focus(); }
-    else if (b.id === "clrBtn") { if (!confirm("ล้างเวลา OT ทั้งงวดนี้?")) return; OT.days.forEach(d => setCell(d, one, { s: "", e: "" })); rd(); }
+    else if (b.id === "clrBtn") askClear(one, rd);
     else if (b.dataset.day) leave(() => { SH.day = b.dataset.day; });
     else if (b.dataset.step) { const d = OT.days[OT.days.indexOf(SH.day) + +b.dataset.step]; if (d) leave(() => { SH.day = d; }); }
     else if (b.id === "setBtn") openSettings();
@@ -268,7 +283,7 @@ function wirePhone(k) {
   m.onclick = e => { const b = e.target.closest("button"); if (!b) return;
     if (b.dataset.pstep) { const t = stepPeriod(+b.dataset.pstep); if (t.y >= 2020) leave(() => { Object.assign(OT, t); scrollTo(0, 0); }); }
     else if (b.id === "pfEdit") pickForm();
-    else if (b.id === "clrBtn") { if (!confirm("ล้างเวลา OT ทั้งงวดนี้?")) return; OT.days.forEach(d => { if (cellOf(d, k)) setCell(d, k, { s: "", e: "" }); }); renderPhone(); }
+    else if (b.id === "clrBtn") askClear(k, renderPhone);
     else if (b.classList.contains("pna")) { const i = b.nextElementSibling; b.hidden = true; i.hidden = false; i.focus(); } };
   $("#pPer").onchange = e => { const [a, p] = e.target.value.split("-").map(Number); leave(() => { OT.m = a; OT.p = p; }); };
   m.querySelectorAll(".pdy").forEach(c => { const d = c.dataset.d, [s, e, n] = ["s", "e", "n"].map(x => c.querySelector(`input[data-c="${x}"]`));
