@@ -2,6 +2,7 @@
 
 # ข้อมูลจริงของโรงงาน (ฐานข้อมูล รูป ลายเซ็น API Key หัวข้อ Checklist ใน data\areas.json)
 data/
+data-dev/
 archive_uploads/
 
 # ไลบรารี Python ในเครื่อง (สร้างใหม่ได้ด้วย pip install -r requirements.txt)
