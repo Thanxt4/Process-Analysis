@@ -484,7 +484,16 @@ function heal(){if(ok()){sessionStorage.removeItem(K);return}if(sessionStorage.g
 if(navigator.serviceWorker)p.push(navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister()}))}));
 if(window.caches)p.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}));
 Promise.all(p).catch(function(){}).then(function(){location.reload()})}
-addEventListener("load",function(){setTimeout(heal,500)});setTimeout(heal,15000)})();</script>
+addEventListener("load",function(){setTimeout(heal,500)})})();</script>
+<div id="bootMsg" hidden style="position:fixed;left:16px;right:16px;top:46%;z-index:5;text-align:center;color:#334155;font-size:16px;line-height:1.6"><b id="bootT">กำลังโหลด…</b><div id="bootS" style="font-size:14px;color:#64748b"></div><button type="button" id="bootB" hidden style="margin-top:12px;min-height:46px;padding:0 22px;border:0;border-radius:12px;background:#f97316;color:#fff;font:inherit;font-weight:700">โหลดใหม่</button></div>
+<script>/* เปิดแอปแล้วข้อมูลยังไม่มา: บอกว่ากำลังโหลด · เกิน 8 วิ มีปุ่มโหลดใหม่ · เกิน 25 วิ โหลดใหม่ให้เอง 1 ครั้ง (ไม่ล้างของที่โหลดไว้แล้ว) */
+(function(){var K="pc_bootre",t0=Date.now(),q=function(i){return document.getElementById(i)},m=q("bootMsg");
+function ready(){try{if(typeof CFG!=="undefined"&&CFG)return true}catch(e){}return !q("auth").hidden||q("gate").classList.contains("on")}
+function re(){location.reload()}q("bootB").onclick=re;
+var iv=setInterval(function(){if(ready()){m.remove();clearInterval(iv);try{sessionStorage.removeItem(K)}catch(e){}return}
+if(document.hidden){t0+=500;return}var s=Date.now()-t0;if(s>1200)m.hidden=false;
+if(s>8000){q("bootT").textContent="โหลดนานกว่าปกติ";q("bootS").textContent=navigator.onLine===false?"โทรศัพท์ไม่ได้ต่อเน็ต":"เน็ตช้า หรือเซิร์ฟเวอร์กำลังเริ่มใหม่ · รอสักครู่ หรือแตะโหลดใหม่";q("bootB").hidden=false}
+if(s>25000){try{if(!sessionStorage.getItem(K)){sessionStorage.setItem(K,"1");re()}}catch(e){}}},500)})();</script>
 <script src="/app/keep.js?v={{js:keep}}"></script><script src="/app/index.js?v={{js:index}}"></script>
 <link rel="stylesheet" href="/app/chat.css?v={{css:chat}}"><script src="/app/chat.js?v={{js:chat}}" defer></script><!-- แชทชุมชน -->
 </body>

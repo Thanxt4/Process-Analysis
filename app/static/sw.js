@@ -1,8 +1,22 @@
 // Service worker: ทำให้ติดตั้งเป็นแอปบนมือถือได้ และเปิดหน้าแอปได้เร็วขึ้น
 // เลขเวอร์ชันด้านล่างเซิร์ฟเวอร์ใส่ให้อัตโนมัติตอนส่งไฟล์ (ดู app/server/m90_web_pages.py) · ไม่ต้องแก้เอง
 const CACHE = "pc-shell-auto";
-const SHELL = ["/", "/retort.html", "/manifest.webmanifest", "/icon-192.png", "/icon-512.png"];
-self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL))); self.skipWaiting(); });
+const SHELL = ["/manifest.webmanifest", "/icon-192.png", "/icon-512.png"];
+/* เก็บหน้าเว็บพร้อม CSS/JS ของหน้านั้นให้ครบก่อน แล้วค่อยเก็บตัวหน้า
+   (เดิมเก็บแต่ตัวหน้า → เปิดแอปครั้งแรกหลังอัปเดต ได้หน้าใหม่ที่ยังไม่มีโปรแกรม ค้างเป็นหน้าว่างจนกว่าจะโหลดเสร็จ) */
+async function putPage(c, key, r) {
+  const html = await r.clone().text(), urls = [...new Set(html.match(/\/app\/\w+\.(?:js|css)\?v=\w+/g) || [])];
+  await Promise.all(urls.map(async u => { if (await c.match(u, { ignoreVary: true })) return;
+    const x = await fetch(u); if (!x.ok) throw new Error(u); await c.put(u, x); }));
+  await c.put(key, r);
+}
+async function addPage(c, key) { const r = await fetch(key, { cache: "no-cache" }); if (!r.ok) throw new Error(key); await putPage(c, key, r); }
+self.addEventListener("install", e => { e.waitUntil((async () => {
+  const usedRetort = await caches.match("/app/retort.js", { ignoreSearch: true, ignoreVary: true });  // เครื่องที่เคยเปิดหน้า Retort เท่านั้น (ไม่เปลืองเน็ตคนที่ไม่ใช้)
+  const c = await caches.open(CACHE);
+  await Promise.all([c.addAll(SHELL), addPage(c, "/"), usedRetort && addPage(c, "/retort.html")]);
+  await self.skipWaiting();  // โหลดครบแล้วค่อยสลับ · ระหว่างนี้ใช้เวอร์ชันเดิมที่มีครบในเครื่องไปก่อน
+})()); });
 self.addEventListener("activate", e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))));
   self.clients.claim();
@@ -15,7 +29,7 @@ self.addEventListener("fetch", e => {
   // CSS/JS ของหน้าเว็บ (/app/index.js?v=…): ชื่อมีเลขเวอร์ชันตามเนื้อหา → ใช้ของที่จำไว้ได้เลย ไม่ต้องถามเซิร์ฟเวอร์
   // (หน้าเว็บที่จำไว้จะได้ CSS/JS เวอร์ชันที่คู่กันเสมอ · เวอร์ชันใหม่มากับหน้าเว็บใหม่)
   if (url.pathname.startsWith("/app/") && url.searchParams.get("v")) {
-    e.respondWith(caches.open(CACHE).then(c => c.match(e.request).then(hit => hit || fetch(e.request).then(r => { if (r.ok) c.put(e.request, r.clone()); return r; }))));
+    e.respondWith(caches.open(CACHE).then(c => c.match(e.request, { ignoreVary: true }).then(hit => hit || fetch(e.request).then(r => { if (r.ok) e.waitUntil(c.put(e.request, r.clone()).catch(() => {})); return r; }))));
     return;
   }
   // หน้า Retort: เปิดจากที่จำไว้ในเครื่องทันที (ไม่ต้องรอเน็ต) แล้วโหลดเวอร์ชันล่าสุดเก็บไว้เบื้องหลัง
@@ -27,14 +41,13 @@ self.addEventListener("fetch", e => {
     const wait = ms => new Promise(r => setTimeout(r, ms));
     const tell = () => self.clients.matchAll({ type: "window" }).then(cs => cs
       .filter(c => { const p = new URL(c.url).pathname; return p === key || (key === "/" && p === "/index.html"); }).forEach(c => c.postMessage({ type: "page-updated" })));
-    const netP = fetch(e.request, { cache: "no-cache" }).then(async r => {
-      if (r.ok) {
-        const c = await cacheP, old = await oldP; await c.put(key, r.clone());
-        if (old && tag(old) !== tag(r)) { await wait(1500); await tell(); await wait(3500); await tell(); }
-      }
-      return r;
+    const netP = fetch(e.request, { cache: "no-cache" });
+    const keep = netP.then(async r0 => {
+      if (!r0.ok) return;
+      const r = r0.clone(), c = await cacheP, old = await oldP; await putPage(c, key, r);
+      if (old && tag(old) !== tag(r)) { await wait(1500); await tell(); await wait(3500); await tell(); }
     });
-    e.waitUntil(netP.catch(() => {}));
+    e.waitUntil(keep.catch(() => {}));
     e.respondWith(oldP.then(old => old || netP).catch(() => netP).catch(() => Response.error()));
     return;
   }
